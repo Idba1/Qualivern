@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="2030" height="2170" viewBox="0 0 2030 2170" role="img" aria-labelledby="title summary" font-family="Arial, sans-serif" data-parents="FR-M01 FR-M02 FR-M03 FR-M04 FR-M05 FR-M06 FR-M07 FR-M08 FR-M09 FR-M10 FR-M11 FR-M12 FR-M13 FR-M14 FR-M15 FR-M16 FR-M17 QR-01 QR-03 QR-04 QR-05">
+<svg xmlns="http://www.w3.org/2000/svg" width="2030" height="2332" viewBox="0 0 2030 2332" role="img" aria-labelledby="title summary" font-family="Arial, sans-serif" data-parents="FR-M01 FR-M02 FR-M03 FR-M04 FR-M05 FR-M06 FR-M07 FR-M08 FR-M09 FR-M10 FR-M11 FR-M12 FR-M13 FR-M14 FR-M15 FR-M16 FR-M17 QR-01 QR-02 QR-03 QR-04 QR-05 QR-08 QR-09">
 <title id="title">UC-SYS · Qualivern system use cases</title>
 <desc id="summary">Both web and native Android use the same authorization service. Actor associations describe proposed work and confer no live access. Use cases show goals. The activities describe decisions, handoffs and exceptions. QRS, overrides, exports and publication remain unavailable.</desc>
 <g id="sheet">
-<rect width="2030" height="2170" fill="#FAFCFD"/>
+<rect width="2030" height="2332" fill="#FAFCFD"/>
 <path d="M52,30h58" stroke="#006F72" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <text x="52" y="68" text-anchor="start" font-size="21" fill="#006F72" font-weight="700">QUALIVERN    /    USE CASES    /    UC-SYS</text>
-<text x="1978" y="68" text-anchor="end" font-size="21" fill="#506577" font-weight="700" data-max-width="1410">FR-M01–FR-M17   ·   QR-01   ·   QR-03   ·   QR-04   ·   QR-05</text>
+<text x="1978" y="68" text-anchor="end" font-size="21" fill="#506577" font-weight="700" data-max-width="1410">FR-M01–FR-M17   ·   QR-01   ·   QR-02   ·   QR-03   ·   QR-04   ·   QR-05   ·   QR-08   ·   QR-09</text>
 <text x="52" y="122" text-anchor="start" font-size="44" fill="#142F42" font-weight="700" data-max-width="1930">Qualivern system use cases</text>
 <text x="52" y="163" text-anchor="start" font-size="24" fill="#506577" font-weight="400" data-max-width="1930">Both web and native Android use the same authorization service. Actor associations describe proposed work and confer no live access.</text>
 <path d="M52,187H1978" stroke="#C1CFD9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </g>
 <g id="system-boundary">
-<rect x="285" y="214" width="1460" height="1832" rx="0" fill="white" stroke="#69889A" stroke-width="2.5"/>
+<rect x="285" y="214" width="1460" height="1994" rx="0" fill="white" stroke="#69889A" stroke-width="2.5"/>
 <text x="1015" y="251" text-anchor="middle" font-size="22" fill="#506577" font-weight="700" data-max-width="1250">Qualivern   /   Shared application and project services</text>
 </g>
 <g id="actor-unauthenticated-user" data-uml="actor">
@@ -29,112 +29,126 @@
 <text x="667" y="326" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M01</text>
 <text x="667" y="361" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Sign in</text>
 </g>
-<g id="actor-project-creator" data-uml="actor">
+<g id="actor-authenticated-account" data-uml="actor">
 <circle cx="126" cy="458" r="12" fill="#E9F6F6" stroke="#142F42" stroke-width="3"/>
 <path d="M126,470v38m-25,-25h50M126,508l-18,22M126,508l18,22" stroke="#142F42" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="126" y="558" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">Project creator</text>
+<text x="126" y="558" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">Authenticated</text>
+<text x="126" y="583" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">account</text>
 </g>
-<g id="association-project-creator-2" data-uml="association">
+<g id="association-authenticated-account-2" data-uml="association">
 <path d="M151,483C309,483 256,500 355,500" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </g>
-<g id="goal-project-creator-2" data-uml="use-case" data-actor="project-creator">
-<ellipse cx="667" cy="500" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
-<text x="667" y="488" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M01</text>
-<text x="667" y="523" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Create a project with a separate grant</text>
+<g id="goal-authenticated-account-2" data-uml="use-case" data-actor="authenticated-account">
+<ellipse cx="667" cy="500" rx="312" ry="60" fill="#F0F5FC" stroke="#367883" stroke-width="2.6"/>
+<text x="667" y="488" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">QR-03 · QR-09</text>
+<text x="667" y="523" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Set personal appearance without a project</text>
 </g>
-<g id="actor-project-member" data-uml="actor">
+<g id="actor-project-creator" data-uml="actor">
 <circle cx="126" cy="620" r="12" fill="#E9F6F6" stroke="#142F42" stroke-width="3"/>
 <path d="M126,632v38m-25,-25h50M126,670l-18,22M126,670l18,22" stroke="#142F42" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="126" y="720" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">Project member</text>
+<text x="126" y="720" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">Project creator</text>
 </g>
-<g id="association-project-member-3" data-uml="association">
+<g id="association-project-creator-3" data-uml="association">
 <path d="M151,645C309,645 256,662 355,662" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </g>
-<g id="goal-project-member-3" data-uml="use-case" data-actor="project-member">
+<g id="goal-project-creator-3" data-uml="use-case" data-actor="project-creator">
 <ellipse cx="667" cy="662" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
-<text x="667" y="650" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M01 · QR-03</text>
-<text x="667" y="685" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Open a project and set personal appearance</text>
+<text x="667" y="650" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M01</text>
+<text x="667" y="685" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Create a project with a separate grant</text>
 </g>
-<g id="actor-project-administrator" data-uml="actor">
+<g id="actor-project-member" data-uml="actor">
 <circle cx="126" cy="782" r="12" fill="#E9F6F6" stroke="#142F42" stroke-width="3"/>
 <path d="M126,794v38m-25,-25h50M126,832l-18,22M126,832l18,22" stroke="#142F42" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="126" y="882" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">Project</text>
-<text x="126" y="907" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">administrator</text>
+<text x="126" y="882" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">Project member</text>
 </g>
-<g id="association-project-administrator-4" data-uml="association">
+<g id="association-project-member-4" data-uml="association">
 <path d="M151,807C309,807 256,824 355,824" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </g>
-<g id="goal-project-administrator-4" data-uml="use-case" data-actor="project-administrator">
+<g id="goal-project-member-4" data-uml="use-case" data-actor="project-member">
 <ellipse cx="667" cy="824" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
 <text x="667" y="812" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M01</text>
-<text x="667" y="847" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Manage project settings and memberships</text>
+<text x="667" y="847" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Open an assigned project dashboard</text>
+</g>
+<g id="actor-project-administrator" data-uml="actor">
+<circle cx="126" cy="944" r="12" fill="#E9F6F6" stroke="#142F42" stroke-width="3"/>
+<path d="M126,956v38m-25,-25h50M126,994l-18,22M126,994l18,22" stroke="#142F42" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="126" y="1044" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">Project</text>
+<text x="126" y="1069" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">administrator</text>
+</g>
+<g id="association-project-administrator-5" data-uml="association">
+<path d="M151,969C309,969 256,986 355,986" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="goal-project-administrator-5" data-uml="use-case" data-actor="project-administrator">
+<ellipse cx="667" cy="986" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
+<text x="667" y="974" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M01</text>
+<text x="667" y="1009" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Manage project settings and memberships</text>
 </g>
 <g id="actor-author" data-uml="actor">
-<circle cx="126" cy="1106" r="12" fill="#E9F6F6" stroke="#142F42" stroke-width="3"/>
-<path d="M126,1118v38m-25,-25h50M126,1156l-18,22M126,1156l18,22" stroke="#142F42" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="126" y="1206" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">Author</text>
-</g>
-<g id="association-author-5" data-uml="association">
-<path d="M151,1131C309,1131 256,986 355,986" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-</g>
-<g id="goal-author-5" data-uml="use-case" data-actor="author">
-<ellipse cx="667" cy="986" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
-<text x="667" y="974" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M02</text>
-<text x="667" y="1009" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Clarify and submit a requirement</text>
+<circle cx="126" cy="1268" r="12" fill="#E9F6F6" stroke="#142F42" stroke-width="3"/>
+<path d="M126,1280v38m-25,-25h50M126,1318l-18,22M126,1318l18,22" stroke="#142F42" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="126" y="1368" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">Author</text>
 </g>
 <g id="association-author-6" data-uml="association">
-<path d="M151,1131C309,1131 256,1148 355,1148" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M151,1293C309,1293 256,1148 355,1148" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </g>
 <g id="goal-author-6" data-uml="use-case" data-actor="author">
 <ellipse cx="667" cy="1148" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
-<text x="667" y="1136" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M03</text>
-<text x="667" y="1171" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Generate and edit test drafts</text>
+<text x="667" y="1136" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M02</text>
+<text x="667" y="1171" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Clarify and submit a requirement</text>
 </g>
 <g id="association-author-7" data-uml="association">
-<path d="M151,1131C309,1131 256,1310 355,1310" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M151,1293C309,1293 256,1310 355,1310" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </g>
 <g id="goal-author-7" data-uml="use-case" data-actor="author">
 <ellipse cx="667" cy="1310" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
-<text x="667" y="1298" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M04</text>
-<text x="667" y="1333" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Request assertion validation</text>
+<text x="667" y="1298" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M03</text>
+<text x="667" y="1333" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Generate and edit test drafts</text>
+</g>
+<g id="association-author-8" data-uml="association">
+<path d="M151,1293C309,1293 256,1472 355,1472" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="goal-author-8" data-uml="use-case" data-actor="author">
+<ellipse cx="667" cy="1472" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
+<text x="667" y="1460" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M04</text>
+<text x="667" y="1495" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Request assertion validation</text>
 </g>
 <g id="actor-independent-reviewer" data-uml="actor">
-<circle cx="126" cy="1673" r="12" fill="#E9F6F6" stroke="#142F42" stroke-width="3"/>
-<path d="M126,1685v38m-25,-25h50M126,1723l-18,22M126,1723l18,22" stroke="#142F42" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="126" y="1773" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">Independent</text>
-<text x="126" y="1798" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">reviewer</text>
-</g>
-<g id="association-independent-reviewer-8" data-uml="association">
-<path d="M151,1698C309,1698 256,1472 355,1472" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-</g>
-<g id="goal-independent-reviewer-8" data-uml="use-case" data-actor="independent-reviewer">
-<ellipse cx="667" cy="1472" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
-<text x="667" y="1460" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M02</text>
-<text x="667" y="1495" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Decide on a requirement revision</text>
+<circle cx="126" cy="1835" r="12" fill="#E9F6F6" stroke="#142F42" stroke-width="3"/>
+<path d="M126,1847v38m-25,-25h50M126,1885l-18,22M126,1885l18,22" stroke="#142F42" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="126" y="1935" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">Independent</text>
+<text x="126" y="1960" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">reviewer</text>
 </g>
 <g id="association-independent-reviewer-9" data-uml="association">
-<path d="M151,1698C309,1698 256,1634 355,1634" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M151,1860C309,1860 256,1634 355,1634" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </g>
 <g id="goal-independent-reviewer-9" data-uml="use-case" data-actor="independent-reviewer">
 <ellipse cx="667" cy="1634" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
-<text x="667" y="1622" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M04 · M05</text>
-<text x="667" y="1657" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Inspect findings and decide on a case</text>
+<text x="667" y="1622" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M02</text>
+<text x="667" y="1657" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Decide on a requirement revision</text>
 </g>
 <g id="association-independent-reviewer-10" data-uml="association">
-<path d="M151,1698C309,1698 256,1796 355,1796" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M151,1860C309,1860 256,1796 355,1796" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </g>
 <g id="goal-independent-reviewer-10" data-uml="use-case" data-actor="independent-reviewer">
 <ellipse cx="667" cy="1796" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
-<text x="667" y="1784" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M06</text>
-<text x="667" y="1819" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Reconcile uncertain trace links</text>
+<text x="667" y="1784" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M04 · M05</text>
+<text x="667" y="1819" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Inspect findings and decide on a case</text>
 </g>
 <g id="association-independent-reviewer-11" data-uml="association">
-<path d="M151,1698C309,1698 256,1958 355,1958" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M151,1860C309,1860 256,1958 355,1958" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </g>
 <g id="goal-independent-reviewer-11" data-uml="use-case" data-actor="independent-reviewer">
 <ellipse cx="667" cy="1958" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
-<text x="667" y="1946" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M12 · M13</text>
-<text x="667" y="1981" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Review regression scope and locator repairs</text>
+<text x="667" y="1946" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M06</text>
+<text x="667" y="1981" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Reconcile uncertain trace links</text>
+</g>
+<g id="association-independent-reviewer-12" data-uml="association">
+<path d="M151,1860C309,1860 256,2120 355,2120" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="goal-independent-reviewer-12" data-uml="use-case" data-actor="independent-reviewer">
+<ellipse cx="667" cy="2120" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
+<text x="667" y="2108" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M12 · M13</text>
+<text x="667" y="2143" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Review regression scope and locator repairs</text>
 </g>
 <g id="actor-analyst" data-uml="actor">
 <circle cx="1904" cy="377" r="12" fill="#E9F6F6" stroke="#142F42" stroke-width="3"/>
@@ -205,12 +219,12 @@
 <text x="1363" y="1171" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Configure an authorized pipeline</text>
 </g>
 <g id="actor-operator" data-uml="actor">
-<circle cx="1904" cy="1511" r="12" fill="#E9F6F6" stroke="#142F42" stroke-width="3"/>
-<path d="M1904,1523v38m-25,-25h50M1904,1561l-18,22M1904,1561l18,22" stroke="#142F42" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="1904" y="1611" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">Operator</text>
+<circle cx="1904" cy="1592" r="12" fill="#E9F6F6" stroke="#142F42" stroke-width="3"/>
+<path d="M1904,1604v38m-25,-25h50M1904,1642l-18,22M1904,1642l18,22" stroke="#142F42" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="1904" y="1692" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">Operator</text>
 </g>
 <g id="association-operator-7" data-uml="association">
-<path d="M1879,1536C1721,1536 1774,1310 1675,1310" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M1879,1617C1721,1617 1774,1310 1675,1310" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </g>
 <g id="goal-operator-7" data-uml="use-case" data-actor="operator">
 <ellipse cx="1363" cy="1310" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
@@ -218,7 +232,7 @@
 <text x="1363" y="1333" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Request web and API checks</text>
 </g>
 <g id="association-operator-8" data-uml="association">
-<path d="M1879,1536C1721,1536 1774,1472 1675,1472" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M1879,1617C1721,1617 1774,1472 1675,1472" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </g>
 <g id="goal-operator-8" data-uml="use-case" data-actor="operator">
 <ellipse cx="1363" cy="1472" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
@@ -226,7 +240,7 @@
 <text x="1363" y="1495" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Request regression and repair verification</text>
 </g>
 <g id="association-operator-9" data-uml="association">
-<path d="M1879,1536C1721,1536 1774,1634 1675,1634" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M1879,1617C1721,1617 1774,1634 1675,1634" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </g>
 <g id="goal-operator-9" data-uml="use-case" data-actor="operator">
 <ellipse cx="1363" cy="1634" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
@@ -234,28 +248,36 @@
 <text x="1363" y="1657" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Request checks within approved limits</text>
 </g>
 <g id="association-operator-10" data-uml="association">
-<path d="M1879,1536C1721,1536 1774,1796 1675,1796" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M1879,1617C1721,1617 1774,1796 1675,1796" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </g>
 <g id="goal-operator-10" data-uml="use-case" data-actor="operator">
 <ellipse cx="1363" cy="1796" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
 <text x="1363" y="1784" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M17</text>
 <text x="1363" y="1819" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Request a remote Android test</text>
 </g>
+<g id="association-operator-11" data-uml="association">
+<path d="M1879,1617C1721,1617 1774,1958 1675,1958" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="goal-operator-11" data-uml="use-case" data-actor="operator">
+<ellipse cx="1363" cy="1958" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
+<text x="1363" y="1946" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M08 · M17</text>
+<text x="1363" y="1981" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Refer a failure to a tester</text>
+</g>
 <g id="actor-worker-service" data-uml="actor">
-<circle cx="1904" cy="1916" r="12" fill="#E9F6F6" stroke="#142F42" stroke-width="3"/>
-<path d="M1904,1928v38m-25,-25h50M1904,1966l-18,22M1904,1966l18,22" stroke="#142F42" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="1904" y="2016" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">Worker service</text>
+<circle cx="1904" cy="2078" r="12" fill="#E9F6F6" stroke="#142F42" stroke-width="3"/>
+<path d="M1904,2090v38m-25,-25h50M1904,2128l-18,22M1904,2128l18,22" stroke="#142F42" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="1904" y="2178" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">Worker service</text>
 </g>
-<g id="association-worker-service-11" data-uml="association">
-<path d="M1879,1941C1721,1941 1774,1958 1675,1958" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<g id="association-worker-service-12" data-uml="association">
+<path d="M1879,2103C1721,2103 1774,2120 1675,2120" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </g>
-<g id="goal-worker-service-11" data-uml="use-case" data-actor="worker-service">
-<ellipse cx="1363" cy="1958" rx="312" ry="60" fill="#F0F5FC" stroke="#367883" stroke-width="2.6"/>
-<text x="1363" y="1946" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">QR-04 · QR-07</text>
-<text x="1363" y="1981" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Claim a scoped job and append results</text>
+<g id="goal-worker-service-12" data-uml="use-case" data-actor="worker-service">
+<ellipse cx="1363" cy="2120" rx="312" ry="60" fill="#F0F5FC" stroke="#367883" stroke-width="2.6"/>
+<text x="1363" y="2108" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">QR-04 · QR-07</text>
+<text x="1363" y="2143" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Claim a scoped job and append results</text>
 </g>
 <g id="footer">
-<path d="M52,2093H1978" stroke="#C1CFD9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="52" y="2136" text-anchor="start" font-size="22" fill="#506577" font-weight="400" data-max-width="1930">Use cases show goals. The activities describe decisions, handoffs and exceptions. QRS, overrides, exports and publication remain unavailable.</text>
+<path d="M52,2255H1978" stroke="#C1CFD9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="52" y="2298" text-anchor="start" font-size="22" fill="#506577" font-weight="400" data-max-width="1930">Use cases show goals. The activities describe decisions, handoffs and exceptions. QRS, overrides, exports and publication remain unavailable.</text>
 </g>
 </svg>

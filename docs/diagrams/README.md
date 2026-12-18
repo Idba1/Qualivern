@@ -12,6 +12,8 @@ The rectangle encloses Qualivern’s application services. The actors stand outs
 | [UC-CORE · Requirement and test revisions](UC-CORE.svg) | M02–M06 | Who authors, validates, approves and reconciles changes? |
 | [UC-OPS · Execution and evidence](UC-OPS.svg) | M07–M09, M11–M15, M17 | Who selects scope, requests a run, executes it and confirms a defect? |
 
+UC-SYS shows the account-level appearance choice (QR-03 and QR-09). A signed-in user can change personal preferences without a project membership. QR-02 and QR-08 apply to the client interactions throughout. UC-OPS shows the M15 integrator’s scope and retry history. A07 describes downstream execution after authorization.
+
 ## Activities
 
 Start at the solid circle. Follow arrows through rounded actions and choose the matching bracketed guard at a diamond. A ring around a dot ends that invocation. A return for edits or clarification starts a new invocation after correction. In A07 and A09 the opening decision selects one path. The two columns do not run concurrently.
@@ -22,14 +24,14 @@ Each Mxx label refers to the corresponding FR-Mxx parent and UC-Mxx in the [trac
 |---|---|---|
 | [A01 · Authentication and project creation](A01.svg) | M01 | A signed-in account lacks a creation grant or opens another project directly. |
 | [A02 · Requirement analysis and clarification](A02.svg) | M02, M06 | A newer draft appears before save, or a reviewer returns an unclear condition. |
-| [A03 · Hybrid test generation](A03.svg) | M02–M04 | A model response violates the schema. Quarantine it and keep the source. |
-| [A04 · Assertion validation](A04.svg) | M03–M05, QR-06 | Distinguish missing evidence, contradiction and an uncertain rule. |
+| [A03 · Hybrid test generation](A03.svg) | M02–M04 | Quarantine malformed output. Reconcile an unknown outcome before considering a retry. |
+| [A04 · Assertion validation](A04.svg) | M03–M05, QR-06 | Missing evidence blocks. A wrong revision places the item on hold under FR-M04.02. Distinguish a contradiction from an uncertain rule. |
 | [A05 · Independent approval](A05.svg) | M04–M06, QR-06 | The reviewer edited the subject or the baseline changed during review. |
 | [A06 · Change impact and revalidation](A06.svg) | M02, M04–M06, QR-06 | An old outcome becomes stale while an unrelated check remains correct. |
 | [A07 · Execution and evidence](A07.svg) | M07, M08, M11–M14, M17, QR-04 | A manual upload fails or an automated job is interrupted. |
 | [A08 · Defect reporting and confirmation](A08.svg) | M07–M09, M17 | A tester loses access to the supporting failure before confirmation. |
 | [A09 · Release readiness and reporting](A09.svg) | M10, M16, QR-05 | Report stale sources explicitly and keep scoring, overrides and external sharing disabled. |
-| [A10 · Remote Android testing](A10.svg) | M17, M09, QR-04 | A reservation expires between enqueue and dispatch. Never run against the client phone by default. |
+| [A10 · Remote Android testing](A10.svg) | M17, M09, QR-04 | A reservation expires before dispatch. Stop the command and quarantine the target if cleanup cannot be confirmed. Never default to the client phone. |
 
 ### Suggested walkthrough
 

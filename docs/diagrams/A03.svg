@@ -77,8 +77,8 @@
 <text x="818" y="937" text-anchor="middle" font-size="22" fill="#506577" font-weight="700" data-max-width="195">[unavailable]</text>
 <rect x="916" y="896" width="700" height="108" rx="20" fill="#FFF9E7" stroke="#B69439" stroke-width="2.5"/>
 <text x="1266" y="930" text-anchor="middle" font-size="19" fill="#755000" font-weight="700" data-max-width="660">SERVICE</text>
-<text x="1266" y="960" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="668">Report the failed attempt and keep the source.</text>
-<text x="1266" y="990" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="668">Allow a controlled retry.</text>
+<text x="1266" y="960" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="668">Keep the source. Reconcile unknown outcomes.</text>
+<text x="1266" y="990" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="668">Retry only a confirmed failure within policy.</text>
 <path d="M1616,950L1641,950" stroke="#586F80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M1641,950l-14,-7v14Z" stroke="#586F80" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#586F80"/>
 <circle cx="1658" cy="950" r="17" fill="white" stroke="#142F42" stroke-width="3.2"/><circle cx="1658" cy="950" r="10" fill="#142F42" stroke="#142F42" stroke-width="1"/>
 </g>

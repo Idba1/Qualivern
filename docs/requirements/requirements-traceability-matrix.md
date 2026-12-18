@@ -35,7 +35,7 @@ QV-001A keeps all 26 original parent IDs. All tests are planned. Execute W on re
 
 The earlier contracts combined several decisions per paragraph. Sign-in and creation had different authority. M02–M06 did not fully separate structure, independent decisions and stale evidence. M07–M17 grouped setup, dispatch, observation and exceptions. QR-01–QR-09 combined platform checks, protected data and recovery. The [SRS](SRS.md) now defines a separate observable scenario for each child below. Parent test names remain end-to-end suites. No original ID was retired or renumbered.
 
-The first table supplies source, status, UC and decisions to every child through its parent. S indicates related proposal scope only. Only the original workflow in §§5.2–5.4 is supported there, not all later extensions. D includes the frozen desktop screens and Q includes the QV-001A refinements. Detailed children are engineering proposals unless directly implementing a confirmed QR constraint. D1 applies globally to academic acceptance. D2 and QR-07 protection apply to every protected operation, D6 to external AI or integration calls, D8 to lab sessions and D9 to client support. Decisions are feature-specific, so preview does not require publication rights.
+The first table supplies source, status, UC and decisions to every child through its parent. S indicates related proposal scope only. Only the original workflow in §§5.2–5.4 is supported there, not all later extensions. D includes the frozen desktop screens and Q includes the QV-001A refinements. Detailed children are engineering proposals unless directly implementing a confirmed QR constraint. D1 applies globally to academic acceptance. D2 and QR-07 protection apply to every protected operation, D4 to core persistence and evidence storage, D6 to external AI or integration calls, D8 to lab sessions and D9 to client support. Decisions are feature-specific, so preview does not require publication rights.
 
 For each child record the acceptance result from its SRS row with a client prefix, build ID, role, fixture, baseline, expected and actual state, evidence reference and outcome. Suffix each functional test with /main, /alt and /error and record individual conditions when several denials are listed. Use /denied for direct unauthorized access. Include /reopen and /cross for persisted writes and opposite-client verification. No implementation or passing result is asserted. A parent suite is incomplete while any applicable path lacks evidence.
 
@@ -102,19 +102,19 @@ The [diagram index](../diagrams/README.md) links the workflow context for each r
 | FR-M11.01 | FR-M11 | Prepare API request | A07 | W-M11.01 | A-M11.01 |
 | FR-M11.02 | FR-M11 | Submit API job | A07 | W-M11.02 | A-M11.02 |
 | FR-M11.03 | FR-M11 | Inspect response | A07 | W-M11.03 | A-M11.03 |
-| FR-M12.01 | FR-M12 | Open impact selection | A06 A07 | W-M12.01 | A-M12.01 |
-| FR-M12.02 | FR-M12 | Confirm selection | A06 A07 | W-M12.02 | A-M12.02 |
-| FR-M12.03 | FR-M12 | Submit regression run | A06 A07 | W-M12.03 | A-M12.03 |
-| FR-M12.04 | FR-M12 | Compare to baseline | A06 A07 | W-M12.04 | A-M12.04 |
+| FR-M12.01 | FR-M12 | Open impact selection | UC-OPS A07 | W-M12.01 | A-M12.01 |
+| FR-M12.02 | FR-M12 | Confirm selection | UC-OPS A07 | W-M12.02 | A-M12.02 |
+| FR-M12.03 | FR-M12 | Submit regression run | UC-OPS A07 | W-M12.03 | A-M12.03 |
+| FR-M12.04 | FR-M12 | Compare to baseline | UC-OPS A07 | W-M12.04 | A-M12.04 |
 | FR-M13.01 | FR-M13 | Open comparison | A07 | W-M13.01 | A-M13.01 |
 | FR-M13.02 | FR-M13 | Decide repair proposal | A07 | W-M13.02 | A-M13.02 |
 | FR-M13.03 | FR-M13 | Request verification | A07 | W-M13.03 | A-M13.03 |
 | FR-M14.01 | FR-M14 | Select check type | A07 | W-M14.01 | A-M14.01 |
 | FR-M14.02 | FR-M14 | Submit bounded check | A07 | W-M14.02 | A-M14.02 |
 | FR-M14.03 | FR-M14 | Compare to profile | A07 | W-M14.03 | A-M14.03 |
-| FR-M15.01 | FR-M15 | Configure connector | A07 | W-M15.01 | A-M15.01 |
-| FR-M15.02 | FR-M15 | Receive verified build event | A07 | W-M15.02 | A-M15.02 |
-| FR-M15.03 | FR-M15 | Inspect attempts | A07 | W-M15.03 | A-M15.03 |
+| FR-M15.01 | FR-M15 | Configure connector | UC-OPS | W-M15.01 | A-M15.01 |
+| FR-M15.02 | FR-M15 | Receive verified build event | UC-OPS | W-M15.02 | A-M15.02 |
+| FR-M15.03 | FR-M15 | Inspect attempts | UC-OPS | W-M15.03 | A-M15.03 |
 | FR-M16.01 | FR-M16 | Select report | A09 | W-M16.01 | A-M16.01 |
 | FR-M16.02 | FR-M16 | Open preview or history | A09 | W-M16.02 | A-M16.02 |
 | FR-M16.03 | FR-M16 | Request export or publication | A09 | W-M16.03 | A-M16.03 |
@@ -127,9 +127,9 @@ The [diagram index](../diagrams/README.md) links the workflow context for each r
 | QR-01.02 | QR-01 | Production controls | UC-SYS | W-Q1.02 | A-Q1.02 |
 | QR-02.01 | QR-02 | Responsive layout | UC-SYS | W-Q2.01 | A-Q2.01 |
 | QR-02.02 | QR-02 | Native continuity | UC-SYS | W-Q2.02 | A-Q2.02 |
-| QR-03.01 | QR-03 | Mode resolution | A01 | W-Q3.01 | A-Q3.01 |
-| QR-03.02 | QR-03 | Preference persistence | A01 | W-Q3.02 | A-Q3.02 |
-| QR-03.03 | QR-03 | Semantic tokens | A01 | W-Q3.03 | A-Q3.03 |
+| QR-03.01 | QR-03 | Mode resolution | UC-SYS | W-Q3.01 | A-Q3.01 |
+| QR-03.02 | QR-03 | Preference persistence | UC-SYS | W-Q3.02 | A-Q3.02 |
+| QR-03.03 | QR-03 | Semantic tokens | UC-SYS | W-Q3.03 | A-Q3.03 |
 | QR-04.01 | QR-04 | Execution boundary | A07 A10 | W-Q4.01 | A-Q4.01 |
 | QR-04.02 | QR-04 | Job continuity | A07 A10 | W-Q4.02 | A-Q4.02 |
 | QR-05.01 | QR-05 | Scoring | A09 | W-Q5.01 | A-Q5.01 |
@@ -152,6 +152,6 @@ The [diagram index](../diagrams/README.md) links the workflow context for each r
 | QR-08.01 | QR-08 | Accessibility | UC-SYS | W-Q8.01 | A-Q8.01 |
 | QR-08.02 | QR-08 | Usability | UC-SYS | W-Q8.02 | A-Q8.02 |
 | QR-08.03 | QR-08 | Compatibility | UC-SYS | W-Q8.03 | A-Q8.03 |
-| QR-09.01 | QR-09 | Preview | A01 | W-Q9.01 | A-Q9.01 |
-| QR-09.02 | QR-09 | Palette fallback | A01 | W-Q9.02 | A-Q9.02 |
-| QR-09.03 | QR-09 | Save recovery | A01 | W-Q9.03 | A-Q9.03 |
+| QR-09.01 | QR-09 | Preview | UC-SYS | W-Q9.01 | A-Q9.01 |
+| QR-09.02 | QR-09 | Palette fallback | UC-SYS | W-Q9.02 | A-Q9.02 |
+| QR-09.03 | QR-09 | Save recovery | UC-SYS | W-Q9.03 | A-Q9.03 |

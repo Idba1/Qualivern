@@ -100,14 +100,14 @@ Dependencies — M04 findings and assigned independent reviewer. Decisions — D
 | FR-M05.01 | Independent reviewer with assignments | Open queue | return permitted items and count using the same filter | Show no assignments | Self-authored subject excluded from action | Visible total reconciles with paged items |
 | FR-M05.02 | Independent reviewer with queued snapshot | Open comparison | show prior and proposed content with citations, findings and provenance | Inspect first revision without predecessor | Missing evidence holds decision | Changed outcomes and source spans are identifiable |
 | FR-M05.03 | Independent reviewer with uncertain outcome | Record assessment | retain interpretation, evidence and rationale separately from automated findings | Return for clarification | Missing support or hard contradiction cannot be waived | A resolved informal finding is attributed to a human, never a machine pass |
-| FR-M05.04 | Independent reviewer with reviewed item | Reject or request changes | store selected disposition with reason | Cancel decision before submission | No reason leaves decision unsaved | No current approval and history distinguish return from rejection |
+| FR-M05.04 | Independent reviewer with reviewed item | Reject or request changes | store selected disposition with reason | Cancel decision before submission | No reason leaves decision unsaved | Submission grants no approval and history distinguishes return from rejection. Cancellation preserves prior state |
 | FR-M05.05 | Independent reviewer with eligible revision | Confirm approval | bind the explicit decision and rationale to current case hash, validation and baseline | Changed rationale requires reconfirmation | Self-approval, stale source, unresolved hold or blocker denied | Only a confirmed eligible revision enters the approved library |
 | FR-M05.06 | Independent reviewer with past decision | Open history | retrieve prior decisions and revisions in order | Compare after editing | Missing current approval cannot inherit an old one | An edited case needs fresh validation and review |
 
 ### M06 - Requirement Traceability
 
 **FR-M06 · Proposed · UC-M06**
-Precondition and actor — Analyst with baseline. The system shall allow the actor to filter links by revision, show uncovered, blocked and stale items and linked evidence and defects. Alternative — compare revisions. Exception — missing lineage routes to review.
+Precondition and actor — Analyst with baseline. The system shall allow the analyst to filter links by revision and inspect uncovered, blocked and stale items with linked evidence and defects. Only independent reviewers may reconcile links. Alternative — compare revisions. Exception — missing lineage routes to review.
 Postcondition and acceptance — changed refund result flagged and unrelated sibling preserved.
 
 Dependencies — M02 baselines, M03–M05 eligibility, optional evidence from downstream modules. Decisions — D2 D3 D7. Activity — A06.
@@ -243,7 +243,7 @@ Dependencies — Bounded authorized fixture, approved threshold set and QR-04. D
 Precondition and actor — Integrator with authorized repository. The system shall allow the actor to bind branch, commit and build to reviewed pipeline and show gate status. Alternative — inspect retry history. Exception — revoked credential blocks dispatch.
 Postcondition and acceptance — duplicate event creates one job.
 
-Dependencies — Authorized provider, reviewed pipeline and QR-04. Decisions — D4 D6. Activity — A07.
+Dependencies — Authorized provider, reviewed pipeline and QR-04. Decisions — D4 D6. Use case — UC-OPS. A07 covers downstream execution only.
 
 | Child ID | Given actor and state | When | System SHALL | Alternative | Exception or validation | Then |
 |---|---|---|---|---|---|---|
@@ -355,8 +355,8 @@ The following rows inherit the parent status, sources and both-client scope, wit
 | QR-07.08 | Cancellation | SHALL prevent dispatch of a job cancelled while queued. | Given an authorized cancellation before claim, when the worker polls, then the job is terminal and no command starts. |
 | QR-07.09 | Maintainability | SHALL keep a versioned shared decision contract for both clients. | Given a changed rule version, when both clients replay identical fixtures, then they report identical coded outcomes and prior evidence retains its original version. |
 | QR-07.10 | Scalability | SHALL enforce configured admission limits without discarding accepted jobs. | Given a full configured queue, when another job arrives, then it receives an explicit retryable refusal and existing IDs remain recoverable. |
-| QR-07.11 | Performance | SHALL make service duration and queue delay independently measurable without content logging. | Given a synthetic run, when timing records are inspected, then receipt, dispatch and completion are correlated and ordered or explicitly incomplete. |
-| QR-07.12 | Recovery | SHALL preserve referential integrity in an authorized restoration test. | Given a synthetic backup, when restored in isolation, then revision links, audit events and artifact digests reconcile or restoration is marked failed. |
+| QR-07.11 | Performance | SHALL make service duration and queue delay independently measurable without content logging. | Given a completed synthetic worker job, when timing records are inspected, then receipt, dispatch and completion are correlated and ordered. A missing timestamp fails the check. |
+| QR-07.12 | Recovery | SHALL preserve referential integrity in an authorized restoration test. | Given a known-good synthetic backup, when restored in isolation, then all revision links, audit events and artifact digests reconcile. Separately, an injected mismatch must prevent acceptance of the restore. |
 
 ### QR-08 • All interactive flows • P
 
@@ -400,7 +400,7 @@ Project owns memberships, requirements and cases. Each requirement has immutable
 
 Both clients use an authenticated encrypted API. Validate identity, membership, action and resource on every request. Return validation errors by field, deny expired sessions, reject revision mismatches and retain unsent edits for comparison. Retry writes with the same operation ID and return the prior result on replay. Offline views show last refresh and cannot approve. On Android resume fetch authoritative progress. Browser device colors can be unavailable. Clear account cache on logout.
 
-AI adapters receive only authorized minimized text, treat content as data and validate structured output before saving. Keep provider credentials in server-side secret storage. Workers accept scoped job references only. Proposed transitions are queued to running to succeeded, failed, interrupted or cancelled. Record attempt IDs, require explicit reconciliation before retry after uncertain completion and never interpret missing evidence as a pass. Recheck target scope at dispatch.
+AI adapters receive only authorized minimized text, treat content as data and validate structured output before saving. Keep provider credentials in server-side secret storage. Workers accept scoped job references only. A queued attempt may be cancelled before claim or proceed to running. A running attempt may succeed, fail, be interrupted or be cancelled on acknowledgment. Record attempt IDs, require explicit reconciliation before retry after uncertain completion and never interpret missing evidence as a pass. Recheck target scope at dispatch.
 
 Append actor, UTC time, project, action, revision, decision, rationale and correlation ID atomically with mutations. Record access denials separately. Protect history from client modification. Store artifact type, digest, creator, run, redaction state and expiry. Quarantine unredacted uploads, verify digest on retrieval and deny expired links. Exclude secrets and personal data from diagnostics. Retention, backup objectives and performance budgets remain U.
 

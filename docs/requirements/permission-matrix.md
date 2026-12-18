@@ -13,7 +13,7 @@ No grant is approved. Default deny until policy activation. The server checks th
 | Analyst | M06 view links, coverage and impact, M16 protected preview and history | No reconciliation, export or publishing grant |
 | Independent reviewer | M02 decide revision and confirm rule, M04 inspect evidence, M05 adjudicate and decide cases, M06 reconcile, M12 rank, select and compare, M13 review candidate | Deny authors and editors of the subject even if they hold multiple roles. Return changes to author. No worker dispatch from approval. |
 | Tester | M07 assign within scope, record assigned steps and attach evidence, M09 triage, draft and confirm | Cannot record another tester's run or confirm inaccessible evidence |
-| Operator | M08, M11, M12, M14 and M17 request or cancel permitted work, M13 request verification and view result | May refer a failure to a tester. Cannot confirm a defect under this grant, reset devices or replace assertions. |
+| Operator | M08, M11, M12, M14 and M17 request or cancel permitted work, M13 request verification, cancel queued verification and view result | May refer a failure to a tester. Cannot confirm a defect under this grant, reset devices or replace assertions. |
 | Integrator | M15 configure approved connector, inspect pipeline and request controlled retry | No raw secret access, branch bypass or release right |
 | Release reviewer | M10 inspect permitted gate evidence and history | No release action or override |
 | Worker service, scoped attempt | Claim authorized job, record progress, append outcomes and evidence | No project browsing, independent approval or target substitution |
