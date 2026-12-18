@@ -14,4 +14,4 @@ Record named approver, date, scope, policy version, source and impacted test IDs
 | D8 | Lab owner approves device ownership proof, build identity, leases, isolation, reset and log permissions | No device sessions |
 | D9 | Owner selects browser and Android support, profile persistence contract, accessibility, latency and recovery targets | No production acceptance |
 
-Design samples cannot resolve policy. M05 queue counts disagree, M12 references invisible selections and M13 locator evidence must remain distinct from M08 assertion failures. Recalculate counts from records, show selected IDs and bind evidence by run before acceptance.
+Design samples cannot resolve policy. Older coverage notes flag M05 queue counts, M12 partial selections and M13 evidence ambiguity. DESIGN_ISSUES and the desktop audit report later sample labels and separate locator evidence. Treat these as regression checks. Recalculate counts from records, show selected IDs and bind evidence by run before acceptance.
