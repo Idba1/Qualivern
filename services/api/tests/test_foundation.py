@@ -18,17 +18,24 @@ def isolated_test_environment(monkeypatch):
         monkeypatch.delenv(key, raising=False)
 
 
-def test_shell_has_no_feature_routes():
+def test_m01_route_inventory_matches_contract():
+    spec = json.loads((Path(__file__).resolve().parents[3] / "docs/api/openapi.json").read_bytes())
+    expected = {(verb.upper(), "/api/v1" + path, spec_op["operationId"])
+                for path, operations in spec["paths"].items()
+                for verb, spec_op in operations.items()}
+    implemented = {(verb.upper(), path, op["operationId"])
+                   for path, operations in app.openapi()["paths"].items()
+                   for verb, op in operations.items()}
+    assert implemented == expected
+
     async def smoke():
         transport = httpx.ASGITransport(app=app)
         async with app.router.lifespan_context(app), httpx.AsyncClient(
-            transport=transport, base_url="http://testserver"
+            transport=transport, base_url="https://localhost:8443"
         ) as client:
-            assert (await client.get("/api/v1/projects")).status_code == 404
             assert (await client.get("/openapi.json")).status_code == 404
 
     asyncio.run(smoke())
-    assert not app.routes
 
 
 def test_m01_design_contract_is_valid_openapi_31():

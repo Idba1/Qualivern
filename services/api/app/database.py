@@ -1,9 +1,12 @@
-"""Explicit, loopback-only configuration for QV-003 development and tests."""
+"""Explicit, loopback-only configuration for local development and tests."""
 
 import os
+from functools import cache
 
+from sqlalchemy import create_engine
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import ArgumentError
+from sqlalchemy.orm import Session
 
 
 def database_url(*, migration: bool = False) -> URL:
@@ -27,3 +30,18 @@ def database_url(*, migration: bool = False) -> URL:
     ):
         raise RuntimeError(f"Unexpected local target or role in {key}")
     return url
+
+
+@cache
+def runtime_engine():
+    return create_engine(
+        database_url(), pool_pre_ping=True, hide_parameters=True,
+        connect_args={"options": "-csearch_path=public -clock_timeout=4000",
+                      "connect_timeout": 5, "require_auth": "scram-sha-256"},
+    )
+
+
+def get_db():
+    # Function-scoped dependencies commit before the response is sent.
+    with Session(runtime_engine(), expire_on_commit=False) as db, db.begin():
+        yield db
