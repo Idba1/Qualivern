@@ -2,7 +2,7 @@
 
 Targeted English-language web review for QV-001, 18 December 2026. Searches combined product names with release notes, AI test generation and suspect links, and scholarly searches combined oracle evaluation, human feedback, requirement traceability, test evolution, hallucinations and mutation. Included directly relevant primary records and one synthesis. Excluded undated claims from chronology. This is a purposive review with no exhaustive database screening. Dates identify cited versions or reporting periods. Preprint labels describe the copy used. See companion matrices for capabilities and limits.
 
-Evidence grades indicate support for the described capability only. H denotes a publication record with relevant study content or dated first-party release, M an author manuscript, product guide or vendor summary, L indexed text only. These grades describe source access and type, not the validity of every claim. No live product trials.
+Evidence grades indicate access to the cited evidence. H denotes a publication record with relevant study content, a copy bearing the published article or proceedings details, a standard catalogue entry or a dated first-party release. M denotes a preprint, dissertation reprint, product guide or vendor summary. L denotes indexed text only. An arXiv acceptance note alone does not raise the grade. The grades do not measure study quality. No live product trials.
 
 ## QV-001A source audit
 
@@ -19,17 +19,17 @@ The other original records were rechecked at least at abstract, catalogue or pro
 
 ## Stable source register
 
-- R1 · M · 2011-11 ASE · C. Ziftci and I. Krueger, [Tracing requirements to tests with high precision and recall](https://doi.org/10.1109/ASE.2011.6100102) · [Author reprint, chapter 4](https://escholarship.org/content/qt2j8585xs/qt2j8585xs.pdf#page=108)
+- R1 · M · 2011-11 ASE paper · C. Ziftci and I. Krueger, [Tracing requirements to tests with high precision and recall](https://doi.org/10.1109/ASE.2011.6100102) · Consulted [2013 dissertation reprint, chapter 4](https://escholarship.org/content/qt2j8585xs/qt2j8585xs.pdf#page=108)
 - R2 · H · 2014 FSE · [Are mutants a valid substitute for real faults in software testing?](https://homes.cs.washington.edu/~mernst/pubs/mutation-effectiveness-fse2014-abstract.html)
 - R3 · H · 2017-01 journal · [Rapid quality assurance with Requirements Smells](https://www.sciencedirect.com/science/article/pii/S0164121216000789)
 - R4 · L · 2019-10-30 to 2019-11-01 ICSEC · A. Intana and T. Sriraksa, [Impact Analysis Framework of Test Cases Based on Changes of Use Case Based Requirements](https://doi.org/10.1109/ICSEC47112.2019.8974699)
-- R5 · H · 2021-09 preprint, ICSE 2022 · [TOGA: A Neural Method for Test Oracle Generation](https://arxiv.org/abs/2109.09262)
-- R6 · M · 2023-02 preprint · [An Empirical Evaluation of Using Large Language Models for Automated Unit Test Generation](https://arxiv.org/abs/2302.06527)
-- R7 · H · 2023-05 preprint, FSE 2024 demo accepted · [ChatUniTest: A Framework for LLM-Based Test Generation](https://arxiv.org/abs/2305.04764)
-- R8 · M · 2023-07 preprint · [Neural-Based Test Oracle Generation: A Large-scale Evaluation and Lessons Learned](https://arxiv.org/abs/2307.16023)
+- R5 · M · Preprint first posted 2021-09-20, cited v2 2022-04-20, ICSE 2022 per authors · [TOGA: A Neural Method for Test Oracle Generation](https://arxiv.org/abs/2109.09262v2)
+- R6 · M · Preprint first posted 2023-02-13, cited v4 2023-12-11 · [An Empirical Evaluation of Using Large Language Models for Automated Unit Test Generation](https://arxiv.org/abs/2302.06527v4)
+- R7 · M · Preprint first posted 2023-05-08, cited shorter v2 2024-05-07, FSE 2024 demo accepted per authors · [ChatUniTest: A Framework for LLM-Based Test Generation](https://arxiv.org/abs/2305.04764v2)
+- R8 · M · Preprint first posted 2023-07-29, cited v2 2023-08-25 · [Neural-Based Test Oracle Generation: A Large-scale Evaluation and Lessons Learned](https://arxiv.org/abs/2307.16023v2)
 - R9 · H · 2025-07 PACMSE FSE, author copy · [TerzoN: Human-in-the-Loop Software Testing with a Composite Oracle](https://cmumatt.github.io/assets/TerzoN_2025_preprint.pdf#page=2)
 - R10 · M · 2025-10 preprint · [Generating High-Level Test Cases from Requirements using LLM: An Industry Study](https://arxiv.org/abs/2510.03641)
-- R11 · M · 2026-06-04 survey preprint · [AI-Driven Test Case Generation from Natural Language Requirements: A Survey of Techniques and Research Gaps](https://arxiv.org/abs/2606.06563)
+- R11 · M · Survey preprint first posted 2026-06-04, cited v2 2026-06-13 · [AI-Driven Test Case Generation from Natural Language Requirements: A Survey of Techniques and Research Gaps](https://arxiv.org/abs/2606.06563v2)
 - R12 · H · 2026-08-18 journal · [A Formal Trustworthiness Construct for Large Language Model-Based Test Generation: A Multidimensional Index Empirically Evaluated Through a Multi-Agent Study](https://www.mdpi.com/2079-9292/15/16/3694)
 - R13 · H · A 2026-02-19 · [Smarter test case generation with more input sources - Browserstack](https://www.browserstack.com/release-notes/en/smarter-test-case-generation-with-more-input-sources)
 - R14 · M · A 2025 Q1 · [Qase Q1 Product Updates: The Future of Test Automation is Here – Qase](https://www.qase.io/blog/qase-q1-2025-product-update/)

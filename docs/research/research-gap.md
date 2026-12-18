@@ -20,7 +20,7 @@ A test can cite the right story and still predict the wrong outcome. A later edi
 
 Evaluate version-aware assertion verification for AI-generated acceptance tests under reviewer-approved, single-currency inclusive bounds. M02 records the decision table and exact clause revision. M03 generates examples and boundaries. M04 checks each atomic outcome, M05 adjudicates uncertainty independently and M06 compares old and new obligations with retained evidence. See [SRS](../requirements/SRS.md).
 
-The [literature](literature-review.md) already covers oracle prediction and critique (R5, R8), interactive validation (R9), variable-level change impact (R4, R25) and guidance for adapting acceptance tests (R26). Later work addresses business-rule oracles (R27) and verifies generated tests against a reference implementation (R28). The narrow contribution is a paired evaluation of selective, pre-execution review against both case-level flags and clause links alone. The review does not establish worldwide priority.
+The [literature](literature-review.md) already covers oracle prediction and critique (R5, R8), interactive validation (R9), use-case change impact (R4), variable-level change analysis (R25) and guidance for adapting acceptance tests (R26). Later work addresses business-rule oracles (R27) and verifies generated tests against a reference implementation (R28). The narrow contribution is a paired evaluation of selective, pre-execution review against both case-level flags and clause links alone. The review does not establish worldwide priority.
 
 ### Worked test of the proposed distinction
 
