@@ -1,0 +1,23 @@
+# Qualivern AI assistance record
+
+Dates below follow local Git dates in Bangladesh (UTC+06). QV-001 source notes were dated 18 December. Their local commits followed on 19 December. The first entry is reconstructed from the existing history and task record. Do not infer the exact model build from a tool name. No human review, participant validation or supervisor approval has been recorded for these changes.
+
+## Sanitized prompt register
+
+- **P01 · QV-001** — Audit the existing Qualivern project, compare prior work, propose a research design and prepare the first requirements baseline and handover. Documents only.
+- **P02 · QV-001A** — Continue from b2f7244. Check the departmental workshop, academic scope, users, feasibility, research evidence, atomic requirements, editable UML, planning and safe AI handover. Complete independent documentation checks. No coding, installation, database, outreach, design modification or remote changes.
+
+These short references replace raw chat, attachments and personal information. Codex used parallel AI assistance for the planning, research and diagram reviews. Additional AI cross-checks are not independent human review. Claude Code and Gemini are potential recipients of the handover. No work by either is claimed.
+
+| Local date | Task and prompt | Tool and known model | AI-assisted work | Evidence and limitations | Human review | Local commit references |
+|---|---|---|---|---|---|---|
+| 2026-12-19 | QV-001 P01 | Codex, exact model unrecorded | First review, candidate SRS and roadmap | Earlier commits and original matrix, no experiments | Pending | 9e74900, 9395ce4, b2f7244 |
+| 2026-12-19 | QV-001A P02 §§1–3 | Codex, GPT-6 family | Reconciled workshop, proposal, design and objectives | 19 template pages inspected, 15 timestamps checked for link arithmetic. Caption text unavailable. | Pending | dc053fe, ee900af |
+| 2026-12-19 | QV-001A P02 §4 | Codex, GPT-6 family | Research recovery, protocol review and citation checks | [Source limitations](../research/references.md), R4 remains abstract-only. No product benchmark. | Pending | 8b9539a, 3d962bc, 78a0f47 |
+| 2026-12-19 | QV-001A P02 §§5, 9 | Codex, GPT-6 family | Feasibility, planning, costs and capacity scenario | Read-only environment inventory, source, schedule and arithmetic checks. No purchases. | Pending | a806484 |
+| 2026-12-19 | QV-001A P02 §6 | Codex, GPT-6 family | Recruitment plan and neutral instruments | 12 interview prompts, 13 survey items, routing review. No recruitment. | Pending | e6fc3b4, ee900af |
+| 2026-12-19 | QV-001A P02 §§7, 10 | Codex, GPT-6 family | Decomposed parents, reviewed permission conflicts, added rule and revision examples | SRS and RTM child sets, acceptance fields, diagram parents and unique client test IDs checked. No passing product tests claimed. | Pending | 5361d40, fbf6b42, 22fc678 |
+| 2026-12-19 | QV-001A P02 §8 | Codex, GPT-6 family | Created SVG use cases and activities. Corrected retry, source, account and device paths. | Local Sharp rendering, visual inspection, XML and relationship checks. | Pending | df0890d, fbf6b42 |
+| 2026-12-19 | QV-001A P02 §§11–13 | Codex, GPT-6 family | Workflow, templates, staged assessment and handover | Twelve steps and six templates checked. See [progress](PROGRESS.md) for status and outstanding evidence. | Pending | 289f123 and closing record below |
+
+The closing documentation commit is identified by the unique subject “QV-001A Record AI assistance and the six development readiness decisions”. Resolve its SHA with `git log -1 --format=%h --grep="QV-001A Record AI assistance"`. The commit cannot contain its own final hash. Future entries should record actual human review only against a supplied decision and date.
