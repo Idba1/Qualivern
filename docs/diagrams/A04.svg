@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1637" viewBox="0 0 1700 1637" role="img" aria-labelledby="title summary" font-family="Arial, sans-serif" data-parents="FR-M03 FR-M04 FR-M05 QR-06">
+<title id="title">A04 · Verify an individual assertion</title>
+<desc id="summary">Repeat for each atomic expected result. An independent reviewer can inspect the input, source, rule version and finding. A supported result still needs human approval. A formatting advisory alone does not block. Never infer a rejection from silence.</desc>
+<g id="sheet">
+<rect width="1700" height="1637" fill="#FAFCFD"/>
+<path d="M52,30h58" stroke="#006F72" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="52" y="68" text-anchor="start" font-size="21" fill="#006F72" font-weight="700">QUALIVERN    /    ACTIVITY    /    A04</text>
+<text x="1648" y="68" text-anchor="end" font-size="21" fill="#506577" font-weight="700" data-max-width="1080">FR-M03   ·   FR-M04   ·   FR-M05   ·   QR-06</text>
+<text x="52" y="122" text-anchor="start" font-size="44" fill="#142F42" font-weight="700" data-max-width="1600">Verify an individual assertion</text>
+<text x="52" y="163" text-anchor="start" font-size="24" fill="#506577" font-weight="400" data-max-width="1600">Repeat for each atomic expected result. An independent reviewer can inspect the input, source, rule version and finding.</text>
+<path d="M52,187H1648" stroke="#C1CFD9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="initial">
+<circle cx="410" cy="224" r="15" fill="#142F42" stroke="#142F42" stroke-width="1"/>
+</g>
+<g id="to-step-1">
+<path d="M410,239L410,272" stroke="#586F80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M410,272l-7,-14h14Z" stroke="#586F80" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#586F80"/>
+</g>
+<g id="step-1" data-uml="action">
+<rect x="60" y="272" width="700" height="108" rx="20" fill="#FFFFFF" stroke="#7995A3" stroke-width="2.5"/>
+<text x="410" y="316" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="660">AUTHOR</text>
+<text x="410" y="352" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="668">Request validation of an exact draft revision.</text>
+</g>
+<g id="to-step-2">
+<path d="M410,380L410,426" stroke="#586F80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M410,426l-7,-14h14Z" stroke="#586F80" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#586F80"/>
+</g>
+<g id="step-2" data-uml="decision">
+<path d="M100,482l310,-56l310,56l-310,56Z" stroke="#377E81" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="#E9F6F6"/>
+<text x="410" y="490" text-anchor="middle" font-size="24" fill="#133C46" font-weight="700" data-max-width="409.20000000000005">Validator available?</text>
+</g>
+<g id="exit-2" data-uml="alternative">
+<path d="M720,482L916,482" stroke="#586F80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M916,482l-14,-7v14Z" stroke="#586F80" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#586F80"/>
+<text x="818" y="469" text-anchor="middle" font-size="22" fill="#506577" font-weight="700" data-max-width="195">[no]</text>
+<rect x="916" y="428" width="700" height="108" rx="20" fill="#FFF9E7" stroke="#B69439" stroke-width="2.5"/>
+<text x="1266" y="472" text-anchor="middle" font-size="19" fill="#755000" font-weight="700" data-max-width="660">SERVICE</text>
+<text x="1266" y="508" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="668">Keep validation pending. Do not infer a pass.</text>
+<path d="M1616,482L1641,482" stroke="#586F80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M1641,482l-14,-7v14Z" stroke="#586F80" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#586F80"/>
+<circle cx="1658" cy="482" r="17" fill="white" stroke="#142F42" stroke-width="3.2"/><circle cx="1658" cy="482" r="10" fill="#142F42" stroke="#142F42" stroke-width="1"/>
+</g>
+<g id="to-step-3">
+<path d="M410,538L410,582" stroke="#586F80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M410,582l-7,-14h14Z" stroke="#586F80" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#586F80"/><text x="428" y="568" text-anchor="start" font-size="22" fill="#506577" font-weight="700" data-max-width="350">[yes]</text>
+</g>
+<g id="step-3" data-uml="decision">
+<path d="M100,638l310,-56l310,56l-310,56Z" stroke="#377E81" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="#E9F6F6"/>
+<text x="410" y="646" text-anchor="middle" font-size="24" fill="#133C46" font-weight="700" data-max-width="409.20000000000005">Structure valid?</text>
+</g>
+<g id="exit-3" data-uml="alternative">
+<path d="M720,638L916,638" stroke="#586F80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M916,638l-14,-7v14Z" stroke="#586F80" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#586F80"/>
+<text x="818" y="625" text-anchor="middle" font-size="22" fill="#506577" font-weight="700" data-max-width="195">[invalid]</text>
+<rect x="916" y="584" width="700" height="108" rx="20" fill="#FFF5F0" stroke="#BE7653" stroke-width="2.5"/>
+<text x="1266" y="618" text-anchor="middle" font-size="19" fill="#923A1D" font-weight="700" data-max-width="660">SERVICE</text>
+<text x="1266" y="648" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="668">Record a structural blocker and return the draft</text>
+<text x="1266" y="678" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="668">for correction and repeat validation.</text>
+<path d="M1616,638L1641,638" stroke="#586F80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M1641,638l-14,-7v14Z" stroke="#586F80" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#586F80"/>
+<circle cx="1658" cy="638" r="17" fill="white" stroke="#142F42" stroke-width="3.2"/><circle cx="1658" cy="638" r="10" fill="#142F42" stroke="#142F42" stroke-width="1"/>
+</g>
+<g id="to-step-4">
+<path d="M410,694L410,738" stroke="#586F80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M410,738l-7,-14h14Z" stroke="#586F80" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#586F80"/><text x="428" y="724" text-anchor="start" font-size="22" fill="#506577" font-weight="700" data-max-width="350">[yes]</text>
+</g>
+<g id="step-4" data-uml="decision">
+<path d="M100,794l310,-56l310,56l-310,56Z" stroke="#377E81" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="#E9F6F6"/>
+<text x="410" y="802" text-anchor="middle" font-size="24" fill="#133C46" font-weight="700" data-max-width="409.20000000000005">Relevant source cited?</text>
+</g>
+<g id="exit-4" data-uml="alternative">
+<path d="M720,794L916,794" stroke="#586F80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M916,794l-14,-7v14Z" stroke="#586F80" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#586F80"/>
+<text x="818" y="781" text-anchor="middle" font-size="22" fill="#506577" font-weight="700" data-max-width="195">[missing]</text>
+<rect x="916" y="740" width="700" height="108" rx="20" fill="#FFF5F0" stroke="#BE7653" stroke-width="2.5"/>
+<text x="1266" y="774" text-anchor="middle" font-size="19" fill="#923A1D" font-weight="700" data-max-width="660">SERVICE</text>
+<text x="1266" y="804" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="668">Mark unsupported. Block until the author</text>
+<text x="1266" y="834" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="668">supplies evidence and revalidates.</text>
+<path d="M1616,794L1641,794" stroke="#586F80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M1641,794l-14,-7v14Z" stroke="#586F80" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#586F80"/>
+<circle cx="1658" cy="794" r="17" fill="white" stroke="#142F42" stroke-width="3.2"/><circle cx="1658" cy="794" r="10" fill="#142F42" stroke="#142F42" stroke-width="1"/>
+</g>
+<g id="to-step-5">
+<path d="M410,850L410,894" stroke="#586F80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M410,894l-7,-14h14Z" stroke="#586F80" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#586F80"/><text x="428" y="880" text-anchor="start" font-size="22" fill="#506577" font-weight="700" data-max-width="350">[evidence present]</text>
+</g>
+<g id="step-5" data-uml="decision">
+<path d="M100,950l310,-56l310,56l-310,56Z" stroke="#377E81" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="#E9F6F6"/>
+<text x="410" y="958" text-anchor="middle" font-size="24" fill="#133C46" font-weight="700" data-max-width="409.20000000000005">Explicit rule applies?</text>
+</g>
+<g id="exit-5" data-uml="alternative">
+<path d="M720,950L916,950" stroke="#586F80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M916,950l-14,-7v14Z" stroke="#586F80" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#586F80"/>
+<text x="818" y="937" text-anchor="middle" font-size="22" fill="#506577" font-weight="700" data-max-width="195">[uncertain]</text>
+<rect x="916" y="896" width="700" height="108" rx="20" fill="#FFF9E7" stroke="#B69439" stroke-width="2.5"/>
+<text x="1266" y="930" text-anchor="middle" font-size="19" fill="#755000" font-weight="700" data-max-width="660">SERVICE</text>
+<text x="1266" y="960" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="668">Route conflicting, ambiguous or informal clauses</text>
+<text x="1266" y="990" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="668">to independent adjudication in A05.</text>
+<path d="M1616,950L1641,950" stroke="#586F80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M1641,950l-14,-7v14Z" stroke="#586F80" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#586F80"/>
+<circle cx="1658" cy="950" r="17" fill="white" stroke="#142F42" stroke-width="3.2"/><circle cx="1658" cy="950" r="10" fill="#142F42" stroke="#142F42" stroke-width="1"/>
+</g>
+<g id="to-step-6">
+<path d="M410,1006L410,1052" stroke="#586F80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M410,1052l-7,-14h14Z" stroke="#586F80" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#586F80"/><text x="428" y="1036" text-anchor="start" font-size="22" fill="#506577" font-weight="700" data-max-width="350">[confirmed and unambiguous]</text>
+</g>
+<g id="step-6" data-uml="action">
+<rect x="60" y="1052" width="700" height="108" rx="20" fill="#FFFFFF" stroke="#7995A3" stroke-width="2.5"/>
+<text x="410" y="1086" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="660">SERVICE</text>
+<text x="410" y="1116" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="668">Evaluate condition, input, unit, comparator</text>
+<text x="410" y="1146" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="668">and limit against the approved consequence.</text>
+</g>
+<g id="to-step-7">
+<path d="M410,1160L410,1206" stroke="#586F80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M410,1206l-7,-14h14Z" stroke="#586F80" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#586F80"/>
+</g>
+<g id="step-7" data-uml="decision">
+<path d="M100,1262l310,-56l310,56l-310,56Z" stroke="#377E81" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="#E9F6F6"/>
+<text x="410" y="1270" text-anchor="middle" font-size="24" fill="#133C46" font-weight="700" data-max-width="409.20000000000005">Outcome agrees?</text>
+</g>
+<g id="exit-7" data-uml="alternative">
+<path d="M720,1262L916,1262" stroke="#586F80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M916,1262l-14,-7v14Z" stroke="#586F80" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#586F80"/>
+<text x="818" y="1249" text-anchor="middle" font-size="22" fill="#506577" font-weight="700" data-max-width="195">[contradiction]</text>
+<rect x="916" y="1208" width="700" height="108" rx="20" fill="#FFF5F0" stroke="#BE7653" stroke-width="2.5"/>
+<text x="1266" y="1242" text-anchor="middle" font-size="19" fill="#923A1D" font-weight="700" data-max-width="660">SERVICE</text>
+<text x="1266" y="1272" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="668">Record the contradiction and its source clause.</text>
+<text x="1266" y="1302" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="668">Block until corrected and revalidated.</text>
+<path d="M1616,1262L1641,1262" stroke="#586F80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M1641,1262l-14,-7v14Z" stroke="#586F80" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#586F80"/>
+<circle cx="1658" cy="1262" r="17" fill="white" stroke="#142F42" stroke-width="3.2"/><circle cx="1658" cy="1262" r="10" fill="#142F42" stroke="#142F42" stroke-width="1"/>
+</g>
+<g id="to-step-8">
+<path d="M410,1318L410,1364" stroke="#586F80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M410,1364l-7,-14h14Z" stroke="#586F80" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#586F80"/><text x="428" y="1348" text-anchor="start" font-size="22" fill="#506577" font-weight="700" data-max-width="350">[yes]</text>
+</g>
+<g id="step-8" data-uml="action">
+<rect x="60" y="1364" width="700" height="108" rx="20" fill="#E5F6F0" stroke="#39877B" stroke-width="2.5"/>
+<text x="410" y="1398" text-anchor="middle" font-size="19" fill="#065A52" font-weight="700" data-max-width="660">SERVICE</text>
+<text x="410" y="1428" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="668">Record support, reasons and any advisories.</text>
+<text x="410" y="1458" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="668">Retain evidence for A05.</text>
+</g>
+<g id="complete">
+<path d="M410,1472L410,1506" stroke="#586F80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M410,1506l-7,-14h14Z" stroke="#586F80" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="#586F80"/><circle cx="410" cy="1523" r="17" fill="white" stroke="#142F42" stroke-width="3.2"/><circle cx="410" cy="1523" r="10" fill="#142F42" stroke="#142F42" stroke-width="1"/>
+</g>
+<g id="footer">
+<path d="M52,1560H1648" stroke="#C1CFD9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="52" y="1603" text-anchor="start" font-size="22" fill="#506577" font-weight="400" data-max-width="1600">A supported result still needs human approval. A formatting advisory alone does not block. Never infer a rejection from silence.</text>
+</g>
+</svg>

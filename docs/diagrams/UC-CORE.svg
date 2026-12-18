@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2030" height="1522" viewBox="0 0 2030 1522" role="img" aria-labelledby="title summary" font-family="Arial, sans-serif" data-parents="FR-M02 FR-M03 FR-M04 FR-M05 FR-M06 QR-06">
+<title id="title">UC-CORE · From requirement to reviewed assertion</title>
+<desc id="summary">A case and its supporting requirement have separate decisions. A reviewer cannot approve a revision they authored or edited. A clause link locates evidence. It cannot by itself establish a correct expectation. Resolve ambiguity with human review and review affected revisions again.</desc>
+<g id="sheet">
+<rect width="2030" height="1522" fill="#FAFCFD"/>
+<path d="M52,30h58" stroke="#006F72" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="52" y="68" text-anchor="start" font-size="21" fill="#006F72" font-weight="700">QUALIVERN    /    USE CASES    /    UC-CORE</text>
+<text x="1978" y="68" text-anchor="end" font-size="21" fill="#506577" font-weight="700" data-max-width="1410">FR-M02   ·   FR-M03   ·   FR-M04   ·   FR-M05   ·   FR-M06   ·   QR-06</text>
+<text x="52" y="122" text-anchor="start" font-size="44" fill="#142F42" font-weight="700" data-max-width="1930">From requirement to reviewed assertion</text>
+<text x="52" y="163" text-anchor="start" font-size="24" fill="#506577" font-weight="400" data-max-width="1930">A case and its supporting requirement have separate decisions. A reviewer cannot approve a revision they authored or edited.</text>
+<path d="M52,187H1978" stroke="#C1CFD9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="system-boundary">
+<rect x="285" y="214" width="1460" height="1184" rx="0" fill="white" stroke="#69889A" stroke-width="2.5"/>
+<text x="1015" y="251" text-anchor="middle" font-size="22" fill="#506577" font-weight="700" data-max-width="1250">Qualivern   /   Requirement and test revision control</text>
+</g>
+<g id="actor-author" data-uml="actor">
+<circle cx="126" cy="620" r="12" fill="#E9F6F6" stroke="#142F42" stroke-width="3"/>
+<path d="M126,632v38m-25,-25h50M126,670l-18,22M126,670l18,22" stroke="#142F42" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="126" y="720" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">Author</text>
+</g>
+<g id="association-author-1" data-uml="association">
+<path d="M151,645C309,645 256,338 355,338" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="goal-author-1" data-uml="use-case" data-actor="author">
+<ellipse cx="667" cy="338" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
+<text x="667" y="326" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M02</text>
+<text x="667" y="361" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Save and clarify a requirement</text>
+</g>
+<g id="association-author-2" data-uml="association">
+<path d="M151,645C309,645 256,500 355,500" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="goal-author-2" data-uml="use-case" data-actor="author">
+<ellipse cx="667" cy="500" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
+<text x="667" y="488" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M02</text>
+<text x="667" y="523" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Submit an immutable source revision</text>
+</g>
+<g id="association-author-3" data-uml="association">
+<path d="M151,645C309,645 256,662 355,662" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="goal-author-3" data-uml="use-case" data-actor="author">
+<ellipse cx="667" cy="662" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
+<text x="667" y="650" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M03</text>
+<text x="667" y="685" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Generate cases from the approved revision</text>
+</g>
+<g id="association-author-4" data-uml="association">
+<path d="M151,645C309,645 256,824 355,824" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="goal-author-4" data-uml="use-case" data-actor="author">
+<ellipse cx="667" cy="824" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
+<text x="667" y="812" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M03</text>
+<text x="667" y="847" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Edit or archive a test draft</text>
+</g>
+<g id="association-author-5" data-uml="association">
+<path d="M151,645C309,645 256,986 355,986" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="goal-author-5" data-uml="use-case" data-actor="author">
+<ellipse cx="667" cy="986" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
+<text x="667" y="974" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M04</text>
+<text x="667" y="1009" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Request validation after a correction</text>
+</g>
+<g id="actor-analyst" data-uml="actor">
+<circle cx="126" cy="1187" r="12" fill="#E9F6F6" stroke="#142F42" stroke-width="3"/>
+<path d="M126,1199v38m-25,-25h50M126,1237l-18,22M126,1237l18,22" stroke="#142F42" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="126" y="1287" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">Analyst</text>
+</g>
+<g id="association-analyst-6" data-uml="association">
+<path d="M151,1212C309,1212 256,1148 355,1148" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="goal-analyst-6" data-uml="use-case" data-actor="analyst">
+<ellipse cx="667" cy="1148" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
+<text x="667" y="1136" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M06</text>
+<text x="667" y="1171" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Filter coverage by baseline and revision</text>
+</g>
+<g id="association-analyst-7" data-uml="association">
+<path d="M151,1212C309,1212 256,1310 355,1310" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="goal-analyst-7" data-uml="use-case" data-actor="analyst">
+<ellipse cx="667" cy="1310" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
+<text x="667" y="1298" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M06</text>
+<text x="667" y="1333" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Trace stale assertions to evidence and defects</text>
+</g>
+<g id="actor-independent-reviewer" data-uml="actor">
+<circle cx="1904" cy="782" r="12" fill="#E9F6F6" stroke="#142F42" stroke-width="3"/>
+<path d="M1904,794v38m-25,-25h50M1904,832l-18,22M1904,832l18,22" stroke="#142F42" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="1904" y="882" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">Independent</text>
+<text x="1904" y="907" text-anchor="middle" font-size="22" fill="#142F42" font-weight="700" data-max-width="209">reviewer</text>
+</g>
+<g id="association-independent-reviewer-1" data-uml="association">
+<path d="M1879,807C1721,807 1774,338 1675,338" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="goal-independent-reviewer-1" data-uml="use-case" data-actor="independent-reviewer">
+<ellipse cx="1363" cy="338" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
+<text x="1363" y="326" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M02</text>
+<text x="1363" y="361" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Check conditions and proposed rules</text>
+</g>
+<g id="association-independent-reviewer-2" data-uml="association">
+<path d="M1879,807C1721,807 1774,500 1675,500" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="goal-independent-reviewer-2" data-uml="use-case" data-actor="independent-reviewer">
+<ellipse cx="1363" cy="500" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
+<text x="1363" y="488" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M02</text>
+<text x="1363" y="523" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Approve or return a requirement revision</text>
+</g>
+<g id="association-independent-reviewer-3" data-uml="association">
+<path d="M1879,807C1721,807 1774,662 1675,662" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="goal-independent-reviewer-3" data-uml="use-case" data-actor="independent-reviewer">
+<ellipse cx="1363" cy="662" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
+<text x="1363" y="650" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M04</text>
+<text x="1363" y="685" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Compare a finding with its cited clause</text>
+</g>
+<g id="association-independent-reviewer-4" data-uml="association">
+<path d="M1879,807C1721,807 1774,824 1675,824" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="goal-independent-reviewer-4" data-uml="use-case" data-actor="independent-reviewer">
+<ellipse cx="1363" cy="824" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
+<text x="1363" y="812" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M05</text>
+<text x="1363" y="847" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Adjudicate uncertain outcomes with reasons</text>
+</g>
+<g id="association-independent-reviewer-5" data-uml="association">
+<path d="M1879,807C1721,807 1774,986 1675,986" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="goal-independent-reviewer-5" data-uml="use-case" data-actor="independent-reviewer">
+<ellipse cx="1363" cy="986" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
+<text x="1363" y="974" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M05</text>
+<text x="1363" y="1009" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Approve, reject or return a test revision</text>
+</g>
+<g id="association-independent-reviewer-6" data-uml="association">
+<path d="M1879,807C1721,807 1774,1148 1675,1148" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="goal-independent-reviewer-6" data-uml="use-case" data-actor="independent-reviewer">
+<ellipse cx="1363" cy="1148" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
+<text x="1363" y="1136" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M06</text>
+<text x="1363" y="1171" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Reconcile unknown clause mappings</text>
+</g>
+<g id="association-independent-reviewer-7" data-uml="association">
+<path d="M1879,807C1721,807 1774,1310 1675,1310" stroke="#586F80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="goal-independent-reviewer-7" data-uml="use-case" data-actor="independent-reviewer">
+<ellipse cx="1363" cy="1310" rx="312" ry="60" fill="#F1F9F8" stroke="#367883" stroke-width="2.6"/>
+<text x="1363" y="1298" text-anchor="middle" font-size="19" fill="#006F72" font-weight="700" data-max-width="362">M05 · M06</text>
+<text x="1363" y="1333" text-anchor="middle" font-size="25" fill="#142F42" font-weight="400" data-max-width="530">Reassess a corrected case after a change</text>
+</g>
+<g id="footer">
+<path d="M52,1445H1978" stroke="#C1CFD9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="52" y="1488" text-anchor="start" font-size="22" fill="#506577" font-weight="400" data-max-width="1930">A clause link locates evidence. It cannot by itself establish a correct expectation. Resolve ambiguity with human review and review affected revisions again.</text>
+</g>
+</svg>
