@@ -40,3 +40,21 @@ All rows remain unresolved. These are proposed decision owners and escalation ro
 - D4 must settle artifact sizes and types, expiry and deletion, audit readers, backup recovery, cancellation of running jobs, retries after uncertain completion and evidence schema versions. D6 adds endpoint timeouts, defensive workload ceilings, connector verification and secret rotation. D8 adds device cleanup and log permissions.
 
 Record each resolution with the exact source, alternative selected, decision-maker, effective version, conditions, linked child tests and rollback conditions. Leave unrelated gates open.
+
+## QV-002 engineering recommendations • no business policy approved
+
+The [architecture decisions](../architecture/architecture-decisions.md) settle the working technical recommendation. This section narrows what needs confirmation. D1–D9 remain policy records. Do not wait for unrelated operational decisions before evaluating a local build.
+
+| Decision | Proposed resolution and rationale | Remaining decision-maker and effect |
+|---|---|---|
+| D1 | Use one FastAPI application with PostgreSQL 18, React and native Kotlin. Python keeps the verifier and experiment in one language. Retain M01–M06 as the assessed priority on both clients. | Owner accepts the setup direction and records consultation under proposal §5.5, particularly the backend change. Supervisor confirms assessed scope separately. No claim of academic acceptance. |
+| D2 | Provision local identities, use revocable opaque sessions and keep creator separate from reviewer. Recommend a creator receives base membership and project administration only under an explicit approved bootstrap policy. Never give review authority by default. | Owner designates provisioner, creator grants, role combinations, reviewer independence and session durations. Until then use synthetic contract fixtures and deny actual privileged creation. |
+| D3 | Keep the verifier pure, store immutable clause evidence and require confirmation for changed links unless a carry-forward policy is approved. Default to no model traffic. | Domain and academic reviewers settle grammar, evaluation protocol and independent label access. Owner approves data handling, model and usage ceiling separately. |
+| D4 | Use the [logical database](../database/database-design.md), [M01 draft](../api/openapi.json), version preconditions and atomic audit receipts. Reuse the local 18 service only after identity, permission, binding and backup checks. | Owner or database custodian authorizes isolated local databases and necessary roles. Decide operational limits, retention, evidence redaction and restoration later, before their dependent features. No service upgrades or resets implied. |
+| D5 | Preserve read-only evidence and prior permitted decisions. No score formula, release command or override in the public contract. | Release authority must provide approved policy and fixtures before activation. |
+| D6 | Restrict adapters to approved target IDs, private credentials and fenced job attempts. | Resource owner authorizes actual connections and budgets before use. |
+| D7 | Protected previews only. | Data owner determines lawful destination, expiry and recipient permissions before any distribution feature. |
+| D8 | Keep the development phone separate from inventory of remote test targets. Require exclusive leases and verified cleanup in M17. | Lab owner decides device authority and isolation before lab work. No lab needed to build the client. |
+| D9 | Compile and target API 36 with provisional minimum API 26 and account-scoped appearance. Use the [handed-off tokens](../architecture/design-tokens.md). | Owner confirms representative support matrix and availability of a development device. Performance budgets follow measurements. No firmware changes assumed. |
+
+For QV-003 the material inputs are scope authorization for the recommended stack, permitted installation boundaries and permission to use an isolated PostgreSQL target. Android runtime verification also needs an authorized device or approved emulator arrangement. A missing database entitlement should hold provisioning only. No participant, provider credential, cloud budget or release override is needed to scaffold.

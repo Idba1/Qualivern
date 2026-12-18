@@ -21,3 +21,20 @@ These short references replace raw chat, attachments and personal information. C
 | 2026-12-19 | QV-001A P02 §§11–13 | Codex, GPT-6 family | Workflow, templates, staged assessment and handover | Twelve steps and six templates checked. See [progress](PROGRESS.md) for status and outstanding evidence. | Pending | 289f123 and closing record below |
 
 The closing documentation commit is identified by the unique subject “QV-001A Record AI assistance and the six development readiness decisions”. Resolve its SHA with `git log -1 --format=%h --grep="QV-001A Record AI assistance"`. The commit cannot contain its own final hash. Future entries should record actual human review only against a supplied decision and date.
+
+## QV-002 • Engineering contracts
+
+**P03 sanitized prompt.** Continue from a7e37d7. Verify local prerequisites and compatibility, select one coherent architecture, specify database and API contracts, preserve both clients, research boundaries and all 17 modules, and record QV-003 readiness. Documentation only. No secrets, system modification, installation, DB creation, application scaffolding or remote write.
+
+Local date for all entries is 19 December 2026 (UTC+06). Codex, GPT-6 family. Parallel AI investigation supplied preliminary API, database and Android recommendations before those review sessions ended. The main session authored the files and performed the checks. No independent human approval or live operational verification is implied.
+
+| Task and prompt | Work performed | Verification evidence and limits | Human review | Commit |
+|---|---|---|---|---|
+| QV-002 P03 §2 | Read-only local inventory and setup gates | Version output, service ancestry, SDK and JDK manifests. No server login or device command. | Pending | f900d3e |
+| QV-002 P03 §§3, 8 | Stack, Android and tokens | Official metadata, POMs, engine and peer requirements, exact token comparison. No dependency resolution. | Pending | d651c68 |
+| QV-002 P03 §§4, 7, 9 | Architecture, verification, security and test coverage | Seven rendered Mermaid diagrams. Both sets of 110 RTM IDs reconciled. | Pending | f83b4ee |
+| QV-002 P03 §5 | Logical design, dictionary and ER | Mermaid rendering, table and FK references, execution path review. No physical DDL. | Pending | ac238f7, 27248c2 |
+| QV-002 P03 §6 | Shared API inventory and M01 schema | Reference and inventory checks plus nine JSON scenarios. See [validator caveat](PROGRESS.md). | Pending | 0364da5, 27248c2 |
+| QV-002 P03 §§10–13 | Decisions, readiness and handover | Reviewed scope, links, Git diff and whitespace. No feature tests. | Pending | Resolve closing commit by subject below |
+
+QV-001A closing commit was a7e37d7. Resolve the QV-002 closing record using git log -1 --format=%h --grep="QV-002 Record owner gates".

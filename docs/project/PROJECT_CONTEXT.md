@@ -1,6 +1,6 @@
 # Qualivern • shared handover
 
-Daffodil International University final-year Software Engineering project, SQA and Testing. March 2026 idea selection per owner. Historical name TestPilot. QV-001 and QV-001A are documentation only. No approval to implement, install, provision, modify designs, publish or push. The SRS is a candidate. The staged readiness assessment in PROGRESS supersedes QV-001's single development verdict. Codex, Claude Code and Gemini should start with [progress](PROGRESS.md), inspect Git status and preserve unrelated changes.
+Daffodil International University final-year Software Engineering project, SQA and Testing. March 2026 idea selection per owner. Historical name TestPilot. QV-001 through QV-002 cover documentation and read-only investigation. No approval to implement, install, provision, modify designs, publish or push. The SRS is a candidate. The latest staged readiness assessment is in PROGRESS. Codex, Claude Code and Gemini should start with [progress](PROGRESS.md), inspect Git status and preserve unrelated changes.
 
 ## Source reconciliation
 
@@ -22,3 +22,11 @@ Preserve the owner’s 17-module product on responsive web and native Android. [
 [Role proposals](../requirements/permission-matrix.md) keep creators, administrators, authors, reviewers and workers distinct. An individual workspace does not justify self-approval. M10 scoring and release overrides remain unavailable. M06 and M16 cannot distribute reports without a policy. Only authorized workers may execute heavy workloads. The native client is separate from M17 lab targets.
 
 The submitted proposal and project brief identify learners and junior developers. Professional users are hypotheses. [First-round evidence](../requirements/elicitation-plan.md) has not been collected from people. See [workflow](ai-development-workflow.md) and [usage log](ai-usage-log.md) before transferring work among models.
+
+## QV-002 • selected engineering baseline
+
+The [architecture overview](../architecture/architecture-overview.md) contains the proposed repository layout and five diagrams. [Research](../architecture/research-architecture.md) and [module boundaries](../architecture/module-boundaries.md) contain the verification and worker diagrams. See [decision records](../architecture/architecture-decisions.md) and [version checks](../architecture/technology-stack.md) before making substitutions. The stack is recommended for owner review, not provisioned or academically signed off.
+
+Use a React/TypeScript Vite SPA and native [Kotlin/Compose client](../architecture/android-architecture.md) sharing [design tokens](../architecture/design-tokens.md) and a single FastAPI service at /api/v1. Treat a project as a workspace. Authorize each resource in the service. Separate authenticated web cookies with CSRF from memory-only native bearer credentials. Both sessions are revocable. Use SQLAlchemy, Alembic and psycopg with PostgreSQL 18. No direct client or execution worker SQL access. M01 needs no broker, lab, live model or paid service. Later workers claim scoped jobs through a private interface. See [security](../architecture/security-architecture.md) and [testing](../architecture/testing-strategy.md).
+
+The [local audit](../setup/environment-audit.md) supersedes the incomplete default SDK search in QV-001A. Non-default platform 36 and Gradle-managed JDK 17 files exist. Default PostgreSQL tools still select 17. Confirm version 18 service identity, approved access and port explicitly. Earlier readiness estimates remain conditional on an actual build, authorized device, reviewer and capacity evidence.

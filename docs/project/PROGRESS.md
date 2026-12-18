@@ -1,8 +1,33 @@
-# QV-001A • Mid-defense readiness • 19 December 2026
+# QV-002 • Engineering handover • 19 December 2026
 
-**Stop after documentation.** Candidate SRS prepared for review. No application implementation, database, installed dependencies, live test runs, human study, remote issues, Figma changes or publication. No human sign-off is recorded. Start with [project context](PROJECT_CONTEXT.md) and preserve the untracked root README.md.
+**QV-003 readiness — CONDITIONAL GO.** Architecture documentation and initial contracts are complete for consultation. The working recommendation is one FastAPI modular monolith with PostgreSQL 18, a React and TypeScript browser client and a native Kotlin Compose client. Keep the research verifier in Python and heavy execution on separate authorized workers. No application code, scaffolding, installations, database connections, migrations, configuration changes, Figma edits, paid services or pushes were performed in QV-002.
 
-## Readiness by activity
+## Read first
+
+1. [Context](PROJECT_CONTEXT.md), [workflow](ai-development-workflow.md), [AI disclosure](ai-usage-log.md), [decisions](../requirements/open-decisions.md) and the [SRS](../requirements/SRS.md). The academic and business approvals are still pending.
+2. [Environment audit](../setup/environment-audit.md), [prerequisites](../setup/prerequisites.md), [stack](../architecture/technology-stack.md), [architecture overview and proposed folder layout](../architecture/architecture-overview.md), [module boundaries](../architecture/module-boundaries.md) and [decision record](../architecture/architecture-decisions.md).
+3. [Schema design](../database/database-design.md), [data dictionary](../database/data-dictionary.md), [editable ER](../database/entity-relationships.mmd), [API conventions](../api/api-conventions.md), [M01 OpenAPI](../api/openapi.json) and [endpoint inventory](../api/endpoint-inventory.md).
+4. [Android](../architecture/android-architecture.md), [design tokens](../architecture/design-tokens.md), [security](../architecture/security-architecture.md), [research architecture](../architecture/research-architecture.md) and [testing](../architecture/testing-strategy.md).
+
+## Verification and limitations
+
+- Entry main a7e37d7, remote HEAD b2f7244. Only docs changed. Preserve the existing untracked root README.md, test.py and historical project sources. The work commits are recorded in the [usage log](ai-usage-log.md). Resolve this closing handover with git log -1 -- docs/project/PROGRESS.md.
+- Matched all 17 modules, 78 functional children and 220 planned web and Android test IDs to design scope. Seven architecture diagrams and one ER parsed and rendered locally in Mermaid. The large ER is intended for zoomed inspection. Checked 53 dictionary entities, 161 FK columns including repeated project scope and 90 selected relationship lines. These checks do not prove physical SQL feasibility.
+- M01 specifies 16 HTTP operations on 11 paths and 14 schema components. Checked the operation inventory, local references, path parameters, auth identifiers, version headers and nine positive or negative JSON examples. The installed Ajv validator mishandled the official OpenAPI schema's dynamic meta reference. For structural checking only, the sole meta anchor was resolved to its local schema definition in memory. No change to the API file was needed. Format assertions were disabled in that check. Recheck with a native OpenAPI 3.1 validator and actual client generation after setup authorization. No live API was contacted for testing.
+- Candidate versions were checked against official package metadata, Android compatibility matrices and POMs. Version resolution, security audit, lockfiles and actual builds remain QV-003 tasks. Of 76 distinct external URLs in the new documents, 75 responded successfully during inspection. The Figma file required access. Design decisions therefore rely on the handoffs and prior recorded metadata. Token and alias values matched TP-DES-003.
+- No emulator was found. The firmware virtualization flag reported false. Prefer an authorized physical device. The OS reported PostgreSQL 17 on port 5432 and 18 on 5433, with wildcard listener bindings. Reconfirm server identity and access controls before any writes. Never infer permission from a running service.
+
+## Next exact task • QV-003
+
+Wait for explicit authorization for repository scaffolding, environment configuration and local database setup. Recheck Git status, owner constraints and the approved subset of the proposed folder structure. Preserve unrelated files. Verify and select Node 24 LTS, patched Python 3.14, the non-default Android SDK and JDK 17. Do not reinstall existing components unnecessarily. Verify database custodian authorization and isolate development and disposable test targets on the correct PostgreSQL 18 instance. No shared service upgrade or firewall changes by implication. Use the [setup gates](../setup/prerequisites.md). Document all checks and stop before business features unless separately requested.
+
+D1 consultation, elicitation and D2–D9 approvals remain distinct. No active external model, release action, device lab, untrusted execution or distribution is authorized by these recommendations. Reuse the academic records below.
+
+## QV-001A • Historical mid-defense readiness • 19 December 2026
+
+**Prior checkpoint.** Candidate SRS prepared for review. No application implementation, database, installed dependencies, live test runs, human study, remote issues, Figma changes or publication. No human sign-off is recorded. Start with [project context](PROJECT_CONTEXT.md) and preserve the untracked root README.md.
+
+### Readiness at that checkpoint
 
 | Area | Assessment | What may be planned and what still needs evidence |
 |---|---|---|
@@ -15,7 +40,7 @@
 
 Readiness is a recommendation, not an instruction to start. D5–D8 do not prevent independent client or document work. See the [decision register](../requirements/open-decisions.md) for the scope of each restriction.
 
-## Deliverables and checks
+### Deliverables and checks
 
 1. [Workshop mapping](../academic/workshop-compliance.md), [scope reconciliation](../academic/scope-reconciliation.md) and [content notes](../academic/mid-defense-content.md) cover 15 owner-supplied topics, the local classroom template and six measurable objectives. Reconciled 33 desktop and 43 Android module views against the respective inventories.
 2. [Project and research gaps](../research/research-gap.md), [literature](../research/literature-review.md), [products](../research/competitor-analysis.md), [sources](../research/references.md) and [protocol](../research/evaluation-plan.md) distinguish 16 scholarly records, 11 product records and one standard. R1 is an author reprint with caveats, R17 and R22 are vendor documents. R4 is still limited to abstract-level evidence. R25 is a different, later study.
@@ -23,9 +48,3 @@ Readiness is a recommendation, not an instruction to start. D5–D8 do not preve
 4. [SRS](../requirements/SRS.md), [matrix](../requirements/requirements-traceability-matrix.md) and [roles](../requirements/permission-matrix.md) retain the original 26 parents and map 78 functional and 32 shared children to 220 unique planned client test IDs. Parent suite names are separate. IDs, table structure, acceptance columns and the revision walkthrough were checked. The [13 editable diagrams](../diagrams/README.md) were rendered locally and visually reviewed. No software acceptance result follows from these checks.
 5. [Roadmap](../planning/development-roadmap.md), [feasibility](../planning/feasibility-study.md), [work breakdown](../planning/work-breakdown.md), [schedule](../planning/project-schedule.md) and [risks](../planning/risk-register.md) model a provisional 16-week window after an agreed start. Neither capacity nor deadlines have been confirmed.
 6. [AI workflow](ai-development-workflow.md) and [usage record](ai-usage-log.md) give the templates, verification scope and local work SHAs. QV-001 checkpoints remain e30a13e, 9e74900, 9395ce4 and b2f7244. QV-001A started at b2f7244 on main. Remote HEAD was initially e30a13e and subsequently observed at b2f7244. This task issued no push. Recheck current state rather than assuming the branch has remained unchanged.
-
-## Next exact task proposed • QV-002
-
-After owner authorization, produce a documentation-only architecture and technology decision record. Compare a separate Node API with framework server routes, relational with document persistence, and native Android UI options. Use the [worked acceptance trace](../requirements/requirements-traceability-matrix.md) to evaluate immutable history, permission enforcement, concurrency, recovery, operating cost and web/Android parity. Document a recommended stack, a fallback and unresolved consultation points. Check existing SDK and physical-device access without installing or provisioning. Stop before scaffolding.
-
-In parallel the owner can obtain the current template and actual academic calendar, confirm the assessed scope and title with the supervisor, identify reviewer availability and report realistic weekly capacity. Check consent logistics before gathering first-round evidence. Seek a legitimate R4 copy only if expanding beyond abstract-level claims. Capture actual approvals and dates before changing decision status. Preserve private material outside Git.
