@@ -1,0 +1,368 @@
+package com.qualivern.app
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import java.io.IOException
+import java.time.Instant
+import javax.net.ssl.SSLException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+enum class Screen(val title: String) {
+    Projects("Projects"), Create("Create project"), Dashboard("Dashboard"),
+    Settings("Project settings"), Members("Project members"), Access("Member access"),
+    Appearance("Appearance"),
+}
+
+data class WorkspaceState(
+    val session: Session? = null,
+    val screen: Screen = Screen.Projects,
+    val busy: Boolean = false,
+    val lastRead: Instant? = null,
+    val offline: Boolean = false,
+    val error: String? = null,
+    val field: String? = null,
+    val notice: String? = null,
+    val filter: Filter = Filter(),
+    val projects: Page<Project>? = null,
+    val projectId: String? = null,
+    val project: Project? = null,
+    val dashboard: Dashboard? = null,
+    val settings: Version<Settings>? = null,
+    val details: Settings = Settings("", null),
+    val policy: String? = null,
+    val memberFilter: Filter = Filter(),
+    val members: Page<Membership>? = null,
+    val memberId: String? = null,
+    val member: Version<Membership>? = null,
+    val access: GrantChange? = null,
+    val appearance: Version<Appearance>? = null,
+    val saved: Appearance = Appearance(),
+    val preview: Appearance = Appearance(),
+    val returnTo: Screen = Screen.Projects,
+    val conflict: Boolean = false,
+    val uncertain: Boolean = false,
+) {
+    val dirty: Boolean get() = when (screen) {
+        Screen.Create -> details.name.isNotEmpty() || !details.description.isNullOrEmpty()
+        Screen.Settings -> settings != null && settings.value != details
+        Screen.Appearance -> preview != saved
+        Screen.Access -> member != null && access != member.value.grant
+        else -> false
+    }
+    val mayEdit get() = !busy && !uncertain
+    val maySave get() = mayEdit && !conflict && !offline && dirty
+}
+
+val Membership.grant get() = GrantChange(roles.sortedDescending(), state)
+private fun String?.searchText() = this?.trim()?.takeIf { it.isNotEmpty() }
+
+class WorkspaceModel(
+    private val repository: WorkspaceRepository,
+    private val cache: AppearanceCache,
+) : ViewModel() {
+    private val mutable = MutableStateFlow(WorkspaceState())
+    val state = mutable.asStateFlow()
+    private var ui: WorkspaceState
+        get() = mutable.value
+        set(value) { mutable.value = value }
+    private var request: Job? = null
+    private var expiry: Job? = null
+    private var pending: WriteIntent? = null
+
+    private fun session(session: Session) {
+        val expiresAt = Instant.parse(session.expiresAt)
+        if (session.userId != (ui.session?.userId ?: session.userId) || !expiresAt.isAfter(Instant.now())) {
+            throw ApiError(401)
+        }
+        ui = ui.copy(session = session)
+        expiry?.cancel()
+        expiry = viewModelScope.launch {
+            delay((expiresAt.toEpochMilli() - System.currentTimeMillis()).coerceAtLeast(1))
+            expire()
+        }
+    }
+
+    private fun expire() {
+        request?.cancel()
+        expiry?.cancel()
+        repository.clear()
+        pending = null
+        ui = WorkspaceState(error = "Your session has expired. Sign in again.")
+    }
+
+    override fun onCleared() {
+        repository.clear()
+    }
+
+    fun signOut() {
+        request?.cancel()
+        expiry?.cancel()
+        pending = null
+        ui = WorkspaceState(busy = true)
+        request = viewModelScope.launch {
+            val revoked = try { repository.logout() }
+                catch (e: CancellationException) { throw e }
+                catch (_: Exception) { false }
+            repository.clear()
+            ui = if (revoked) WorkspaceState(notice = "Signed out.")
+            else WorkspaceState(error = "Signed out on this device. Server revocation is unconfirmed until the session expires.")
+        }
+    }
+
+    // Serialize UI operations. An uncertain write can only be retried with its original
+    // path, input, actor session, precondition and operation key.
+    private fun runRequest(block: suspend () -> Unit) {
+        if (ui.busy) return
+        ui = ui.copy(busy = true, error = null, field = null, notice = null)
+        request = viewModelScope.launch {
+            try {
+                block()
+                ui = ui.copy(lastRead = Instant.now(), offline = false)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiError) {
+                handleError(e)
+            } catch (_: SSLException) {
+                connectionError("Secure connection failed. Check the local certificate and device clock.")
+            } catch (_: IOException) {
+                connectionError("Offline or server unreachable. Check your connection.")
+            } catch (_: Exception) {
+                connectionError("Unable to verify the server response.")
+            }
+            ui = ui.copy(busy = false)
+        }
+    }
+
+    private fun connectionError(message: String) {
+        ui = ui.copy(error = message, offline = true, uncertain = pending != null)
+    }
+
+    private suspend fun handleError(e: ApiError) {
+        if (e.status >= 500) return connectionError("Service unavailable. Try again later.")
+        pending = null
+        ui = ui.copy(uncertain = false, offline = false)
+        when (e.status) {
+            401 -> if (ui.session != null) expire() else ui = WorkspaceState(error = "Could not sign in. Check your details.")
+            403, 404 -> {
+                val lost = ui.projectId != null || ui.screen == Screen.Create
+                ui = if (lost) projectListState().copy(projects = null, error = "Access changed or this project is unavailable. Refresh projects.")
+                else ui.copy(error = "You do not have access to this action.")
+            }
+            412, 428 -> {
+                ui = ui.copy(conflict = true)
+                try {
+                    loadScreen()
+                    ui = ui.copy(error = "A newer version was saved. Compare before saving again.")
+                } catch (cancel: CancellationException) { throw cancel }
+                catch (failure: ApiError) {
+                    if (failure.status in listOf(401, 403, 404)) handleError(failure)
+                    else connectionError("Could not retrieve the new version. Refresh before saving.")
+                } catch (_: Exception) { connectionError("Could not retrieve the new version. Refresh before saving.") }
+            }
+            409 -> ui = ui.copy(error = "The request conflicts with the current state. Refresh and review before retrying.")
+            400, 422 -> ui = ui.copy(
+                error = when (e.pointer) {
+                    "/name" -> "Check the project name."
+                    "/description" -> "Check the project description."
+                    "/email" -> "Enter a valid email address."
+                    "/governancePolicyId" -> "Choose an available review policy."
+                    else -> "Check your input or refresh the current list."
+                },
+                field = e.pointer,
+            )
+            429 -> ui = ui.copy(error = "Too many requests. Wait before trying again.")
+            else -> ui = ui.copy(error = "The server declined this request.")
+        }
+    }
+
+    fun login(email: String, password: String) = runRequest {
+        val current = repository.login(email.trim(), password)
+        session(current)
+        ui = ui.copy(saved = cache.read(current.userId) ?: Appearance())
+        readAppearance(false)
+        loadScreen()
+    }
+
+    private suspend fun readAppearance(compare: Boolean) {
+        val incoming = repository.appearance()
+        val editing = compare && (ui.dirty || ui.conflict)
+        ui = ui.copy(
+            appearance = incoming, saved = incoming.value,
+            preview = if (editing) ui.preview else incoming.value,
+            conflict = compare && (ui.conflict || (editing && ui.appearance?.tag != incoming.tag)),
+        )
+        cache.store(checkNotNull(ui.session).userId, incoming.value)
+    }
+
+    fun resume() {
+        val current = ui.session ?: return
+        if (!Instant.parse(current.expiresAt).isAfter(Instant.now())) return expire()
+        if (!ui.uncertain) refresh()
+    }
+
+    fun refresh() = runRequest {
+        session(repository.session())
+        if (ui.screen != Screen.Appearance) readAppearance(false)
+        loadScreen()
+    }
+
+    private suspend fun loadScreen() {
+        when (ui.screen) {
+            Screen.Projects -> ui = ui.copy(projects = repository.projects(ui.filter, null))
+            Screen.Appearance -> readAppearance(true)
+            Screen.Create -> {
+                val current = checkNotNull(ui.session)
+                if (!current.creationAllowed) throw ApiError(403)
+                if (ui.policy !in current.governancePolicyIds) ui = ui.copy(policy = current.governancePolicyIds.first())
+            }
+            else -> {
+                val id = checkNotNull(ui.projectId)
+                val project = repository.project(id)
+                if (!project.administrator && ui.screen in listOf(Screen.Members, Screen.Access)) throw ApiError(403)
+                val editing = ui.dirty || ui.conflict
+                ui = ui.copy(project = project)
+                when (ui.screen) {
+                    Screen.Dashboard -> ui = ui.copy(dashboard = repository.dashboard(id))
+                    Screen.Settings -> {
+                        if (!project.administrator) {
+                            ui = ui.copy(settings = null, details = Settings(project.name, project.description), conflict = false)
+                            return
+                        }
+                        val incoming = repository.settings(id)
+                        ui = ui.copy(
+                            details = if (editing) ui.details else incoming.value,
+                            conflict = ui.conflict || (editing && incoming.tag != ui.settings?.tag),
+                            settings = incoming,
+                        )
+                    }
+                    Screen.Members -> ui = ui.copy(members = repository.members(id, ui.memberFilter, null))
+                    Screen.Access -> {
+                        val incoming = repository.member(id, checkNotNull(ui.memberId))
+                        if (!incoming.value.editableBy(project, checkNotNull(ui.session).userId)) throw ApiError(403)
+                        ui = ui.copy(
+                            access = if (editing) ui.access else incoming.value.grant,
+                            conflict = ui.conflict || (editing && incoming.tag != ui.member?.tag),
+                            member = incoming,
+                        )
+                    }
+                    else -> Unit
+                }
+            }
+        }
+    }
+
+    private fun projectListState() = WorkspaceState(
+        session = ui.session, appearance = ui.appearance, saved = ui.saved, preview = ui.saved,
+        projects = ui.projects, filter = ui.filter, lastRead = ui.lastRead, offline = ui.offline,
+    )
+
+    private fun go(next: WorkspaceState) {
+        if (ui.busy) return
+        pending = null
+        ui = next.copy(conflict = false, uncertain = false)
+        runRequest { loadScreen() }
+    }
+
+    fun projects() = go(projectListState())
+    fun create() {
+        val current = ui.session?.takeIf { it.creationAllowed } ?: return
+        go(projectListState().copy(screen = Screen.Create, policy = current.governancePolicyIds.first()))
+    }
+    fun open(id: String) = go(projectListState().copy(screen = Screen.Dashboard, projectId = id))
+    fun settings() = go(ui.copy(screen = Screen.Settings, settings = null, details = Settings("", null)))
+    fun members() = go(ui.copy(screen = Screen.Members, memberId = null, access = null, member = null))
+    fun access(id: String) = go(ui.copy(screen = Screen.Access, memberId = id, access = null, member = null))
+    fun appearance() = go(ui.copy(screen = Screen.Appearance, returnTo = ui.screen, preview = ui.saved))
+
+    fun back() {
+        when (ui.screen) {
+            Screen.Projects -> Unit
+            Screen.Dashboard, Screen.Create -> projects()
+            Screen.Appearance -> go(ui.copy(screen = ui.returnTo, preview = ui.saved))
+            Screen.Settings, Screen.Members -> open(checkNotNull(ui.projectId))
+            Screen.Access -> members()
+        }
+    }
+
+    fun search(filter: Filter) {
+        if (ui.screen == Screen.Members) go(ui.copy(memberFilter = filter, members = null))
+        else go(projectListState().copy(filter = filter, projects = null))
+    }
+
+    fun more() = runRequest {
+        if (ui.screen == Screen.Members) {
+            val current = checkNotNull(ui.members)
+            val page = repository.members(checkNotNull(ui.projectId), ui.memberFilter, checkNotNull(current.nextCursor))
+            ui = ui.copy(members = page.copy(items = (current.items + page.items).distinctBy { it.id }))
+        } else {
+            val current = checkNotNull(ui.projects)
+            val page = repository.projects(ui.filter, checkNotNull(current.nextCursor))
+            ui = ui.copy(projects = page.copy(items = (current.items + page.items).distinctBy { it.id }))
+        }
+    }
+
+    fun editDetails(value: Settings) { ui = ui.copy(details = value, field = null, error = null) }
+    fun choosePolicy(value: String) { ui = ui.copy(policy = value) }
+    fun changeAccess(value: GrantChange) { ui = ui.copy(access = value) }
+    fun preview(value: Appearance) { ui = ui.copy(preview = value) }
+    fun resolve(keepMine: Boolean) {
+        if (!keepMine) {
+            when (ui.screen) {
+                Screen.Settings -> editDetails(checkNotNull(ui.settings).value)
+                Screen.Appearance -> preview(ui.saved)
+                Screen.Access -> changeAccess(checkNotNull(ui.member).value.grant)
+                else -> return
+            }
+        }
+        ui = ui.copy(conflict = false, error = null)
+    }
+
+    fun save() {
+        if (ui.busy || ui.conflict || (!ui.maySave && !ui.uncertain)) return
+        val id = ui.projectId
+        val fresh = when (ui.screen) {
+            Screen.Create -> WriteIntent(
+                ProjectInput(ui.details.name.trim(), ui.details.description.searchText(), checkNotNull(ui.policy)), "projects", null,
+            )
+            Screen.Settings -> WriteIntent(ui.details, "projects/$id/settings", checkNotNull(ui.settings).tag)
+            Screen.Access -> WriteIntent(checkNotNull(ui.access), "projects/$id/memberships/${ui.memberId}", checkNotNull(ui.member).tag)
+            Screen.Appearance -> WriteIntent(ui.preview, "me/appearance", checkNotNull(ui.appearance).tag)
+            else -> return
+        }
+        val intent = pending?.also { check(it == fresh) } ?: fresh
+        pending = intent
+        runRequest {
+            when (val value = intent.payload) {
+                is ProjectInput -> {
+                    val created = repository.create(intent, value)
+                    pending = null
+                    ui = projectListState().copy(
+                        busy = true, screen = Screen.Dashboard, projectId = created.id, projects = null,
+                        notice = "Project created.",
+                    )
+                    loadScreen()
+                }
+                is Settings -> {
+                    val saved = repository.saveSettings(checkNotNull(id), intent, value)
+                    ui = ui.copy(settings = saved, details = saved.value, projects = null, notice = "Project saved.")
+                }
+                is GrantChange -> {
+                    val saved = repository.saveMember(checkNotNull(id), checkNotNull(ui.memberId), intent, value)
+                    ui = ui.copy(member = saved, access = saved.value.grant, members = null, notice = "Access updated.")
+                }
+                is Appearance -> {
+                    val saved = repository.saveAppearance(intent, value)
+                    ui = ui.copy(appearance = saved, saved = saved.value, preview = saved.value, notice = "Appearance saved.")
+                    cache.store(checkNotNull(ui.session).userId, saved.value)
+                }
+            }
+            pending = null
+            ui = ui.copy(uncertain = false)
+        }
+    }
+}

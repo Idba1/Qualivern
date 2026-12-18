@@ -1,3 +1,5 @@
+import java.security.cert.CertificateFactory
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -54,6 +56,7 @@ dependencies {
     implementation(libs.serialization.json)
 
     testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
     testImplementation(platform(libs.okhttp.bom))
     testImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(platform(libs.compose.bom))
@@ -61,4 +64,50 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.runner)
     debugImplementation(libs.compose.test.manifest)
+}
+
+// Only debug APKs can opt in to the local HTTPS certificate. Copy its public
+// DER bytes, never the PEM source or any other file in the TLS directory.
+abstract class LocalNetworkResources : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val certificate: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val resources: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val res = resources.get().asFile
+        val der = res.resolve("raw/localhost.der")
+        val cert = certificate.singleFile
+        val anchors = if (cert.isFile) {
+            val publicCert = cert.inputStream().use {
+                CertificateFactory.getInstance("X.509").generateCertificate(it)
+            }
+            der.parentFile.mkdirs()
+            der.writeBytes(publicCert.encoded)
+            """<domain-config>
+                <domain includeSubdomains="false">localhost</domain>
+                <trust-anchors><certificates src="@raw/localhost"/></trust-anchors>
+            </domain-config>"""
+        } else {
+            der.delete()
+            ""
+        }
+        res.resolve("xml").mkdirs()
+        res.resolve("xml/debug_network.xml").writeText(
+            """<network-security-config>
+                <base-config cleartextTrafficPermitted="false" />
+                $anchors
+            </network-security-config>"""
+        )
+    }
+}
+
+androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
+    val resources = tasks.register<LocalNetworkResources>("generateDebugNetworkResources") {
+        certificate.from(rootProject.file("../../.local/tls/localhost.crt"))
+    }
+    variant.sources.res?.addGeneratedSourceDirectory(resources, LocalNetworkResources::resources)
 }
