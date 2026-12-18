@@ -1,6 +1,8 @@
 # Technology recommendation • QV-002
 
-Choose a Vite React browser client and a native Kotlin client, both calling one Python FastAPI service backed by PostgreSQL 18. Keep the deterministic verifier inside that service and run automated tests in a separate restricted process only when authorized. This is a technical recommendation for consultation under proposal §5.5. No package was installed or application built.
+[QV-003 results](../setup/local-development.md) record the selected versions actually used. The lists below are the original recommendations. Dependencies for later features and test labs remain deferred.
+
+Choose a Vite React browser client and a native Kotlin client, both calling one Python FastAPI service backed by PostgreSQL 18. Keep the deterministic verifier inside that service and run automated tests in a separate restricted process only when authorized. This is a technical recommendation for consultation under proposal section 5.5. QV-002 covered design only.
 
 ## Selection criteria and trade-offs
 

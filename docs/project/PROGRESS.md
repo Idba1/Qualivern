@@ -1,4 +1,19 @@
-# QV-002 • Engineering handover • 19 December 2026
+# QV-003 • Local setup complete • 19 December 2026
+
+**Stop before feature implementation.** The owner authorized scaffolding, environment configuration and local database setup with the recommended stack. No feature, account, business table, application migration, external model call or design change was made. The proposal consultation and [open decisions](../requirements/open-decisions.md) remain separate.
+
+## Current checkout
+
+- Start with the [local guide and verification record](../setup/local-development.md). In a fresh PowerShell 7 shell run `& ./scripts/use-tools.ps1 -Android`, `python scripts/database.py start` and `python scripts/database.py check`. The private PostgreSQL 18.7 cluster uses `127.0.0.1:55432`. Never direct checks at the shared services.
+- Web type checking, build, render smoke test and local preview passed. All 13 API checks passed, including native OpenAPI 3.1 validation. Uvicorn returned expected 404s. The empty databases passed live role and Alembic checks. Rehearsed rollback and restore on a disposable cluster with one synthetic row.
+- Native Android compiled and the debug signature verified. Offline lint had one API target warning and no errors. The test task had no source. No emulator or physical device was used. No business requirement or client acceptance test has passed by implication.
+- Entry `main` at `c18d5e0`. Preserve the existing untracked README and tracked test.py. Remote HEAD was observed at `999de09` during the task. No push was requested or performed by this setup workflow. Review [work commits](ai-usage-log.md) and recheck current Git status before any further work.
+
+## Next boundary
+
+Wait for an explicit implementation task. Confirm its scope and applicable D1, D2, D4 and D9 decisions before implementing dependent work. The [initial API contract](../api/openapi.json) is a design input. No live API endpoints exist. Do not provision privileged product identities, introduce workers or schedule real execution as part of setup.
+
+## QV-002 • Historical engineering handover • 19 December 2026
 
 **QV-003 readiness — CONDITIONAL GO.** Architecture documentation and initial contracts are complete for consultation. The working recommendation is one FastAPI modular monolith with PostgreSQL 18, a React and TypeScript browser client and a native Kotlin Compose client. Keep the research verifier in Python and heavy execution on separate authorized workers. No application code, scaffolding, installations, database connections, migrations, configuration changes, Figma edits, paid services or pushes were performed in QV-002.
 
@@ -17,7 +32,7 @@
 - Candidate versions were checked against official package metadata, Android compatibility matrices and POMs. Version resolution, security audit, lockfiles and actual builds remain QV-003 tasks. Of 76 distinct external URLs in the new documents, 75 responded successfully during inspection. The Figma file required access. Design decisions therefore rely on the handoffs and prior recorded metadata. Token and alias values matched TP-DES-003.
 - No emulator was found. The firmware virtualization flag reported false. Prefer an authorized physical device. The OS reported PostgreSQL 17 on port 5432 and 18 on 5433, with wildcard listener bindings. Reconfirm server identity and access controls before any writes. Never infer permission from a running service.
 
-## Next exact task • QV-003
+## Original QV-003 handover • superseded by the completed setup above
 
 Wait for explicit authorization for repository scaffolding, environment configuration and local database setup. Recheck Git status, owner constraints and the approved subset of the proposed folder structure. Preserve unrelated files. Verify and select Node 24 LTS, patched Python 3.14, the non-default Android SDK and JDK 17. Do not reinstall existing components unnecessarily. Verify database custodian authorization and isolate development and disposable test targets on the correct PostgreSQL 18 instance. No shared service upgrade or firewall changes by implication. Use the [setup gates](../setup/prerequisites.md). Document all checks and stop before business features unless separately requested.
 

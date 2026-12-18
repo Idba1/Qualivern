@@ -12,7 +12,7 @@ Select Android Studio stable with support for AGP 8.13.2 if an IDE is needed. An
 | State | [Activity Compose 1.12.4](https://developer.android.com/jetpack/androidx/releases/activity), [Lifecycle 2.10.0](https://developer.android.com/jetpack/androidx/releases/lifecycle), [Navigation 3 UI 1.0.1](https://developer.android.com/jetpack/androidx/releases/navigation3), [DataStore Preferences 1.2.1](https://developer.android.com/jetpack/androidx/releases/datastore). |
 | Transport | [Retrofit 3.0.0](https://repo.maven.apache.org/maven2/com/squareup/retrofit2/retrofit/3.0.0/retrofit-3.0.0.pom), matching converter-kotlinx-serialization, [kotlinx.serialization JSON 1.10.0](https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-json/1.10.0/kotlinx-serialization-json-1.10.0.pom). Align OkHttp and MockWebServer using [OkHttp BOM 4.12.1](https://repo.maven.apache.org/maven2/com/squareup/okhttp3/okhttp-bom/4.12.1/okhttp-bom-4.12.1.pom), superseding Retrofit's declared 4.12.0. |
 
-The developer matrices and Google Maven / Maven Central POMs establish candidate compatibility. No Gradle resolution or APK build has run. Verify dependency insight, SDK metadata, debug build, lint, installation and a signed-in rotated screen on a permitted device in the appropriate future tasks.
+The developer matrices and Google Maven / Maven Central POMs established candidate compatibility in QV-002. [QV-003](../setup/local-development.md) verified the Gradle resolution, debug APK, lint and signature. Installation, rotation and authenticated client behavior still need authorized device checks when those features exist.
 
 ## One application, feature packages
 

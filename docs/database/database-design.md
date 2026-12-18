@@ -47,7 +47,9 @@ Use one short SQLAlchemy unit of work per command, READ COMMITTED with explicit 
 
 Append accepted event and operation receipt in the same commit as each retryable mutation. Reject a key reused with changed subject, method, precondition or body. An audit failure rolls back the mutation. Log denials separately. Sensitive records are never copied into diagnostic messages.
 
-## QV-003 setup recommendation
+## QV-003 local setup
+
+The [verified setup](../setup/local-development.md) uses a project-only PostgreSQL 18.7 cluster on loopback port 55432. Both application databases are empty. The shared instances remain outside the project. The following guidance still applies if a move to a shared service is proposed.
 
 Use the existing major 18 service only with permission. The [audit](../setup/environment-audit.md) found the 18 listener at 5433 and PATH resolving 17.4. Explicitly select version 18 tools and loopback. Confirm the actual service version, target port, data ownership, firewall and access rules with the administrator before writing. Avoid changing other services. Propose dedicated qualivern_dev and qualivern_test databases with separate credentials, UTF-8 and UTC sessions. Require positive target identification before any migration or destructive test. Use an owner without routine login, a restricted migration identity and a runtime identity without schema ownership, DDL or administrative grants. Deny public creation and unnecessary access where authorized for these new databases. No shared superuser credentials in application settings.
 

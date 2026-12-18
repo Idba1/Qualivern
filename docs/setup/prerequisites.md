@@ -1,6 +1,6 @@
 # QV-003 prerequisites and safe sequence
 
-**Conditional go for authorized setup only.** Use the [inventory](environment-audit.md) and [version selection](../architecture/technology-stack.md). This is a checklist for the next task. Nothing here has been installed, configured, initialized or migrated.
+**QV-002 planning checklist.** The owner authorized local setup in QV-003. See the [tested setup and verification record](local-development.md) for current commands and results. The [inventory](environment-audit.md) and [version selection](../architecture/technology-stack.md) describe the earlier assessment.
 
 ## What to obtain
 

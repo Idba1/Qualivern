@@ -57,4 +57,12 @@ The [architecture decisions](../architecture/architecture-decisions.md) settle t
 | D8 | Keep the development phone separate from inventory of remote test targets. Require exclusive leases and verified cleanup in M17. | Lab owner decides device authority and isolation before lab work. No lab needed to build the client. |
 | D9 | Compile and target API 36 with provisional minimum API 26 and account-scoped appearance. Use the [handed-off tokens](../architecture/design-tokens.md). | Owner confirms representative support matrix and availability of a development device. Performance budgets follow measurements. No firmware changes assumed. |
 
-For QV-003 the material inputs are scope authorization for the recommended stack, permitted installation boundaries and permission to use an isolated PostgreSQL target. Android runtime verification also needs an authorized device or approved emulator arrangement. A missing database entitlement should hold provisioning only. No participant, provider credential, cloud budget or release override is needed to scaffold.
+## QV-003 owner direction • 19 December 2026
+
+The owner authorized local repository, environment and database setup with the recommended stack and explicitly excluded features. [The verification record](../setup/local-development.md) covers the resulting boundaries.
+
+- D1 settles tool selection for this local build. Consultation under proposal section 5.5 and assessed scope remain open.
+- D4 permits isolated local development and test targets. Existing services, real records, production credentials and recovery objectives remain outside this decision.
+- D9 uses provisional API 26 minimum and API 36 target for the debug build. The application ID and minimum support level remain subject to owner review. Device testing remains outstanding.
+
+No product access, reviewer, release, participant, distribution, execution or billing policy changed.

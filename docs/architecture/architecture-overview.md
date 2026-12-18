@@ -125,7 +125,9 @@ Roles are independent of device. Repeat the scenario with clients reversed. A ch
 
 Use a React shell, feature routes, reusable accessible controls and one typed HTTP adapter aligned with the OpenAPI schema. Store route identity in the URL without secrets, local edits in feature state and fetched objects in project-scoped memory. Invalidate stale snapshots on mutation or project change. Distinguish loading, empty, denied, offline, stale and failed states. Preserve unsent changes through recoverable failures within the active session. Only persist confirmed appearance choices by account. Apply [tokens and responsive rules](design-tokens.md) and the [native architecture](android-architecture.md). Preserve 33 desktop and 43 Android design references. Neither client connects to SQL, the model or the execution target.
 
-## Proposed repository layout • documentation only
+## Proposed repository layout
+
+[QV-003](../setup/local-development.md) created the web, Android and API shells, the Alembic environment and local setup scripts. The rest of this layout describes planned work.
 
 ```text
 docs/                          architecture, decisions, requirements and contracts
@@ -140,4 +142,4 @@ research/                      approved synthetic fixtures, protocols and analys
 tests/                         cross-client contracts, end-to-end and recovery checks
 ```
 
-Do not create empty modules simply to mirror a diagram. Keep feature-local unit tests with their sources. Add cross-component tests when a boundary exists. Exclude local secrets, generated caches, device inventories, run artifacts and participant data. Use one client contract source and one migration history. No new product directories have been scaffolded.
+Keep feature-local unit tests with their sources. Add cross-component tests when a boundary exists. Exclude local secrets, generated caches, device inventories, run artifacts and participant data. Use one client contract source and one migration history. Create new modules only when there is authorized work for them.

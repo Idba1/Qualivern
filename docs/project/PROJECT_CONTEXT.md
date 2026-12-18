@@ -1,6 +1,10 @@
 # Qualivern • shared handover
 
-Daffodil International University final-year Software Engineering project, SQA and Testing. March 2026 idea selection per owner. Historical name TestPilot. QV-001 through QV-002 cover documentation and read-only investigation. No approval to implement, install, provision, modify designs, publish or push. The SRS is a candidate. The latest staged readiness assessment is in PROGRESS. Codex, Claude Code and Gemini should start with [progress](PROGRESS.md), inspect Git status and preserve unrelated changes.
+Daffodil International University final-year Software Engineering project, SQA and Testing. March 2026 idea selection per owner. Historical name TestPilot. QV-001 through QV-002 covered documentation and read-only investigation. QV-003 authorized only local repository scaffolding, environment configuration and database setup. The SRS remains a candidate. Codex, Claude Code and Gemini should start with [progress](PROGRESS.md), inspect Git status and preserve unrelated changes.
+
+## QV-003 • local setup verified
+
+Use the [local development guide](../setup/local-development.md) before running commands. The checkout contains blank web and Android clients, a route-free FastAPI shell, one empty Alembic history and setup scripts. The two local databases run on a private loopback cluster. The machine defaults and existing database services serve other work. Keep local tools, credentials and data out of Git. No product features, shared-service changes, design edits, billing, publication or remote writes are authorized by the setup request.
 
 ## Source reconciliation
 
@@ -25,8 +29,8 @@ The submitted proposal and project brief identify learners and junior developers
 
 ## QV-002 • selected engineering baseline
 
-The [architecture overview](../architecture/architecture-overview.md) contains the proposed repository layout and five diagrams. [Research](../architecture/research-architecture.md) and [module boundaries](../architecture/module-boundaries.md) contain the verification and worker diagrams. See [decision records](../architecture/architecture-decisions.md) and [version checks](../architecture/technology-stack.md) before making substitutions. The stack is recommended for owner review, not provisioned or academically signed off.
+The [architecture overview](../architecture/architecture-overview.md) contains the proposed repository layout and five diagrams. [Research](../architecture/research-architecture.md) and [module boundaries](../architecture/module-boundaries.md) contain the verification and worker diagrams. See [decision records](../architecture/architecture-decisions.md) and [version checks](../architecture/technology-stack.md) before making substitutions. Local adoption does not imply academic sign-off.
 
 Use a React/TypeScript Vite SPA and native [Kotlin/Compose client](../architecture/android-architecture.md) sharing [design tokens](../architecture/design-tokens.md) and a single FastAPI service at /api/v1. Treat a project as a workspace. Authorize each resource in the service. Separate authenticated web cookies with CSRF from memory-only native bearer credentials. Both sessions are revocable. Use SQLAlchemy, Alembic and psycopg with PostgreSQL 18. No direct client or execution worker SQL access. M01 needs no broker, lab, live model or paid service. Later workers claim scoped jobs through a private interface. See [security](../architecture/security-architecture.md) and [testing](../architecture/testing-strategy.md).
 
-The [local audit](../setup/environment-audit.md) supersedes the incomplete default SDK search in QV-001A. Non-default platform 36 and Gradle-managed JDK 17 files exist. Default PostgreSQL tools still select 17. Confirm version 18 service identity, approved access and port explicitly. Earlier readiness estimates remain conditional on an actual build, authorized device, reviewer and capacity evidence.
+The [original audit](../setup/environment-audit.md) identified the non-default Android SDK and JDK 17. Both worked for the QV-003 debug build. Default database tools outside the project shell can still select PostgreSQL 17. Use the checkout's scripts for PostgreSQL 18.7. Device behavior, reviewer independence, evaluation and project capacity remain unverified.

@@ -1,4 +1,6 @@
-# Development environment • read-only inventory
+# Development environment • QV-002 inventory
+
+For the subsequently verified project-local tools and isolated PostgreSQL cluster, see the [QV-003 setup guide](local-development.md).
 
 19 December 2026 Bangladesh time. Windows host snapshot, not a capacity benchmark. No personal identifiers, environment values containing secrets, database names, data paths or credentials are needed. Queries covered OS metadata, executable versions, selected installed-package entries, service and listener ownership, tool directories, package metadata and SDK manifests. No database connections, device commands, builds or environment changes.
 

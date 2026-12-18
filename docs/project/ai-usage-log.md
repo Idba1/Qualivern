@@ -38,3 +38,20 @@ Local date for all entries is 19 December 2026 (UTC+06). Codex, GPT-6 family. Pa
 | QV-002 P03 §§10–13 | Decisions, readiness and handover | Reviewed scope, links, Git diff and whitespace. No feature tests. | Pending | Resolve closing commit by subject below |
 
 QV-001A closing commit was a7e37d7. Resolve the QV-002 closing record using git log -1 --format=%h --grep="QV-002 Record owner gates".
+
+## QV-003 • Local scaffolding and verification
+
+**P04 sanitized prompt.** Proceed with repository scaffolding, environment configuration and local database setup using the recommended technology stack. Preserve existing work, verify prerequisites and stop before feature implementation.
+
+19 December 2026 (UTC+06). Project owner requested local setup. Codex, GPT-6 family, with parallel AI work on web, Android, API and package verification. The integrating session reviewed the outputs, configured PostgreSQL, repeated builds and checks and updated the handover. The [setup guide](../setup/local-development.md) records commands, scope and remaining limits. No acceptance result is attributed to the SRS or RTM.
+
+| Work | Evidence and limitations | Human review | Commit |
+|---|---|---|---|
+| Repository | Initial main c18d5e0. Checked ignores and wrapper attributes. Existing README and test.py preserved. | Pending | 1fb562f |
+| Web | Verified Node digests, npm lock and clean install. Build, preview, Vitest and audit passed. No browser interaction tests. | Pending | 999de09 |
+| API | Verified NuGet and PyPI hashes, virtual environment, dependency consistency, 13 tests, OpenAPI 3.1, empty Alembic history and live 404 responses. | Pending | 0e75010 |
+| Android | Wrapper checks, clean offline build, locks, debug signature and lint. Corrected launcher mode and backup declarations. No device run or unit source. | Pending | 814d718, 4982669 |
+| Environment and database | Pinned EDB archive, shell tool selection, private cluster, denied cross-access and repeat start. Initial address check rejected the CIDR-formatted loopback value. Corrected with PostgreSQL host(), verified the empty target before provisioning and repeated fresh setup, rollback and recovery on a temporary cluster. | Pending | 75f9465 |
+| Setup record and decisions | Updated current instructions and retained earlier checkpoints. Checked local links, Git scope, credentials and whitespace. | Pending | Resolve by subject below |
+
+QV-002 closed at c18d5e0. Resolve this record with `git log -1 --format=%h --grep="QV-003 Record verified setup"`.
