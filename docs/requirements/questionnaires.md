@@ -33,7 +33,7 @@ Give the participant a blank document. First show “A locker accepts a parcel w
 
 ## Online survey
 
-Apply the consent gate first. Use one answer unless specified. Include “prefer not to answer” on each item. Do not require free text. S1–S3 determine routing.
+Apply the consent gate first. Use one answer unless specified. Include “prefer not to answer” on each item. Do not require free text. S1–S3 determine routing. Anchor S3–S11 to one latest eligible incident except for the explicit change question in S8.
 
 | ID | Prompt | Response choices |
 |---|---|---|
@@ -45,10 +45,10 @@ Apply the consent gate first. Use one answer unless specified. Include “prefer
 | S6 | Which tasks, if any, needed additional work? | Select all from understanding the request, choosing inputs, defining outcomes, checking suggestions, locating work, revising after change, other, none, cannot recall |
 | S7 | Who checked the result? | Self only, another person only, both, automated check only, nobody, unknown, inapplicable |
 | S8 | On the latest requirement change, how did you identify work to revisit? | Read all, follow links, search text or code, ask someone, use automatic suggestions, combination, other, did not revisit, no change experienced |
-| S9 | Did you use AI-generated suggestions on that task? | Yes, no, unsure. Only yes goes to S10. |
+| S9 | Did you use AI-generated suggestions in the incident selected in S3? | Yes, no, unsure. Only yes goes to S10. |
 | S10 | What happened to the suggestions? | All retained as given, some edited or removed, all discarded, still under review, cannot recall |
 | S11 | How easy was it to recover the reason for an expected result? | Very difficult, difficult, neither, easy, very easy, did not try, inapplicable |
 | S12 | What worked well or prevented you from doing the task? | Optional text, omit identifying details |
 | S13 | What would you change, if anything? | Optional text |
 
-If S2 is none or the participant could not begin, go to S12–S13 after S3. If S3 is no attempt, collect barriers only. For consumers adapt “your work” to the record they used and allow inapplicable responses. Treat none, unknown and inapplicable as exclusive against substantive options. Never frame this survey as a product endorsement.
+If S2 is none or an unsuccessful attempt is the only activity, go to S12–S13 after S3. If S3 is no attempt, collect barriers only. For consumers adapt “your work” to the record they used and allow inapplicable responses. Treat none, unknown, did not evaluate and inapplicable as exclusive against substantive options. Never frame this survey as a product endorsement.
