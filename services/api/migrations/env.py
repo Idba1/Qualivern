@@ -1,4 +1,4 @@
-"""No model metadata or automatic schema creation in the foundation."""
+"""Run reviewed migrations against an explicitly selected local target."""
 
 from alembic import context
 from alembic.util import CommandError
@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.pool import NullPool
 
 from app.database import database_url
+from app.models import Base
 
 
 def run_migrations() -> None:
@@ -32,7 +33,7 @@ def run_migrations() -> None:
             ).one()
             if tuple(identity) != (url.database, url.username, "public", url.host, url.port, 18):
                 raise CommandError("Unexpected server, database, schema or migration role")
-            context.configure(connection=connection, version_table_schema="public")
+            context.configure(connection=connection, target_metadata=Base.metadata)
             context.run_migrations()
     except SQLAlchemyError:
         raise CommandError("Local migration connection or operation failed") from None
