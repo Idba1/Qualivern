@@ -155,3 +155,19 @@ The [diagram index](../diagrams/README.md) links the workflow context for each r
 | QR-09.01 | QR-09 | Preview | UC-SYS | W-Q9.01 | A-Q9.01 |
 | QR-09.02 | QR-09 | Palette fallback | UC-SYS | W-Q9.02 | A-Q9.02 |
 | QR-09.03 | QR-09 | Save recovery | UC-SYS | W-Q9.03 | A-Q9.03 |
+
+## Worked acceptance trace • proposed fixture only
+
+Use synthetic project P, distinct author and reviewer accounts, and an analyst permitted to inspect P. Apply the same assertions on web and Android, reversing the originating client on the second run. No activities in this example have been executed. Use the same case revision throughout a comparison, then create a new one for any correction.
+
+| Step and requirement | Input or event | Expected observation | Evidence to capture |
+|---|---|---|---|
+| FR-M02.03, FR-M02.04 | “Refunds normally allowed.” | Ask for decision conditions. Do not generate a numeric limit. | Original source ID, question and clarification reference |
+| FR-M02.06, FR-M02.07 | V1 clause C1 approves a positive whole-BDT refund exactly when amount ≤ 5000, all other conditions met. C2 independently requires a receipt. | Deny author approval. Independent approval activates the reviewed revision. | Reviewer and denial records, revision and rule hashes |
+| FR-M03.03, FR-M03.04 | Derive boundary examples and inspect a synthetic draft that also predicts approval at 6000, settlement tomorrow and a receipt. | Include 4999, 5000 and 5001. Distinguish rule examples from supplied draft claims. | Inputs, origin, ordered steps and assertion IDs |
+| FR-M04.02, FR-M04.03, FR-M04.04 | Cite C1 for approval and C2 for receipt. No timing clause exists. Add a separate ambiguous exception variation. | Approval contradicted, timing unsupported, receipt supported under C2. Ambiguous variation held for review. Neither block can be waived. | Finding type per assertion, source span and attempted action |
+| FR-M03.05, FR-M04.06, FR-M05.05 | Change approval to rejection and remove timing. Validate, submit and approve independently. | Current eligibility points to the corrected case only. Historical links remain available. Obsolete revision cannot become current via replay. | New hash, decision rationale and previous record |
+| FR-M06.03, FR-M06.04, QR-06.02 | Activate V2 replacing 5000 with 10000. Include an unchanged approval at 4000 as control. | 6000 rejection becomes stale and contradictory. Approval at 4000 stays supported under the revised rule. Receipt remains unaffected. Hold affected case. | Old and new truth, relevance, individual findings and case eligibility |
+| FR-M04.01, FR-M05.05, QR-06.03 | Correct the stale case, validate and attempt approval while the baseline changes again. | Reject the obsolete submission. Only fresh review of a current snapshot restores eligibility. | Write response, baseline hash, decision and cross-client state |
+
+Before claiming success, record the expected hold for a missing link, denial for an unauthorized direct request and single committed effect for a lost-response retry as specified by the shared controls. A reviewer must be able to reconstruct the source-to-decision chain without model output being treated as ground truth.

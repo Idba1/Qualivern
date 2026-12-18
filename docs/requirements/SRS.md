@@ -50,7 +50,7 @@ Dependencies — M01, source text and approved AI processing for analysis. Decis
 | FR-M02.04 | Author with open question | Supply clarification | record response and cited source in a successor revision | Defer question with hold | Blank response cannot close an issue | Reanalysis uses the clarification and preserves original wording |
 | FR-M02.05 | Author with analyzed text | Submit for review | freeze ordered clause IDs, exact spans and proposed rule mappings | Submit text with informal clauses marked for human evaluation | Unresolved required clarification prevents submission | Reviewer receives a fixed content hash and no generation approval |
 | FR-M02.06 | Independent reviewer assigned to frozen requirement | Confirm rule mapping | bind condition, units, comparator, threshold and consequence to the reviewed clause | Classify as informal | Incomplete or conflicting mapping cannot be executable | Only explicit confirmed conditions enter deterministic checks |
-| FR-M02.07 | Independent reviewer with frozen revision | Decide baseline | record reason and activate the approved revision atomically | Return for clarification or reject with reason | Self-review, stale revision or missing rationale denied | Only approved revision is eligible and replacement triggers M06 review |
+| FR-M02.07 | Independent reviewer with frozen revision | Decide baseline | record reason and activate the approved revision atomically | Return for clarification or reject with reason | Self-review, stale revision or missing rationale denied | Only the current approved revision is eligible. A pending edit does not replace it. Approval of its successor triggers M06 review |
 
 ### M03 - Hybrid Test Generator
 
@@ -63,7 +63,7 @@ Dependencies — M02 current approved revision and permitted generation route. D
 | Child ID | Given actor and state | When | System SHALL | Alternative | Exception or validation | Then |
 |---|---|---|---|---|---|---|
 | FR-M03.01 | Author with approved source | Select target and categories | prepare a request for applicable functional, negative, boundary and edge cases | Limit request to selected categories | Unapproved or superseded source rejected | Request records target and source revision without starting execution |
-| FR-M03.02 | Author with valid request | Generate suggestions | obtain model proposals from permitted minimized inputs | Retry a confirmed failure within policy | Timeout or missing processing permission yields explicit failure | Attempt metadata distinguishes failure from an empty successful response |
+| FR-M03.02 | Author with valid request | Generate suggestions | obtain model proposals from permitted minimized inputs | Retry a confirmed failure within policy | Report timeout as unknown pending reconciliation and denied permission as unsent | Attempt metadata distinguishes failure from an empty successful response |
 | FR-M03.03 | Author with confirmed discrete bound | Request rule examples | derive boundary and partition examples only for supported rules | Skip inapplicable partition with reason | Missing unit or step holds derivation | For whole BDT cap 5000 record examples 4999, 5000 and 5001 |
 | FR-M03.04 | Author with generation response | Assemble draft | validate response field types and combine suggestions with rule examples, retaining origin per case | Flag duplicate suggestions for comparison | Malformed output quarantined before use | Draft IDs, source, type, title, preconditions, ordered steps, applicable data and atomic expectations survive reload |
 | FR-M03.05 | Author with saved draft | Edit steps, inputs or outcome | create a successor with exact source references | Set editable priority when permitted | Invalid step order or missing applicable data prevents validation submission | Edited revision loses prior eligibility and original remains intact |
@@ -392,7 +392,22 @@ For each atomic expectation store input, expected predicate and one or more exac
 
 Fixture assumes all other eligibility conditions hold and approval occurs if and only if amount is at most the cap. V1 cap BDT 5,000 contradicts approval of 6,000. Equality passes. V2 cap 10,000 makes the former 6,000 rejection stale. With only “refunds normally allowed” defer. A claim about settlement time without a clause lacks support.
 
-On baseline approval traverse reverse links for changed, removed and replaced clauses. Recompute old and new outcomes. Mark changed truth stale and withdraw current eligibility. Queue unknown mappings and unlinked cases for manual reconciliation. For equivalent results record comparison and new evidence before carrying forward. Preserve unrelated checks such as receipt format. Require fresh independent approval for affected cases before reuse. Bind decisions to exact content and reject concurrent baseline changes.
+On baseline approval traverse reverse links for changed, removed and replaced clauses. Recompute old and new outcomes. Mark changed truth stale and withdraw current eligibility. Queue unknown mappings and unlinked cases for manual reconciliation. For equivalent results record comparison and new evidence. Until D3 explicitly permits carry-forward, retain the prior decision only as history and require independent confirmation for changed links. Preserve unrelated checks such as receipt format. Require fresh independent approval for affected cases before reuse. Bind decisions to exact content and reject concurrent baseline changes.
+
+### Decision rules and counterexamples for the proposed research subset
+
+For a confirmed clause use a positive whole-number input in BDT, an inclusive upper cap in the same unit and a two-way decision that specifies both acceptance and rejection. Compare integers exactly. Do not round, convert currencies, reverse an implication or interpret unstated exceptions. Select relevant supporting clauses by subject and condition before comparing any values. If several applicable clauses jointly govern a decision, require all necessary conditions to be explicit and consistent. Keep individual findings separate from the permission to use the whole case.
+
+| Priority | Condition evaluated on the fixed draft | Disposition and next step |
+|---|---|---|
+| 1 | Missing required case fields or invalid field type | Structural blocker. Return to author. A malformed response never becomes a usable case. |
+| 2 | No relevant source for the claimed consequence | Unsupported. Cite a source or remove the claim and submit a new revision. |
+| 3 | Wrong revision, digest mismatch or unmapped clause replacement | Hold for M06 reconciliation. Do not test a different clause silently. |
+| 4 | Ambiguous or conflicting source, missing eligibility fact, currency mismatch, non-integer input or unsupported rule form | Indeterminate. Hold for clarification or evidence-based human interpretation. Record the automated abstention permanently. |
+| 5 | Applicable confirmed rule entails the opposite of the expected outcome | Contradicted. Block use until corrected and revalidated. |
+| 6 | Applicable confirmed rule agrees with the expected outcome | Supported by this rule. Proceed to independent review, subject to other findings. |
+
+A stale result is an additional temporal label for a previously supported assertion whose outcome no longer holds. Missing evidence alone is insufficient to establish changed truth. Preserve old snapshots, even when the current case is held. New clauses without tests appear as uncovered. The absence of a test produces no assertion-level finding.
 
 ## Data and interfaces (P, QR-07)
 
