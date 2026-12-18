@@ -1,15 +1,39 @@
-# QV-003 • Local setup complete • 19 December 2026
+# M01 • Accounts and workspaces implemented • 19 December 2026
+
+**M01 is implemented locally and is not accepted.** The API serves all 16 operations in the [M01 contract](../api/openapi.json). The web and native clients consume them. No ticket ID was assigned to this work, so its commits use the `M01` prefix. No acceptance test, academic approval or business approval has passed by implication.
+
+## Current checkout
+
+- Follow the [local guide](../setup/local-development.md), then `python scripts/m01.py migrate test` and `python scripts/m01.py test`. Serve locally with `python scripts/m01.py serve` after `scripts/local-tls.ps1`. Provision synthetic accounts with `python scripts/m01.py provision [--creator]` and add base membership with `python scripts/m01.py assign <project_id>`.
+- API: migration `0001_m01_accounts_and_workspaces` creates account, session, grant, appearance, project, membership, role-history, receipt and audit tables. The runtime role has only the column grants it needs.
+- API rules: browser sessions use cookies with CSRF and origin checks. Native sessions use bearer tokens. A session is never accepted on the other channel. Projects without an active membership return 404. Writes need `Idempotency-Key`. Replacements also need a current `If-Match`: missing returns 428 and stale returns 412.
+- API rules: creation needs the `create_project` grant and an authorized governance policy. The creator receives `member` and `administrator` only, never an approval role. Administrators cannot change their own membership. Under the local policy they may only add or remove `author` on others. Revoked memberships have no roles and cannot be reactivated through the API. Ended roles keep their history. The dashboard reports `qrs: null`, `overrideAllowed: false` and zero counts until later modules exist.
+- Verified on 19 December 2026: all 31 API tests passed against the private test database, including the route-to-contract inventory. The web type check, production build and render test passed. The render test confirms the app checks the session before showing workspace data. Android `assembleDebug` and `lintDebug` passed offline with one `OldTargetApi` warning and no errors.
+- Not verified: the operator CLI has no automated test. No browser end-to-end run, emulator or physical device was used.
+- Remote `main` is at `56e0e26` after a force push that removed attribution trailers from the three M01 commits. Clones holding `6da130c`, `161f5d9` or `c5be788` must reset to `origin/main`.
+
+## Open M01 decisions
+
+- Operator provisioning requires passwords of 12 to 1024 characters. Confirm the minimum.
+- Reassigning a revoked member restores `member` only. Earlier specialized roles stay ended. Confirm this matches the bootstrap rules.
+- Role combinations beyond `member`, `administrator` and `author` stay closed until D-series decisions configure them.
+
+## Next boundary
+
+Run browser and device checks of the M01 flows. Do not start M02 or extend role combinations without an explicit task.
+
+## QV-003 • Historical local setup • 19 December 2026
 
 **Stop before feature implementation.** The owner authorized scaffolding, environment configuration and local database setup with the recommended stack. No feature, account, business table, application migration, external model call or design change was made. The proposal consultation and [open decisions](../requirements/open-decisions.md) remain separate.
 
-## Current checkout
+## Setup checkout
 
 - Start with the [local guide and verification record](../setup/local-development.md). In a fresh PowerShell 7 shell run `& ./scripts/use-tools.ps1 -Android`, `python scripts/database.py start` and `python scripts/database.py check`. The private PostgreSQL 18.7 cluster uses `127.0.0.1:55432`. Never direct checks at the shared services.
 - Web type checking, build, render smoke test and local preview passed. All 13 API checks passed, including native OpenAPI 3.1 validation. Uvicorn returned expected 404s. The empty databases passed live role and Alembic checks. Rehearsed rollback and restore on a disposable cluster with one synthetic row.
 - Native Android compiled and the debug signature verified. Offline lint had one API target warning and no errors. The test task had no source. No emulator or physical device was used. No business requirement or client acceptance test has passed by implication.
 - Entry `main` at `c18d5e0`. Preserve the existing untracked README and tracked test.py. Remote HEAD was observed at `999de09` during the task. No push was requested or performed by this setup workflow. Review [work commits](ai-usage-log.md) and recheck current Git status before any further work.
 
-## Next boundary
+## Setup boundary (superseded by M01)
 
 Wait for an explicit implementation task. Confirm its scope and applicable D1, D2, D4 and D9 decisions before implementing dependent work. The [initial API contract](../api/openapi.json) is a design input. No live API endpoints exist. Do not provision privileged product identities, introduce workers or schedule real execution as part of setup.
 
