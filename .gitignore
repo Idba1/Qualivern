@@ -1,0 +1,51 @@
+# Machine-local tools, credentials, databases and data
+/.local/
+.env
+.env.*
+!.env.example
+*.pgpass
+pgpass.conf
+*.dump
+*.backup
+*.log
+*.pem
+*.key
+*.p12
+*.keystore
+*.jks
+local.properties
+
+# Editors
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Web
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Android
+.gradle/
+.kotlin/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
