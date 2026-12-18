@@ -2,6 +2,18 @@
 
 **Choice.** Use a single PostgreSQL 18 database per environment, schema managed by Alembic. Treat a workspace as one project. The [dictionary](data-dictionary.md) is the key and constraint authority. Open the [editable Mermaid ER](entity-relationships.mmd) at high zoom for the full product model. This is not a request to create all tables in the first migration.
 
+## Reading the design
+
+The full diagram is deliberately large. Use a zoomable Mermaid viewer and follow these shorter paths during a defense. Arrows in this table indicate the order of inspection, which can cross a foreign key in either direction.
+
+| Question | Start and follow | Decisive check |
+|---|---|---|
+| Who approved the quoted wording? | assertions → assertion_sources → clauses → requirement_versions → baseline_items → review_decisions → memberships | Same project and exact approved version. A draft without a source has no valid chain. |
+| Which human accepted a test? | case_versions → validations → review_tasks → review_decisions | Final independent decision over the same evidence and content hash. |
+| Which expectation changed? | assertions → impact_checks → impact_links → old and new clauses | Compare the original input and outcomes. Hold unresolvable lineage. |
+| Which observation supports a defect? | defects → step_results → run_cases → case_versions and test_runs. Follow defect_evidence to artifacts. | Same failed step and authorized evidence. Recover the worker attempt if automated. |
+| Which build ran on a target? | job_attempts → jobs → test_runs → device_leases → android_builds and lab_devices | Confirm target ownership, exact digest, attempt and cleanup. |
+
 ## Why these relations
 
 Separate identity from membership, stable story and case IDs from immutable versions, ordered steps from atomic expectations and model advice from human decisions. Membership roles, suite cases, support citations, comparison links and evidence selections resolve many-to-many relationships. Non-key facts belong to one subject and revision. This avoids rewriting decisions when wording changes. Repeated project_id is intentional for isolation via composite foreign keys. Stored snapshots and hashes preserve what was reviewed. Restrict JSONB to payloads with channel-specific structure, type-checked predicates, comparison details and frozen manifests. Queryable relationships, statuses, grants and indexed scope remain relational.
@@ -29,7 +41,7 @@ Use one short SQLAlchemy unit of work per command, READ COMMITTED with explicit 
 | Settings, preferences or role edit | Compare current ETag version, change only allowed fields, advance version and record audit plus receipt. Revoke effective access immediately. No second write on replay. |
 | Draft, validation or generation | Commit an attempt intent, perform external work if allowed, then persist validated content and provenance against the original immutable input. Reject stale promotion. Keep malformed or uncertain outcomes separate from approved cases. |
 | Approval or replacement | Lock project head, membership and task. Recheck assignments, dependencies, editor history, hash and blockers. Record decision and, if activating a requirement, replace the baseline and guard affected cases before commit. Later comparisons cannot reopen eligibility without authorization. |
-| Job, cancellation or completion | Freeze reviewed run scope before enqueue. Claim and cancellation compete under the same guard. Verify active lease and attempt before writing observations. Reject duplicate or stale results. Unknown external effects stay held. |
+| Job, cancellation or completion | Freeze reviewed run scope before enqueue. A verified M15 delivery creates at most one linked run and job in the same transaction. Replayed event IDs must match the original payload digest. Retry uses another attempt on that job. CI events identify the service principal through the integration and delivery instead of fabricating a member. Claim and cancellation compete under the same guard. Verify active lease and attempt before writing observations. Reject duplicate or stale results. Unknown external effects stay held. |
 | Evidence | Reserve metadata, stream to private quarantine, inspect and digest outside transaction. Publish the metadata reference only after verified bytes exist. Reconcile orphan staging objects and failed promotions. Expired or missing storage never counts as success. |
 | Confirmation and reporting | Check accessible failure and evidence before a single human defect confirmation. Bind a report to its revision set in one consistent snapshot, using repeatable read if assembling across queries. Recheck access before display. |
 
