@@ -1,0 +1,109 @@
+export type Session = {
+  userId: string
+  displayName: string
+  expiresAt: string
+  canCreateProject: boolean
+  governancePolicyIds: string[]
+}
+export const modes = ['system', 'light', 'dark'] as const
+export const accents = ['indigo', 'blue', 'teal', 'forest', 'plum', 'rose', 'amber', 'slate'] as const
+export const backgrounds = ['default', 'soft_tint', 'minimal'] as const
+export type Appearance = {
+  mode: typeof modes[number]
+  accent: typeof accents[number]
+  background: typeof backgrounds[number]
+  deviceColor: boolean
+}
+export const defaults: Appearance = { mode: 'system', accent: 'indigo', background: 'default', deviceColor: false }
+export const independentPolicy = '92f40fc9-ef27-466e-92b3-06a17c3ca3a7'
+
+export type Settings = { name: string; description: string | null }
+export type Project = Settings & { id: string; governancePolicyId: string; roles: string[] }
+export type Dashboard = {
+  projectId: string
+  evaluationState: 'unevaluated' | 'evidence_available'
+  requirementCount: number
+  caseCount: number
+  qrs: null
+  overrideAllowed: false
+}
+export type Grant = { state: 'active' | 'revoked'; roles: string[] }
+export type Membership = Grant & { id: string; userId: string; projectId: string; displayName: string }
+export type Page<T> = { items: T[]; nextCursor: string | null }
+export type Resource<T> = { value: T; tag: string | null }
+
+type Problem = { code?: string; errors?: { pointer: string; code: string }[] }
+const messages: Record<number, string> = {
+  400: 'This request could not be processed. Refresh and try again.',
+  401: 'Your session ended. Sign in again.',
+  403: 'You do not have permission to do this.',
+  404: 'This workspace or record is unavailable to your account.',
+  409: 'This request conflicts with a change or pending operation. Check the current record before retrying.',
+  412: 'This record changed while you were editing.',
+  422: 'Check the highlighted fields and try again.',
+  428: 'Reload this record before editing.',
+  429: 'Too many requests. Wait a moment before trying again.',
+}
+
+export class RequestError extends Error {
+  constructor(public status: number, public problem: Problem = {}) {
+    super(messages[status] ?? 'Could not reach the service. Check your connection and try again.')
+  }
+  field(name: string) {
+    return this.problem.errors?.find(item => item.pointer === '/' + name)?.code
+  }
+}
+
+export function failure(error: unknown) {
+  return error instanceof RequestError ? error : new RequestError(0)
+}
+
+type Write = { method: 'POST' | 'PUT' | 'DELETE'; body?: string; key?: string; tag?: string }
+const base = '/api/v1'
+export const sessionEnded = 'qv:session-ended'
+
+// The browser owns the HttpOnly cookie. The challenge lives only in this closure.
+// A new closure for each session prevents stale forms from borrowing another login's token.
+export function makeClient(csrfToken?: string) {
+  async function request<T>(path: string, write?: Write, signal?: AbortSignal): Promise<Resource<T>> {
+    const headers = new Headers({ Accept: 'application/json, application/problem+json' })
+    if (write) {
+      if (!csrfToken) throw new RequestError(403)
+      headers.set('X-CSRF-Token', csrfToken)
+      if (write.body !== undefined) headers.set('Content-Type', 'application/json')
+      if (write.key) headers.set('Idempotency-Key', write.key)
+      if (write.tag) headers.set('If-Match', write.tag)
+    }
+    const timeout = AbortSignal.timeout(25000)
+    const response = await fetch(base + path, {
+      method: write?.method ?? 'GET', body: write?.body, headers,
+      credentials: 'same-origin', mode: 'same-origin', cache: 'no-store', redirect: 'error',
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    })
+    if (!response.ok) {
+      if (response.status === 401 && csrfToken && !path.startsWith('/auth/')) {
+        window.dispatchEvent(new Event(sessionEnded))
+      }
+      const problem = await response.json().catch(() => ({}))
+      throw new RequestError(response.status, problem ?? {})
+    }
+    return { value: response.status === 204 ? undefined : await response.json(), tag: response.headers.get('ETag') }
+  }
+  return request
+}
+export type Client = ReturnType<typeof makeClient>
+export const guest = makeClient()
+export async function browserClient(signal?: AbortSignal) {
+  const { value } = await guest<{ csrfToken: string }>('/auth/csrf', undefined, signal)
+  return makeClient(value.csrfToken)
+}
+
+export function newIntent() {
+  let prior: { fingerprint: string; key: string } | undefined
+  return (path: string, payload: unknown, tag?: string): Write => {
+    const body = JSON.stringify(payload)
+    const fingerprint = JSON.stringify([path, body, tag])
+    if (prior?.fingerprint !== fingerprint) prior = { fingerprint, key: crypto.randomUUID() }
+    return { method: tag ? 'PUT' : 'POST', body, key: prior.key, tag }
+  }
+}
