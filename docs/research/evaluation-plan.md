@@ -6,15 +6,31 @@ Two independent assessors blinded to method annotate atomic inputs, clauses, out
 
 A asks for tests directly. B asks for the same output fields plus explicit clause citations and boundary reasoning. Both receive identical approved prose and output budget. C reuses B drafts with rule-generated boundaries and verification. Log incremental rule inputs and authoring time. Freeze model snapshot, temperature, seeds where supported, retry limit, hardware, run order randomization and context. Compare equal case budgets and separately replay identical B assertions through each detector. For detection give A and B the same V1/V2 text and assertions with direct versus citation-based classification prompts. Also flag all assertions in cases linked to edited requirements as a deterministic control. Never regenerate V1 before stale scoring. Ablate rule checks, boundary augmentation and fine links one at a time. Save raw, automatically retained, and independently reviewed snapshots in every arm.
 
+## Isolating the value of version-aware checking
+
+Keep the generation comparison separate from a paired review exercise. Freeze V1 assertions, case grouping, links, changed fields and the corresponding V2 clauses. Include changes where the same clause governs both a changed and an unchanged outcome. Give each review condition identical access to the texts and comparison evidence. Change only how the queue is formed.
+
+| Condition | Queue rule | What the comparison isolates |
+|---|---|---|
+| Case flag | If a relevant field changes, flag every assertion in each linked case. | Cost of broad suspect links, inspired by R22. No product is being benchmarked. |
+| Clause flag | Flag assertions linked to the edited clauses, whether or not the expected outcome changes. | Incremental effect of finer links alone. |
+| Rule comparison | Re-evaluate linked assertions under both approved rules. Flag changed truth and route uncertainty separately. | Incremental effect of semantic checking beyond fine links. |
+
+Retain deleted clauses, ambiguous mappings and missing links in the denominator where a gold decision is possible. Record manual reconciliation time in each condition. Run once with gold links for diagnostic isolation and again with actual proposed links for operational scoring. Report incorrect, missing and spurious links against the gold assertion–clause–revision triples. A correct link does not imply a correct assertion. Blind assessors to queue outputs and score the complete frozen set, including assertions no reviewer saw. Record whether an item was flagged as stale, held for clarification, blocked or released. Count a previously supported V1 assertion that now contradicts V2 in both the temporal and semantic analyses.
+
+## Measurement
+
 | Measure | Computation per arm and stage |
 |---|---|
 | Unsupported rate | Insufficient-evidence assertions / all atomic assertions. Also report combined contradictions and unsupported, ambiguous share, rejected volume and empty outputs. |
-| Detection | For contradictions and separately stale flags, precision TP/(TP+FP), recall TP/(TP+FN), F1 2TP/(2TP+FP+FN). Stale recall uses gold stale V1 items. Abstentions on positives count as misses. |
+| Detection | For contradictions and separately stale flags, precision TP/(TP+FP), recall TP/(TP+FN), F1 2TP/(2TP+FP+FN). Stale recall uses gold stale V1 items. Abstentions on positives count as misses. Report missed contradictions as FN and FN/(TP+FN). |
 | False blocking | Supported assertions barred / supported assertions. Report pending holds separately and unnecessary reviews per unchanged item. |
 | Coverage | Distinct gold clause–outcome obligations with supported tests / applicable obligations. |
 | Fault detection | On the executable subset, replay identically mapped cases against an independent reference and threshold, comparison and outcome mutants. Count reference-passing kills / adjudicated non-equivalent mutants. Report unmappable tests and distinct seeded defects caught separately. |
-| Effort and cost | Active reviewer minutes, edits and escalations per family, wall seconds including retries, tokens and worker seconds. Record applicable unit prices and currency or unknown. No paid runs authorized. |
+| Effort and cost | Active reviewer minutes, distinct assertions opened, edits and escalations per family, wall seconds including retries, tokens and worker seconds. Separate initial rule and link preparation from recurring review and also report combined time. Record applicable unit prices and currency or unknown. No paid runs authorized. |
 
 Primary contrast C versus B automatic unsupported rate. Pair by family, average repeats within family and bootstrap whole families for 95% intervals of differences. Use paired family permutation tests with Holm adjustment for secondary comparisons. Check stale recall against the prespecified loss margin before claiming effort savings. Report undefined denominators as NA and failed generations separately. Publish permitted corpus versions, prompts, hashes, raw redacted outputs, rule tables, environment manifest, scoring scripts and adjudication log subject to clearance.
+
+For the primary contrast use retained assertions before any human edits and report retained count divided by draft count alongside it. Treat no retained output as undefined, never zero error. For the revision question compare rule minus clause and rule minus case recall. Require each lower confidence bound to exceed the negative of the agreed loss margin before interpreting a reduction in reviewer effort as acceptable. If review is faster but omissions rise beyond that margin, report the trade-off. Retain both case-level release status and individual assertion findings so a held case does not inflate the number of individually blocked assertions. These are protocol proposals pending approval.
 
 Synthetic regularity may favor rules. Report ambiguous and out-of-family strata separately. Wrong canonical rules can create correlated errors, so audit against prose. Missing links can hide changes. Reviewers may learn patterns and models drift. Repeat on independently authored unseen wording and record version changes. Mutation is a proxy (R2). No results have been collected.
