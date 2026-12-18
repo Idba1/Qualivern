@@ -15,7 +15,7 @@ The four previously unresolved records include two academic papers and two produ
 | R17 | Full mabl release note, including the editing and regeneration instructions. | March 20 is the note date for Desktop 2.45.2. The August 20 documentation update does not shift the feature into C. |
 | R22 | Full Jama Connect guide recovered at the current /ah/en/ address, including trigger configuration and clearing steps. | No verified first release date. |
 
-The other original records were rechecked at least at abstract, catalogue or product-page level, except R23. The Xray page returned only a shell on direct recheck. Indexed official content confirms version-filtered coverage. Retain L pending direct confirmation. Do not date the feature from the guide's creation date.
+The other original records were rechecked at least at abstract, catalogue or product-page level. The Xray HTML page initially returned a shell. Its linked [first-party Markdown version](https://docs.getxray.app/space/XRAY/301699663.md) directly confirms filtering by version or test plan. Do not date the feature from the guide's creation date.
 
 ## Stable source register
 
@@ -41,7 +41,7 @@ The other original records were rechecked at least at abstract, catalogue or pro
 - R20 · M · undated capability · [Automate Test Cases](https://testsigma.com/docs/atto/generative-ai/generate-tests/automate-test-cases/)
 - R21 · M · undated capability · [Generate test cases with Tosca Agentic Test Automation](https://docs.tricentis.com/tosca-cloud/en-us/content/ai_integration/agentic_test_automation/generate_testcase.htm)
 - R22 · M · U · [Clear suspect links – Jama Connect](https://help.jamasoftware.com/ah/en/manage-content/coverage-and-traceability/relationships/clear-suspect-links.html)
-- R23 · L · U · [Overall Requirements Coverage Gadget - Xray Server + DC - Xray](https://docs.getxray.app/space/XRAY/301699663/Overall%2BRequirements%2BCoverage%2BGadget)
+- R23 · M · U · [Overall Requirements Coverage Gadget - Xray Server + DC - Xray](https://docs.getxray.app/space/XRAY/301699663/Overall%2BRequirements%2BCoverage%2BGadget)
 - R24 · H · 2018 standard catalogue · [ISO/IEC/IEEE 29148:2018 - Systems and software engineering — Life cycle processes — Requirements engineering](https://www.iso.org/standard/72089.html)
 - R25 · H · A 2023, IJACSA 14(1) · A. Intana, K. Laosen and T. Sriraksa, [An Automated Impact Analysis Approach for Test Cases based on Changes of Use Case based Requirement Specifications](https://thesai.org/Downloads/Volume14No1/Paper_105-An_Automated_Impact_Analysis_Approach_for_Test_Cases.pdf) · [DOI](https://doi.org/10.14569/IJACSA.2023.01401105)
 - R26 · H · A 2019-06 issue, Information and Software Technology 110 · S. Hotomski and M. Glinz, [GuideGen: An approach for keeping requirements and acceptance tests aligned via automatically generated guidance](https://www.sciencedirect.com/science/article/pii/S0950584918301599) · [DOI](https://doi.org/10.1016/j.infsof.2019.01.011) · Publisher abstract and section excerpts
