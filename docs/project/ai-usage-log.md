@@ -70,3 +70,4 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 | M02 Android | Same flows in Compose. 14 unit tests, build and lint. No emulator or device. | Pending | 9f511c4 |
 | Queue and handover | Recorded blockers D2 and D3 for all later modules. | Pending | Resolve with `git log -1 --format=%h --grep="M02 Record the implementation queue"` |
 | M02 review (FR-M02.06–07) after owner D2 direction "Authors can't approve; administrators assign independent reviewers" | Migration 0004 with round trip, 2 operations, 87 API tests, 12 web tests, 17 Android unit tests, Chrome run with a separate reviewer. No device. | Pending | bb60732, 27ddd01, a08e391 |
+| M03 rule-based generation after owner instruction "proceed with M03 rule-based generation" | Migration 0005 with round trip, 6 operations, 91 API tests, 14 web tests, 20 Android unit tests, Chrome run through generation. No model, no device. | Pending | a21e513, 54d5e60, bc2960a |

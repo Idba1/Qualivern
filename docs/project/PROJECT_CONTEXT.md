@@ -4,7 +4,7 @@ Daffodil International University final-year Software Engineering project, SQA a
 
 ## Current state • 21 December 2026
 
-M01 and M02 run locally on the API, web and native clients, including independent rule confirmation and baseline approval. Owner direction on D2: authors cannot approve and administrators assign independent reviewers. See [progress](PROGRESS.md) and the [implementation queue](implementation-queue.md). M03 is next. Model calls stay disabled until D3. Keep QRS, export and execution disabled until their decisions exist.
+M01, M02 and the rule-based part of M03 run locally on the API, web and native clients. Owner direction on D2: authors cannot approve and administrators assign independent reviewers. Generation reads only the approved baseline revision and calls no model. See [progress](PROGRESS.md) and the [implementation queue](implementation-queue.md). The deterministic part of M04 is next. Model calls stay disabled until D3. Keep QRS, export and execution disabled until their decisions exist.
 
 ## QV-003 • local setup verified
 

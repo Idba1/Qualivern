@@ -1,4 +1,15 @@
-# M02 • Requirement intelligence implemented • 21 December 2026
+# M03 • Rule-based generation implemented • 21 December 2026
+
+**M01, M02 and the rule-based part of M03 run on the API, web and native clients. Nothing is accepted.** Model generation (FR-M03.02) and edge cases stay disabled until D3. The [implementation queue](implementation-queue.md) names the deterministic part of M04 as next.
+
+## M03 update
+
+- API (migration `0005_m03_rule_generation`, 6 operations): authors generate draft cases only from the revision pinned in the current baseline. Each reviewer-confirmed rule yields a valid partition, an invalid partition and a boundary case, using an author-supplied step size (a whole-BDT cap of 5000 with step 1 gives 4999, 5000 and 5001). A rule without a step is held and reported. Acceptance criteria yield functional cases using their exact wording. Every assertion cites its frozen clause span. Identical active cases are reported as duplicates. Edits create successor revisions that keep citations. Archiving keeps all history. Everything except the case head counter and archive time is append-only for the runtime role.
+- Clients: web and Android show a generation panel on approved requirements, the test case list with category and archive filters, case detail with data, expectations and cited text, case editing with stale-edit recovery and archiving. The dashboard case count is live and never counts as execution or approval.
+- Verified on 21 December 2026: 91 API tests passed, including schema validation of the 6 operations on both channels. Migration 0005 downgraded to 0004 and upgraded again. Web type check, 14 Vitest tests and build passed. Android `assembleDebug`, 20 unit tests and `lintDebug` passed offline (existing `OldTargetApi` warning only). The Chrome run passed through approval and generation of 4 cases, checked from a separate database connection. Screenshots at 360 and 1440 px were reviewed in dark mode.
+- Not verified: no emulator or device. No real OAuth sign-in. No model output.
+
+# M02 • Requirement intelligence • 21 December 2026
 
 **M01 and M02 are implemented on the API, web and native clients. Nothing is accepted.** The owner settled part of D2 on 20 December 2026: authors cannot approve and administrators assign independent reviewers (see [decisions](../requirements/open-decisions.md)). The [implementation queue](implementation-queue.md) names M03 as next.
 
