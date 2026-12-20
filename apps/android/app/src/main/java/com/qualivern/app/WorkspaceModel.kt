@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 enum class Screen(val title: String) {
     Projects("Projects"), Create("Create project"), Dashboard("Dashboard"),
     Settings("Project settings"), Members("Project members"), Access("Member access"),
-    Appearance("Appearance"),
+    Appearance("Appearance"), Account("Sign-in methods"),
 }
 
 data class WorkspaceState(
@@ -46,6 +46,11 @@ data class WorkspaceState(
     val returnTo: Screen = Screen.Projects,
     val conflict: Boolean = false,
     val uncertain: Boolean = false,
+    val providers: Providers? = null,
+    val linked: Providers? = null,
+    val provider: Provider? = null,
+    val launchUrl: String? = null,
+    val awaitingCode: Boolean = false,
 ) {
     val dirty: Boolean get() = when (screen) {
         Screen.Create -> details.name.isNotEmpty() || !details.description.isNullOrEmpty()
@@ -73,6 +78,7 @@ class WorkspaceModel(
     private var request: Job? = null
     private var expiry: Job? = null
     private var pending: WriteIntent? = null
+    private var attempt: BrowserAttempt? = null
 
     private fun session(session: Session) {
         val expiresAt = Instant.parse(session.expiresAt)
@@ -92,10 +98,12 @@ class WorkspaceModel(
         expiry?.cancel()
         repository.clear()
         pending = null
+        attempt = null
         ui = WorkspaceState(error = "Your session has expired. Sign in again.")
     }
 
     override fun onCleared() {
+        attempt = null
         repository.clear()
     }
 
@@ -103,6 +111,7 @@ class WorkspaceModel(
         request?.cancel()
         expiry?.cancel()
         pending = null
+        attempt = null
         ui = WorkspaceState(busy = true)
         request = viewModelScope.launch {
             val revoked = try { repository.logout() }
@@ -147,7 +156,7 @@ class WorkspaceModel(
         pending = null
         ui = ui.copy(uncertain = false, offline = false)
         when (e.status) {
-            401 -> if (ui.session != null) expire() else ui = WorkspaceState(error = "Could not sign in. Check your details.")
+            401 -> if (ui.session != null) expire() else ui = ui.copy(error = "Could not sign in. Check your details.")
             403, 404 -> {
                 val lost = ui.projectId != null || ui.screen == Screen.Create
                 ui = if (lost) projectListState().copy(projects = null, error = "Access changed or this project is unavailable. Refresh projects.")
@@ -181,11 +190,91 @@ class WorkspaceModel(
     }
 
     fun login(email: String, password: String) = runRequest {
-        val current = repository.login(email.trim(), password)
+        finishLogin(repository.login(email.trim(), password))
+    }
+
+    private suspend fun finishLogin(current: Session) {
         session(current)
         ui = ui.copy(saved = cache.read(current.userId) ?: Appearance())
         readAppearance(false)
         loadScreen()
+    }
+
+    fun providers() {
+        val notice = ui.notice
+        val error = ui.error
+        runRequest {
+            try {
+                ui = ui.copy(providers = repository.providers(), error = error, notice = notice)
+                if (ui.session != null) ui = ui.copy(linked = repository.linked())
+            } catch (e: IOException) {
+                if (error == null) throw e
+                ui = ui.copy(error = error)
+            }
+        }
+    }
+
+    fun choose(provider: Provider) {
+        if (ui.busy || ui.providers?.get(provider) != true) return
+        if (ui.session != null && ui.linked?.get(provider) != false) return
+        ui = ui.copy(provider = provider, error = null, notice = null)
+        if (ui.session == null) startBrowser(null)
+    }
+
+    fun startBrowser(password: String?) {
+        val provider = ui.provider ?: return
+        val link = ui.session != null
+        if (link && password.isNullOrEmpty()) return
+        runRequest {
+            try {
+                val pending = repository.start(provider, link, password)
+                attempt = pending
+                ui = ui.copy(launchUrl = pending.url, awaitingCode = true)
+            } catch (e: ApiError) {
+                if (e.status == 401 && e.code != "invalid_credentials") throw e
+                cancelBrowser(when (e.status) {
+                    401 -> "Could not confirm your password."
+                    409 -> "This account already has a link for that provider."
+                    429 -> "Too many requests. Wait before trying again."
+                    else -> "Could not start ${provider.label} authorization. Check service availability."
+                })
+            } catch (e: IOException) {
+                cancelBrowser("Secure connection failed. Check your connection before retrying.")
+            }
+        }
+    }
+
+    fun browserOpened() { ui = ui.copy(launchUrl = null) }
+
+    fun cancelBrowser(message: String? = null) {
+        attempt = null
+        ui = ui.copy(provider = null, launchUrl = null, awaitingCode = false, error = message)
+    }
+
+    fun completeBrowser(code: String) {
+        val current = attempt ?: return
+        runRequest {
+            val signedIn = try {
+                repository.complete(current, code.trim())
+            } catch (e: ApiError) {
+                cancelBrowser(when (e.status) {
+                    409 -> "This identity cannot be linked. Check your sign-in methods."
+                    429 -> "Too many requests. Wait before trying again."
+                    else -> "Authorization failed or expired. Use a linked account or sign in with your password."
+                })
+                if (e.status == 401 && current.link && e.code == "invalid_session") expire()
+                return@runRequest
+            } catch (e: IOException) {
+                cancelBrowser("Could not confirm authorization. Check your account before retrying.")
+                return@runRequest
+            }
+            cancelBrowser()
+            if (signedIn != null) finishLogin(signedIn)
+            else {
+                ui = ui.copy(notice = "${current.provider.label} linked.", linked = null)
+                ui = ui.copy(linked = repository.linked())
+            }
+        }
     }
 
     private suspend fun readAppearance(compare: Boolean) {
@@ -202,7 +291,7 @@ class WorkspaceModel(
     fun resume() {
         val current = ui.session ?: return
         if (!Instant.parse(current.expiresAt).isAfter(Instant.now())) return expire()
-        if (!ui.uncertain) refresh()
+        if (!ui.uncertain && ui.provider == null) refresh()
     }
 
     fun refresh() = runRequest {
@@ -214,6 +303,10 @@ class WorkspaceModel(
     private suspend fun loadScreen() {
         when (ui.screen) {
             Screen.Projects -> ui = ui.copy(projects = repository.projects(ui.filter, null))
+            Screen.Account -> {
+                ui = ui.copy(providers = repository.providers())
+                ui = ui.copy(linked = repository.linked())
+            }
             Screen.Appearance -> readAppearance(true)
             Screen.Create -> {
                 val current = checkNotNull(ui.session)
@@ -229,14 +322,10 @@ class WorkspaceModel(
                 when (ui.screen) {
                     Screen.Dashboard -> ui = ui.copy(dashboard = repository.dashboard(id))
                     Screen.Settings -> {
-                        if (!project.administrator) {
-                            ui = ui.copy(settings = null, details = Settings(project.name, project.description), conflict = false)
-                            return
-                        }
                         val incoming = repository.settings(id)
                         ui = ui.copy(
-                            details = if (editing) ui.details else incoming.value,
-                            conflict = ui.conflict || (editing && incoming.tag != ui.settings?.tag),
+                            details = if (editing && project.administrator) ui.details else incoming.value,
+                            conflict = project.administrator && (ui.conflict || (editing && incoming.tag != ui.settings?.tag)),
                             settings = incoming,
                         )
                     }
@@ -269,6 +358,7 @@ class WorkspaceModel(
     }
 
     fun projects() = go(projectListState())
+    fun account() = go(projectListState().copy(screen = Screen.Account))
     fun create() {
         val current = ui.session?.takeIf { it.creationAllowed } ?: return
         go(projectListState().copy(screen = Screen.Create, policy = current.governancePolicyIds.first()))
@@ -282,7 +372,7 @@ class WorkspaceModel(
     fun back() {
         when (ui.screen) {
             Screen.Projects -> Unit
-            Screen.Dashboard, Screen.Create -> projects()
+            Screen.Dashboard, Screen.Create, Screen.Account -> projects()
             Screen.Appearance -> go(ui.copy(screen = ui.returnTo, preview = ui.saved))
             Screen.Settings, Screen.Members -> open(checkNotNull(ui.projectId))
             Screen.Access -> members()
@@ -349,11 +439,13 @@ class WorkspaceModel(
                 }
                 is Settings -> {
                     val saved = repository.saveSettings(checkNotNull(id), intent, value)
-                    ui = ui.copy(settings = saved, details = saved.value, projects = null, notice = "Project saved.")
+                    ui = ui.copy(settings = saved, details = saved.value, projects = null, notice = "Project saved.",
+                        project = ui.project?.copy(name = saved.value.name, description = saved.value.description))
                 }
                 is GrantChange -> {
                     val saved = repository.saveMember(checkNotNull(id), checkNotNull(ui.memberId), intent, value)
-                    ui = ui.copy(member = saved, access = saved.value.grant, members = null, notice = "Access updated.")
+                    ui = ui.copy(member = saved, access = saved.value.grant, members = null,
+                        notice = if (saved.value.state == "revoked") "Access revoked." else "Access updated.")
                 }
                 is Appearance -> {
                     val saved = repository.saveAppearance(intent, value)

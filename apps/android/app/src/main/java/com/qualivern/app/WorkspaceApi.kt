@@ -62,8 +62,7 @@ data class Membership(
 ) {
     fun editableBy(project: Project, actorId: String): Boolean =
         project.id == projectId && project.administrator && userId != actorId &&
-            ((state == "active" && roles.toSet() in listOf(setOf("member"), setOf("member", "author"))) ||
-                (state == "revoked" && roles.isEmpty()))
+            state == "active" && roles.toSet() in listOf(setOf("member"), setOf("member", "author"))
 }
 
 @Serializable
@@ -84,16 +83,39 @@ data class WriteIntent(val payload: Any, val path: String, val tag: String?) {
 }
 
 @Serializable
-private data class Problem(val errors: List<FieldIssue> = emptyList())
+private data class Problem(val code: String? = null, val errors: List<FieldIssue> = emptyList())
 
 @Serializable
 private data class FieldIssue(val pointer: String, val code: String)
 
-class ApiError(val status: Int, val pointer: String? = null) : IOException()
+class ApiError(val status: Int, val pointer: String? = null, val code: String? = null) : IOException()
 
 // Explicit header parameters keep a request bound to the initiating session.
 // No mutable global token, browser cookie channel or redirect to another origin.
 interface WorkspaceApi {
+    @GET("auth/oauth/providers")
+    suspend fun providers(): Response<Providers>
+
+    @GET("auth/oauth/links")
+    suspend fun linked(@Header("Authorization") auth: String): Response<Providers>
+
+    @POST("auth/oauth/{provider}/start")
+    suspend fun start(
+        @Path("provider") provider: String, @Header("Authorization") auth: String?,
+        @Body body: BrowserStart,
+    ): Response<BrowserFlow>
+
+    @POST("auth/oauth/{provider}/complete")
+    suspend fun complete(
+        @Path("provider") provider: String, @Body body: BrowserProof,
+    ): Response<NativeSession>
+
+    @POST("auth/oauth/{provider}/complete")
+    suspend fun link(
+        @Path("provider") provider: String, @Header("Authorization") auth: String,
+        @Body body: BrowserProof,
+    ): Response<LinkResult>
+
     @POST("auth/native-sessions")
     suspend fun login(@Body body: Credentials): Response<NativeSession>
 
@@ -162,7 +184,9 @@ interface WorkspaceApi {
 private val wire = Json { encodeDefaults = true }
 private val problems = Json { ignoreUnknownKeys = true }
 
-internal fun workspaceApi(base: String = "https://localhost:8443/api/v1/"): WorkspaceApi {
+internal const val API_BASE = "https://localhost:8443/api/v1/"
+
+internal fun workspaceApi(base: String = API_BASE): WorkspaceApi {
     val client = OkHttpClient.Builder()
         .retryOnConnectionFailure(false)
         .followRedirects(false)
@@ -176,10 +200,10 @@ internal fun workspaceApi(base: String = "https://localhost:8443/api/v1/"): Work
 
 fun <T> Response<T>.read(): T {
     if (!isSuccessful) {
-        val field = errorBody()?.use { body ->
-            runCatching { problems.decodeFromString<Problem>(body.string()).errors.firstOrNull()?.pointer }.getOrNull()
+        val problem = errorBody()?.use { body ->
+            runCatching { problems.decodeFromString<Problem>(body.string()) }.getOrNull()
         }
-        throw ApiError(code(), field)
+        throw ApiError(code(), problem?.errors?.firstOrNull()?.pointer, problem?.code)
     }
     return body() ?: throw ApiError(502)
 }
@@ -195,12 +219,34 @@ class WorkspaceRepository(private val api: WorkspaceApi) {
     private var bearer: String? = null
     private val auth get() = bearer ?: throw ApiError(401)
 
-    suspend fun login(email: String, password: String): Session {
-        val result = api.login(Credentials(email, password)).read()
+    suspend fun login(email: String, password: String) =
+        accept(api.login(Credentials(email, password)).read())
+
+    private fun accept(result: NativeSession): Session {
         if (result.tokenType != "Bearer" || result.accessToken.isBlank()) throw ApiError(502)
         if (!Instant.parse(result.session.expiresAt).isAfter(Instant.now())) throw ApiError(401)
         bearer = "Bearer " + result.accessToken
         return result.session
+    }
+
+    suspend fun providers() = api.providers().read()
+    suspend fun linked() = api.linked(auth).read()
+
+    internal suspend fun start(provider: Provider, link: Boolean, password: String?): BrowserAttempt {
+        val verifier = verifier()
+        val flow = api.start(
+            provider.id, if (link) auth else null,
+            BrowserStart(if (link) "link" else "login", challenge(verifier), if (link) password else null),
+        ).read()
+        return BrowserAttempt(provider, link, flow, verifier)
+    }
+
+    internal suspend fun complete(attempt: BrowserAttempt, code: String): Session? {
+        val proof = attempt.proof(code)
+        val id = attempt.provider.id
+        if (!attempt.link) return accept(api.complete(id, proof).read())
+        if (!api.link(id, auth, proof).read().linked) throw ApiError(502)
+        return null
     }
 
     fun clear() { bearer = null }
