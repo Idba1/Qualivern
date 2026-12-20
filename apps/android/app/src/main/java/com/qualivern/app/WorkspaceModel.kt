@@ -16,7 +16,10 @@ enum class Screen(val title: String) {
     Projects("Projects"), Create("Create project"), Dashboard("Dashboard"),
     Settings("Project settings"), Members("Project members"), Access("Member access"),
     Appearance("Appearance"), Account("Sign-in methods"),
+    Requirements("Requirements"), Requirement("Requirement"), RequirementEdit("Edit requirement"),
 }
+
+val Screen.requirementArea get() = this in setOf(Screen.Requirements, Screen.Requirement, Screen.RequirementEdit)
 
 data class WorkspaceState(
     val session: Session? = null,
@@ -51,12 +54,19 @@ data class WorkspaceState(
     val provider: Provider? = null,
     val launchUrl: String? = null,
     val awaitingCode: Boolean = false,
+    val requirementFilter: RequirementFilter = RequirementFilter(),
+    val requirements: Page<RequirementSummary>? = null,
+    val requirementId: String? = null,
+    val requirement: Version<Requirement>? = null,
+    val draft: RequirementInput = RequirementInput.blank,
 ) {
+    val author get() = project?.roles?.contains("author") == true
     val dirty: Boolean get() = when (screen) {
         Screen.Create -> details.name.isNotEmpty() || !details.description.isNullOrEmpty()
         Screen.Settings -> settings != null && settings.value != details
         Screen.Appearance -> preview != saved
         Screen.Access -> member != null && access != member.value.grant
+        Screen.RequirementEdit -> draft.normalized() != (requirement?.value?.head?.input ?: RequirementInput.blank)
         else -> false
     }
     val mayEdit get() = !busy && !uncertain
@@ -64,6 +74,23 @@ data class WorkspaceState(
 }
 
 val Membership.grant get() = GrantChange(roles.sortedDescending(), state)
+
+// Mirrors the API's trimming so an unchanged draft is not reported as dirty.
+fun RequirementInput.normalized() = copy(
+    title = title.trim(), body = body.trim(), sourceRef = sourceRef?.trim()?.ifEmpty { null },
+    criteria = criteria.map(String::trim).filter(String::isNotEmpty),
+)
+
+private val conflictMessages = mapOf(
+    "no_change" to "Nothing changed. Edit the text before saving a new revision.",
+    "analysis_required" to "Analyze this revision before submitting it.",
+    "clarification_required" to "Answer every required question before submitting.",
+    "revision_not_current" to "A newer revision exists. Refresh before continuing.",
+    "analysis_not_current" to "The text changed after this analysis. Analyze again.",
+    "revision_submitted" to "This revision is already submitted.",
+    "question_answered" to "This question is already answered.",
+    "question_deferred" to "This question is already deferred.",
+)
 private fun String?.searchText() = this?.trim()?.takeIf { it.isNotEmpty() }
 
 class WorkspaceModel(
@@ -173,13 +200,17 @@ class WorkspaceModel(
                     else connectionError("Could not retrieve the new version. Refresh before saving.")
                 } catch (_: Exception) { connectionError("Could not retrieve the new version. Refresh before saving.") }
             }
-            409 -> ui = ui.copy(error = "The request conflicts with the current state. Refresh and review before retrying.")
+            409 -> ui = ui.copy(error = conflictMessages[e.code]
+                ?: "The request conflicts with the current state. Refresh and review before retrying.")
             400, 422 -> ui = ui.copy(
                 error = when (e.pointer) {
                     "/name" -> "Check the project name."
                     "/description" -> "Check the project description."
                     "/email" -> "Enter a valid email address."
                     "/governancePolicyId" -> "Choose an available review policy."
+                    "/title" -> "Enter a requirement title."
+                    "/body" -> "Enter the requirement text."
+                    "/response" -> "Enter a clarification before answering."
                     else -> "Check your input or refresh the current list."
                 },
                 field = e.pointer,
@@ -317,6 +348,7 @@ class WorkspaceModel(
                 val id = checkNotNull(ui.projectId)
                 val project = repository.project(id)
                 if (!project.administrator && ui.screen in listOf(Screen.Members, Screen.Access)) throw ApiError(403)
+                if ("author" !in project.roles && ui.screen == Screen.RequirementEdit) throw ApiError(403)
                 val editing = ui.dirty || ui.conflict
                 ui = ui.copy(project = project)
                 when (ui.screen) {
@@ -337,6 +369,18 @@ class WorkspaceModel(
                             access = if (editing) ui.access else incoming.value.grant,
                             conflict = ui.conflict || (editing && incoming.tag != ui.member?.tag),
                             member = incoming,
+                        )
+                    }
+                    Screen.Requirements ->
+                        ui = ui.copy(requirements = repository.requirements(id, ui.requirementFilter, null))
+                    Screen.Requirement ->
+                        ui = ui.copy(requirement = repository.requirement(id, checkNotNull(ui.requirementId)))
+                    Screen.RequirementEdit -> ui.requirementId?.let { requirementId ->
+                        val incoming = repository.requirement(id, requirementId)
+                        ui = ui.copy(
+                            draft = if (editing) ui.draft else incoming.value.head.input,
+                            conflict = ui.conflict || (editing && incoming.tag != ui.requirement?.tag),
+                            requirement = incoming,
                         )
                     }
                     else -> Unit
@@ -368,14 +412,25 @@ class WorkspaceModel(
     fun members() = go(ui.copy(screen = Screen.Members, memberId = null, access = null, member = null))
     fun access(id: String) = go(ui.copy(screen = Screen.Access, memberId = id, access = null, member = null))
     fun appearance() = go(ui.copy(screen = Screen.Appearance, returnTo = ui.screen, preview = ui.saved))
+    fun requirements() = go(ui.copy(screen = Screen.Requirements, requirements = null, requirementId = null, requirement = null))
+    fun openRequirement(id: String) = go(ui.copy(screen = Screen.Requirement, requirementId = id, requirement = null))
+    fun newRequirement() = go(ui.copy(screen = Screen.RequirementEdit, requirementId = null, requirement = null,
+        draft = RequirementInput.blank))
+    fun editRequirement() {
+        val current = ui.requirement ?: return
+        go(ui.copy(screen = Screen.RequirementEdit, draft = current.value.head.input))
+    }
+    fun filterRequirements(filter: RequirementFilter) = go(ui.copy(requirementFilter = filter, requirements = null))
 
     fun back() {
         when (ui.screen) {
             Screen.Projects -> Unit
             Screen.Dashboard, Screen.Create, Screen.Account -> projects()
             Screen.Appearance -> go(ui.copy(screen = ui.returnTo, preview = ui.saved))
-            Screen.Settings, Screen.Members -> open(checkNotNull(ui.projectId))
+            Screen.Settings, Screen.Members, Screen.Requirements -> open(checkNotNull(ui.projectId))
             Screen.Access -> members()
+            Screen.Requirement -> requirements()
+            Screen.RequirementEdit -> ui.requirementId?.let(::openRequirement) ?: requirements()
         }
     }
 
@@ -385,7 +440,11 @@ class WorkspaceModel(
     }
 
     fun more() = runRequest {
-        if (ui.screen == Screen.Members) {
+        if (ui.screen == Screen.Requirements) {
+            val current = checkNotNull(ui.requirements)
+            val page = repository.requirements(checkNotNull(ui.projectId), ui.requirementFilter, checkNotNull(current.nextCursor))
+            ui = ui.copy(requirements = page.copy(items = (current.items + page.items).distinctBy { it.id }))
+        } else if (ui.screen == Screen.Members) {
             val current = checkNotNull(ui.members)
             val page = repository.members(checkNotNull(ui.projectId), ui.memberFilter, checkNotNull(current.nextCursor))
             ui = ui.copy(members = page.copy(items = (current.items + page.items).distinctBy { it.id }))
@@ -399,6 +458,7 @@ class WorkspaceModel(
     fun editDetails(value: Settings) { ui = ui.copy(details = value, field = null, error = null) }
     fun choosePolicy(value: String) { ui = ui.copy(policy = value) }
     fun changeAccess(value: GrantChange) { ui = ui.copy(access = value) }
+    fun editDraft(value: RequirementInput) { ui = ui.copy(draft = value, field = null, error = null) }
     fun preview(value: Appearance) { ui = ui.copy(preview = value) }
     fun resolve(keepMine: Boolean) {
         if (!keepMine) {
@@ -406,6 +466,7 @@ class WorkspaceModel(
                 Screen.Settings -> editDetails(checkNotNull(ui.settings).value)
                 Screen.Appearance -> preview(ui.saved)
                 Screen.Access -> changeAccess(checkNotNull(ui.member).value.grant)
+                Screen.RequirementEdit -> editDraft(ui.requirement?.value?.head?.input ?: RequirementInput.blank)
                 else -> return
             }
         }
@@ -422,9 +483,33 @@ class WorkspaceModel(
             Screen.Settings -> WriteIntent(ui.details, "projects/$id/settings", checkNotNull(ui.settings).tag)
             Screen.Access -> WriteIntent(checkNotNull(ui.access), "projects/$id/memberships/${ui.memberId}", checkNotNull(ui.member).tag)
             Screen.Appearance -> WriteIntent(ui.preview, "me/appearance", checkNotNull(ui.appearance).tag)
-            else -> return
+            Screen.RequirementEdit -> WriteIntent(ui.draft.normalized(), "projects/$id/requirements/${ui.requirementId}",
+                ui.requirement?.tag)
+            // Retrying an unconfirmed requirement command resends it unchanged.
+            else -> pending ?: return
         }
         val intent = pending?.also { check(it == fresh) } ?: fresh
+        send(intent)
+    }
+
+    // Requirement commands change server state without an editable draft.
+    private fun command(command: RequirementCommand, tag: String?) {
+        if (ui.busy || ui.uncertain || ui.offline || !ui.author) return
+        val id = ui.projectId ?: return
+        send(WriteIntent(command, "projects/$id/requirements/${ui.requirementId}", tag))
+    }
+    fun analyze() = ui.requirement?.let { command(RequirementCommand.Analyze(it.value.head.id), null) }
+    fun submit() = ui.requirement?.takeIf { it.value.submittable }?.let { command(RequirementCommand.Submit(it.value.head.id), it.tag) }
+    fun answer(questionId: String, response: String, source: String) {
+        if (response.isBlank()) return
+        val current = ui.requirement ?: return
+        command(RequirementCommand.Clarify(questionId, ClarificationInput("answer", response.trim(),
+            source.trim().ifEmpty { null })), current.tag)
+    }
+    fun defer(questionId: String) = command(RequirementCommand.Clarify(questionId, ClarificationInput("defer")), null)
+
+    private fun send(intent: WriteIntent) {
+        val id = ui.projectId
         pending = intent
         runRequest {
             when (val value = intent.payload) {
@@ -451,6 +536,23 @@ class WorkspaceModel(
                     val saved = repository.saveAppearance(intent, value)
                     ui = ui.copy(appearance = saved, saved = saved.value, preview = saved.value, notice = "Appearance saved.")
                     cache.store(checkNotNull(ui.session).userId, saved.value)
+                }
+                is RequirementInput -> {
+                    val created = ui.requirementId == null
+                    val saved = repository.saveRequirement(checkNotNull(id), ui.requirementId, intent, value)
+                    ui = ui.copy(screen = Screen.Requirement, requirementId = saved.value.id, requirement = saved,
+                        requirements = null, draft = saved.value.head.input,
+                        notice = if (created) "Draft revision 1 saved." else "Revision ${saved.value.head.revision} saved.")
+                }
+                is RequirementCommand -> {
+                    val saved = repository.requirementCommand(checkNotNull(id), checkNotNull(ui.requirementId), intent)
+                    ui = ui.copy(requirement = saved, requirements = null, notice = when (value) {
+                        is RequirementCommand.Analyze -> "Analysis complete."
+                        is RequirementCommand.Clarify ->
+                            if (value.input.action == "answer") "Answer saved as revision ${saved.value.head.revision}."
+                            else "Question deferred. It still blocks submission if required."
+                        is RequirementCommand.Submit -> "Revision ${saved.value.head.revision} submitted. Its clauses are frozen."
+                    })
                 }
             }
             pending = null

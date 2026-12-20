@@ -42,7 +42,8 @@ internal fun ScreenActions(
                     Action("Appearance", state.mayEdit, model::appearance, secondary = true)
                 }
                 Screen.Dashboard -> {
-                    if (state.project != null) Action("Project settings", state.mayEdit, model::settings)
+                    if (state.project != null) Action("Requirements", state.mayEdit, model::requirements)
+                    if (state.project != null) Action("Project settings", state.mayEdit, model::settings, secondary = true)
                     Action("Switch project", state.mayEdit, model::projects, secondary = true)
                 }
                 Screen.Access -> {
@@ -67,6 +68,26 @@ internal fun ScreenActions(
                     }
                     if (create) Action("Cancel", !state.busy, back, secondary = true)
                     else Action("Sign out", !state.busy, { leave(model::signOut) }, secondary = true)
+                }
+                Screen.Requirements -> {
+                    if (state.author) Action("New requirement", state.mayEdit && !state.offline, model::newRequirement)
+                    Action("Back to dashboard", !state.busy, back, secondary = true)
+                }
+                Screen.Requirement -> {
+                    val value = state.requirement?.value
+                    if (state.author && value != null && value.head.state == "draft") {
+                        val writable = state.mayEdit && !state.offline
+                        Action("Submit for review", writable && value.submittable, model::submit)
+                        Action(if (value.analysis == null) "Analyze" else "Analyze again", writable, model::analyze, secondary = true)
+                    }
+                    if (state.author && value != null) Action("Edit", state.mayEdit && !state.offline, model::editRequirement, secondary = true)
+                    Action("Back to requirements", !state.busy, back, secondary = true)
+                }
+                Screen.RequirementEdit -> {
+                    val draft = state.draft
+                    Action(if (state.requirementId == null) "Create requirement" else "Save revision",
+                        state.maySave && draft.title.isNotBlank() && draft.body.isNotBlank(), model::save)
+                    Action("Cancel", !state.busy, back, secondary = true)
                 }
                 else -> Unit
             }
@@ -100,7 +121,7 @@ private fun Search(filter: Filter, label: String, enabled: Boolean, search: (Fil
 }
 
 @Composable
-private fun Entry(title: String, description: String, enabled: Boolean, action: () -> Unit) {
+internal fun Entry(title: String, description: String, enabled: Boolean, action: () -> Unit) {
     Surface(
         Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button, onClick = action),
         shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface,
@@ -239,7 +260,7 @@ internal fun GrantChange.label(): String = when (this) {
 }
 
 @Composable
-private fun Option(label: String, selected: Boolean, enabled: Boolean, choose: () -> Unit) {
+internal fun Option(label: String, selected: Boolean, enabled: Boolean, choose: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)
             .selectable(selected, enabled, Role.RadioButton, onClick = choose),

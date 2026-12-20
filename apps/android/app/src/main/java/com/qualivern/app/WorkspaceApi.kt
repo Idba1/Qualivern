@@ -77,6 +77,98 @@ data class GrantChange(val roles: List<String>, val state: String) {
 @Serializable
 data class Page<T>(val items: List<T>, val nextCursor: String?)
 
+// M02. Field names mirror the OpenAPI contract. Decoding stays strict.
+@Serializable
+data class RequirementInput(
+    val title: String, val kind: String, val priority: String, val body: String,
+    val sourceRef: String?, val criteria: List<String>,
+) {
+    companion object {
+        val kinds = listOf("story", "feature", "requirement")
+        val priorities = listOf("low", "medium", "high", "critical")
+        val blank = RequirementInput("", "requirement", "medium", "", null, emptyList())
+    }
+}
+
+@Serializable
+data class RequirementSummary(
+    val id: String, val code: String, val revision: Int, val title: String, val kind: String,
+    val priority: String, val reviewState: String, val updatedAt: String,
+)
+
+@Serializable
+data class RuleProposal(val comparator: String, val bound: String, val unit: String, val phrase: String)
+
+@Serializable
+data class AnalysisClause(
+    val ordinal: Int, val source: String, val start: Int, val end: Int, val text: String,
+    val mode: String, val proposal: RuleProposal?,
+)
+
+@Serializable
+data class FrozenClause(
+    val id: String, val lineageId: String, val ordinal: Int, val source: String, val start: Int,
+    val end: Int, val textHash: String, val mode: String, val proposal: RuleProposal?,
+)
+
+@Serializable
+data class Question(
+    val id: String, val ordinal: Int, val clause: Int, val kind: String, val term: String,
+    val prompt: String, val required: Boolean, val status: String, val response: String?,
+    val sourceRef: String?,
+) {
+    val blocking get() = required && status != "answered"
+}
+
+@Serializable
+data class RecordedClarification(val response: String, val sourceRef: String?)
+
+@Serializable
+data class Analysis(
+    val id: String, val versionId: String, val createdAt: String, val method: String,
+    val actors: List<String>, val conditions: List<String>, val inputs: List<String>,
+    val expectedBehavior: List<String>, val clauses: List<AnalysisClause>,
+    val insufficientSource: Boolean, val clarifications: List<RecordedClarification>,
+    val questions: List<Question>,
+)
+
+@Serializable
+data class RevisionSummary(
+    val id: String, val revision: Int, val previousId: String?, val title: String, val kind: String,
+    val priority: String, val state: String, val contentHash: String, val createdAt: String,
+    val submittedAt: String?,
+)
+
+@Serializable
+data class Revision(
+    val id: String, val revision: Int, val previousId: String?, val title: String, val kind: String,
+    val priority: String, val state: String, val contentHash: String, val createdAt: String,
+    val submittedAt: String?, val body: String, val sourceRef: String?, val criteria: List<String>,
+    val frozenClauses: List<FrozenClause>,
+) {
+    val input get() = RequirementInput(title, kind, priority, body, sourceRef, criteria)
+}
+
+@Serializable
+data class Requirement(
+    val id: String, val code: String, val projectId: String, val reviewState: String,
+    val approvedRevision: Nothing?, val generationEligible: Boolean, val head: Revision,
+    val analysis: Analysis?, val revisions: List<RevisionSummary>,
+) {
+    // Submission needs a current analysis and no required question left unanswered.
+    val submittable get() = head.state == "draft" && analysis != null && analysis.questions.none { it.blocking }
+}
+
+@Serializable
+class EmptyCommand
+
+@Serializable
+data class ClarificationInput(val action: String, val response: String? = null, val sourceRef: String? = null)
+
+data class RequirementFilter(
+    val query: String? = null, val kind: String? = null, val priority: String? = null, val state: String? = null,
+)
+
 data class Version<T>(val value: T, val tag: String)
 data class WriteIntent(val payload: Any, val path: String, val tag: String?) {
     val key = UUID.randomUUID().toString()
@@ -179,6 +271,53 @@ interface WorkspaceApi {
         @Path("membershipId") memberId: String, @Header("Idempotency-Key") key: String,
         @Header("If-Match") tag: String, @Body body: GrantChange,
     ): Response<Membership>
+
+    @GET("projects/{projectId}/requirements")
+    suspend fun requirements(
+        @Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Query("q") query: String?, @Query("kind") kind: String?, @Query("priority") priority: String?,
+        @Query("state") state: String?, @Query("cursor") cursor: String?,
+    ): Response<Page<RequirementSummary>>
+
+    @POST("projects/{projectId}/requirements")
+    suspend fun createRequirement(
+        @Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Header("Idempotency-Key") key: String, @Body body: RequirementInput,
+    ): Response<Requirement>
+
+    @GET("projects/{projectId}/requirements/{requirementId}")
+    suspend fun requirement(
+        @Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Path("requirementId") requirementId: String,
+    ): Response<Requirement>
+
+    @POST("projects/{projectId}/requirements/{requirementId}/versions")
+    suspend fun reviseRequirement(
+        @Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Path("requirementId") requirementId: String, @Header("Idempotency-Key") key: String,
+        @Header("If-Match") tag: String, @Body body: RequirementInput,
+    ): Response<Requirement>
+
+    @POST("projects/{projectId}/requirement-versions/{versionId}/analyses")
+    suspend fun analyzeRequirement(
+        @Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Path("versionId") versionId: String, @Header("Idempotency-Key") key: String,
+        @Body body: EmptyCommand,
+    ): Response<Requirement>
+
+    @POST("projects/{projectId}/requirement-questions/{questionId}/clarifications")
+    suspend fun clarifyRequirement(
+        @Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Path("questionId") questionId: String, @Header("Idempotency-Key") key: String,
+        @Header("If-Match") tag: String?, @Body body: ClarificationInput,
+    ): Response<Requirement>
+
+    @POST("projects/{projectId}/requirement-versions/{versionId}/submissions")
+    suspend fun submitRequirement(
+        @Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Path("versionId") versionId: String, @Header("Idempotency-Key") key: String,
+        @Header("If-Match") tag: String, @Body body: EmptyCommand,
+    ): Response<Requirement>
 }
 
 private val wire = Json { encodeDefaults = true }
@@ -294,6 +433,37 @@ class WorkspaceRepository(private val api: WorkspaceApi) {
         api.saveMembership(auth, id, memberId, intent.key, checkNotNull(intent.tag), value).versioned().also {
             if (it.value.projectId != id || it.value.id != memberId) throw ApiError(403)
         }
+
+    suspend fun requirements(id: String, filter: RequirementFilter, cursor: String?) =
+        api.requirements(auth, id, filter.query, filter.kind, filter.priority, filter.state, cursor).read()
+
+    private fun Version<Requirement>.inProject(id: String, requirementId: String? = null) = also {
+        if (it.value.projectId != id || (requirementId != null && it.value.id != requirementId)) throw ApiError(403)
+    }
+
+    suspend fun requirement(id: String, requirementId: String) =
+        api.requirement(auth, id, requirementId).versioned().inProject(id, requirementId)
+
+    suspend fun saveRequirement(id: String, requirementId: String?, intent: WriteIntent, value: RequirementInput) =
+        (if (requirementId == null) api.createRequirement(auth, id, intent.key, value)
+        else api.reviseRequirement(auth, id, requirementId, intent.key, checkNotNull(intent.tag), value))
+            .versioned().inProject(id, requirementId)
+
+    suspend fun requirementCommand(id: String, requirementId: String, intent: WriteIntent) =
+        when (val command = intent.payload) {
+            is RequirementCommand.Analyze -> api.analyzeRequirement(auth, id, command.versionId, intent.key, EmptyCommand())
+            is RequirementCommand.Clarify ->
+                api.clarifyRequirement(auth, id, command.questionId, intent.key, intent.tag, command.input)
+            is RequirementCommand.Submit ->
+                api.submitRequirement(auth, id, command.versionId, intent.key, checkNotNull(intent.tag), EmptyCommand())
+            else -> throw IllegalArgumentException("Not a requirement command")
+        }.versioned().inProject(id, requirementId)
+}
+
+sealed interface RequirementCommand {
+    data class Analyze(val versionId: String) : RequirementCommand
+    data class Clarify(val questionId: String, val input: ClarificationInput) : RequirementCommand
+    data class Submit(val versionId: String) : RequirementCommand
 }
 
 data class Filter(val text: String = "", val newest: Boolean = true) {

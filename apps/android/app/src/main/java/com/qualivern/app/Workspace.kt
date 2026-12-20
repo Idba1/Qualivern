@@ -73,7 +73,7 @@ internal fun Workspace(state: WorkspaceState, model: WorkspaceModel) {
             if (preview && pinned) {
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { AppearancePreview(state) }
             }
-            key(state.session?.userId, state.screen, state.projectId, state.provider, state.awaitingCode) {
+            key(state.session?.userId, state.screen, state.projectId, state.requirementId, state.provider, state.awaitingCode) {
                 LazyColumn(
                     Modifier.weight(1f).fillMaxWidth(),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
@@ -93,6 +93,9 @@ internal fun Workspace(state: WorkspaceState, model: WorkspaceModel) {
                         state.screen == Screen.Access -> item { AccessChoices(state, model) }
                         state.screen == Screen.Appearance -> item { AppearanceForm(state, model) }
                         state.screen == Screen.Account -> item { ProviderChoices(state, model) }
+                        state.screen == Screen.Requirements -> requirementList(state, model)
+                        state.screen == Screen.Requirement -> item { RequirementDetails(state, model) }
+                        state.screen == Screen.RequirementEdit -> item { RequirementEditor(state, model) }
                     }
                     if (!pinned && signedIn) item { ScreenActions(state, model, back, leave) }
                 }
@@ -144,13 +147,14 @@ private fun Title(state: WorkspaceState) {
         else -> state.screen.title
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("M01   /   Project Workspace", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Text(if (state.screen.requirementArea) "M02   /   Requirement Intelligence" else "M01   /   Project Workspace", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
         val badge = when {
             state.session == null -> "Pre-provisioned"
             state.screen == Screen.Projects -> state.session.displayName
             state.screen == Screen.Create -> "New workspace"
             state.screen == Screen.Account -> state.session.displayName
+            state.screen.requirementArea && state.author -> "Author"
             state.project?.administrator == true -> "Project administrator"
             state.project != null -> "Project member"
             else -> null
@@ -183,6 +187,7 @@ private fun Feedback(state: WorkspaceState, model: WorkspaceModel) {
                     Screen.Settings -> state.settings?.value?.let { Text(it.name); Secondary(it.description.orEmpty()) }
                     Screen.Appearance -> Text(state.saved.summary())
                     Screen.Access -> Text(state.member?.value?.grant?.label().orEmpty())
+                    Screen.RequirementEdit -> state.requirement?.value?.head?.let { Text(it.title); Secondary(it.body) }
                     else -> Unit
                 }
                 Secondary("Your draft is still below. Review it before saving.")
