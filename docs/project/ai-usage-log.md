@@ -93,3 +93,14 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 | M05 web and Chrome | Build and 21 tests passed. A repeat run timed out with one clarification unanswered. Replaced positional question selection with prompt and saved-answer checks. Two subsequent Chrome runs passed at five widths. | Pending | d753f80 |
 | M05 Android | Offline debug build, 27 tests and lint passed. Existing SDK and target warnings remain. No device verification. | Pending | 5de1ff9 |
 | Handover | Recorded the exact baseline restriction and M06 as next. | Pending | Resolve with `git log -1 --format=%h -- docs/project/PROGRESS.md` |
+
+## M06 • Trace matrix
+
+21 December 2026 (UTC+06). The project owner asked Claude Code (Claude Opus 5.5) to resume the autonomous workflow from the next eligible task. Main was clean at `71a33aa`. The session covered FR-M06.01 and FR-M06.06. It made no push, no remote change, no product model call and no new role grant. Human review and acceptance remain pending. See [progress](PROGRESS.md) for commands and limits.
+
+| Work | Evidence and limitations | Human review | Commit |
+|---|---|---|---|
+| M06 API | No migration. OpenAPI 1.7.0 adds two operations. 110 API tests passed. Review found reason codes that the clients did not label. The codes were aligned and listed in the contract. | Pending | 5e7ea46, 084b14a |
+| M06 web and Chrome | Typecheck, 23 tests and the build passed. The first Chrome screenshots showed an unlabelled reason and poor wrapping at 360 px. Fixed and rerun at five widths. | Pending | 80baf4d, 084b14a |
+| M06 Android | Offline build, 28 unit tests and lint passed with the existing warning. No device run. | Pending | 13abd96, 084b14a |
+| Handover | Recorded M06 impact comparison as next. | Pending | Resolve with `git log -1 --format=%h -- docs/project/PROGRESS.md` |

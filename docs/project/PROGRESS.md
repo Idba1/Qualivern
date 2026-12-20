@@ -1,3 +1,43 @@
+# M06 • Trace matrix • 21 December 2026
+
+**Project members can open a read-only trace matrix on web and Android. It links each baseline clause to the active cases citing it.** Approval counts only on the current baseline, and export is denied. [M06 impact comparison is next](implementation-queue.md). Human acceptance is pending.
+
+## Resumed work
+
+The owner asked to resume the autonomous workflow from the next eligible task. Main was clean at `71a33aa` with M04 and M05 complete, so this session began FR-M06.01 and FR-M06.06. An unfinished M04 web draft left from an earlier session was not reused, because the committed M04 work already covers it.
+
+- **API `5e7ea46`, `084b14a`.** [OpenAPI 1.7.0](../api/openapi.json) adds `getTrace` and `exportTrace`. No migration. The matrix is derived from the append-only M02–M05 records and cannot change them.
+  - Each case has one state: approved, blocked, stale or pending, plus a reason code the contract lists.
+  - A case on a revision outside the selected baseline is stale.
+  - An approval counts only on the current baseline.
+  - A case on an older revision still links to a clause with unchanged lineage, but never counts as covering it.
+  - Citations to clauses missing from the revision are listed as unresolved.
+  - Totals use the same filter as the listed requirements.
+  - Export always returns 403 `export_disabled`.
+- **Web `80baf4d` and Android `13abd96`.**
+  - A Traceability entry opens explicit totals, clauses with coverage and rule status, the citing cases with steps, and each case's state and reason.
+  - Members can choose a superseded baseline as history and filter by state or uncovered clauses.
+  - Export is shown disabled with the D7 reason.
+
+## Verification and limits
+
+- `python scripts/m01.py test` passed 110 tests on `qualivern_test`. The three tests in `test_trace.py` cover:
+  - distinct states and totals
+  - a state filter
+  - stale cases after a replacement baseline
+  - lineage links without coverage
+  - an outdated validation after an edit
+  - member-only access
+  - denied export on both channels
+- In `apps/web`, typecheck, 23 Vitest tests and the build passed. `python scripts/browser_qa.py` passed and checked the trace page at 360, 390, 768, 1024 and 1440 px.
+  - I reviewed the 360 and 1440 px screenshots. The first run showed three faults, fixed in `084b14a`:
+    - one reason code had no label
+    - the citing-case list wrapped badly at 360 px
+    - the filters were spread too far apart on desktop
+  - A separate database connection verified the run, and the script cleaned up its synthetic data.
+- In `apps/android`, offline `assembleDebug`, `testDebugUnitTest` (28 passed) and `lintDebug` passed. Lint reports 0 errors and the existing OldTargetApi warning. No emulator or device run.
+- **Not done.** Impact comparison and reconciliation (FR-M06.03–05) and downstream run and defect evidence (FR-M06.02) have not started. Analyst grants, automatic clearance, carry-forward and export stay disabled.
+
 # M05 • Independent case review • 21 December 2026
 
 **Authors can submit a fixed validation snapshot and independent reviewers can decide it on web and Android.** [M06 traceability is next](implementation-queue.md). Human acceptance is pending.

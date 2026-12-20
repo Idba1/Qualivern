@@ -6,7 +6,7 @@ Daffodil International University final-year Software Engineering project, SQA a
 
 M01, M02, rule-based M03 generation, deterministic M04 validation and M05 independent case review are implemented locally on the API, web and native Android. Administrators assign independent reviewers. Authors can submit fixed snapshots. A reviewer can assess a hold, request changes, reject or explicitly approve a clear current revision. Contributors cannot decide their own cases. Case edits, archiving, baseline replacement and verifier changes remove current eligibility while retaining history.
 
-M06 traceability is next. Start with the existing baseline and assertion links and the synthetic impact comparison. D2 still leaves analyst grants open. D3 precludes automatic clearance and evidence carry-forward. Keep model calls, QRS, export and execution disabled until their decisions exist. See [progress](PROGRESS.md) and the [implementation queue](implementation-queue.md).
+The read-only M06 trace matrix (FR-M06.01) is implemented for project members, and trace export is denied (FR-M06.06). M06 impact comparison and reconciliation (FR-M06.03–05) are next. Start with the synthetic V1 and V2 refund comparison in QR-06.02. D2 still leaves analyst grants open. D3 precludes automatic clearance and evidence carry-forward. Keep model calls, QRS, export and execution disabled until their decisions exist. See [progress](PROGRESS.md) and the [implementation queue](implementation-queue.md).
 
 ## QV-003 • local setup verified
 
