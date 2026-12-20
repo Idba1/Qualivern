@@ -1,3 +1,21 @@
+# M05 • Independent case review • 21 December 2026
+
+**Authors can submit a fixed validation snapshot and independent reviewers can decide it on web and Android.** [M06 traceability is next](implementation-queue.md). Human acceptance is pending.
+
+## Resumed work
+
+The owner requested continuation from a clean main at `82d535d`. M05 covers FR-M04.06 and FR-M05.01–06, with corresponding W-M04.06, A-M04.06, W-M05.01–06 and A-M05.01–06 paths in the [traceability matrix](../requirements/requirements-traceability-matrix.md).
+
+- **API `f6e9139`.** [OpenAPI 1.6.0](../api/openapi.json) adds five operations. Migration 0007 adds submissions, assessments and decisions with read and insert grants for the runtime. The snapshot identifies the case revision and content hash, validation attempt, verifier inputs, findings and baseline. The shared queue and its total use the same filters. Project reviewers assigned under the existing D2 policy cannot act on cases they created, edited, validated or submitted, even after a role change.
+- **Web `d753f80` and Android `5de1ff9`.** Authors can submit clear cases for review and held cases for assessment. Hard blockers require correction. Reviewers can compare revisions and source spans, record a separate human interpretation with evidence and rationale, cancel, request changes or reject. Approval requires complete current evidence, a clear result and confirmation of the decision reason. Assessment never clears a hold. Case detail links to earlier reviews. The approved filter returns only current eligible revisions.
+
+## Verification and limits
+
+- Applied `python scripts/m01.py migrate test` and `python scripts/m01.py migrate dev` to the verified private PostgreSQL databases at 0006. Both reached 0007. No downgrade was run. `python scripts/m01.py test` passed 107 tests on `qualivern_test`, including seven in `test_case_reviews.py`. They cover filtered pages, independence, missing evidence, stale tags, replay, historical decisions and eligibility after changes.
+- In `apps/web`, `npm.cmd run build` and `npm.cmd test` passed with 21 tests. A repeat Chrome run left a required clarification unanswered when the fixture selected questions by position. The check now finds each prompt by wording and waits for its saved answer. `python scripts/browser_qa.py` then passed twice. Separate accounts submitted, cancelled once, confirmed approval and opened the approved revision and history. Chrome checked the comparison at 360, 390, 768, 1024 and 1440 px and the queue at 360 and 1440 px. Reviewed the narrow and wide comparisons. A separate connection verified the reviewer and snapshot hash. The script cleaned up its synthetic data.
+- In `apps/android`, offline `assembleDebug`, `testDebugUnitTest` (27 passed) and `lintDebug` passed. Mock server tests cover read-only history, a held assessment, return, confirmation, retry and concurrent decision refresh. The existing OldTargetApi lint warning and SDK XML warning remain. No emulator or device run.
+- **M06 boundary.** Approval is tied to an exact baseline. Even an unrelated baseline replacement currently requires fresh validation and review. Preserve prior decisions when deriving impact. No analyst grant, model call, automatic carry-forward, execution, QRS or export was enabled. To withdraw M05 locally, disable the review routes and client actions while preserving the append-only tables.
+
 # M04 • Deterministic validation • 21 December 2026
 
 **Authors can validate a draft and inspect per-assertion evidence on web and Android.** A clear attempt grants no approval. [M05 is next](implementation-queue.md), starting with submission of a fixed snapshot under FR-M04.06. Human acceptance is pending.

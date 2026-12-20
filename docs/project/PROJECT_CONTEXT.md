@@ -4,7 +4,9 @@ Daffodil International University final-year Software Engineering project, SQA a
 
 ## Current state • 21 December 2026
 
-M01, M02, rule-based M03 generation and deterministic M04 validation are implemented locally on the API, web and native Android. Administrators assign independent reviewers. Authors cannot approve. Generation uses the approved baseline revision. Validation records findings for the selected case revision and grants no approval. The next task is M05, starting with submission of a fixed validation snapshot (FR-M04.06). See [progress](PROGRESS.md) and the [implementation queue](implementation-queue.md). Model calls stay disabled until D3. Keep QRS, export and execution disabled until their decisions exist.
+M01, M02, rule-based M03 generation, deterministic M04 validation and M05 independent case review are implemented locally on the API, web and native Android. Administrators assign independent reviewers. Authors can submit fixed snapshots. A reviewer can assess a hold, request changes, reject or explicitly approve a clear current revision. Contributors cannot decide their own cases. Case edits, archiving, baseline replacement and verifier changes remove current eligibility while retaining history.
+
+M06 traceability is next. Start with the existing baseline and assertion links and the synthetic impact comparison. D2 still leaves analyst grants open. D3 precludes automatic clearance and evidence carry-forward. Keep model calls, QRS, export and execution disabled until their decisions exist. See [progress](PROGRESS.md) and the [implementation queue](implementation-queue.md).
 
 ## QV-003 • local setup verified
 

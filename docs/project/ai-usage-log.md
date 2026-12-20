@@ -81,4 +81,15 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 | M04 API | Existing validation endpoints and migration at 511424a. Added claim-aware hashes, span and input checks, versioned freshness and retry regression tests. 100 API tests passed. | Pending | 11faa58 |
 | M04 web and Chrome | Fixed an incomplete rule fixture caught by type checking. Changed the Chrome check from a single-step case number to the boundary case title after a timeout. Build, 18 tests and five viewport checks passed. | Pending | 9213094 |
 | M04 Android | Added validation, history and claim editing. The sandbox could not read the debug certificate. The authorized offline build, 23 unit tests and lint passed with one existing lint warning. No device run. | Pending | d3f62da |
-| Handover | Recorded evidence and M05 as next, including the outstanding FR-M04.06 submission step. | Pending | Resolve with `git log -1 --format=%h -- docs/project/PROGRESS.md` |
+| Handover | Recorded evidence and M05 as next, including the outstanding FR-M04.06 submission step. | Pending | 82d535d |
+
+## M05 • Independent case review
+
+21 December 2026 (UTC+06). The project owner asked Codex (GPT-6 family) to continue the autonomous workflow. The checkout was clean on main at `82d535d`. Work covered FR-M04.06 and FR-M05.01–06 on the existing service and both clients. The queue uses project reviewer assignments. No new roles, remote changes, real participant data or product model calls. Human review and acceptance remain pending. See [progress](PROGRESS.md) for commands and limits.
+
+| Work | Evidence and limitations | Human review | Commit |
+|---|---|---|---|
+| M05 API | Migration 0007 applied locally to test and development. No downgrade. OpenAPI and 107 API tests passed. Added missing evidence and changed verifier checks during review. | Pending | f6e9139 |
+| M05 web and Chrome | Build and 21 tests passed. A repeat run timed out with one clarification unanswered. Replaced positional question selection with prompt and saved-answer checks. Two subsequent Chrome runs passed at five widths. | Pending | d753f80 |
+| M05 Android | Offline debug build, 27 tests and lint passed. Existing SDK and target warnings remain. No device verification. | Pending | 5de1ff9 |
+| Handover | Recorded the exact baseline restriction and M06 as next. | Pending | Resolve with `git log -1 --format=%h -- docs/project/PROGRESS.md` |
