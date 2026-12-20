@@ -442,3 +442,121 @@ class BaselineItem(Base):
         UniqueConstraint("baseline_id", "requirement_id"),
         Index("baseline_items_version", "requirement_version_id", "baseline_id"),
     )
+
+
+# M03 rule-based generation. Generations, case versions, steps, assertions and citations are
+# append-only. Only the case head counter and archive time change.
+
+class Generation(Base):
+    __tablename__ = "generations"
+    project_id: Mapped[UUID]
+    requirement_id: Mapped[UUID]
+    requirement_version_id: Mapped[UUID]
+    baseline_id: Mapped[UUID] = mapped_column(ForeignKey("baselines.id"))
+    requested_by: Mapped[UUID]
+    # Only "rules_only" until D3 approves a model route.
+    route: Mapped[str]
+    method: Mapped[str]
+    categories: Mapped[list] = mapped_column(JSONB)
+    steps: Mapped[dict] = mapped_column(JSONB)
+    skipped: Mapped[list] = mapped_column(JSONB)
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "requirement_id"], ["requirements.project_id", "requirements.id"]),
+        ForeignKeyConstraint(["requirement_id", "requirement_version_id"],
+                             ["requirement_versions.requirement_id", "requirement_versions.id"]),
+        ForeignKeyConstraint(["project_id", "requested_by"], ["memberships.project_id", "memberships.id"]),
+        UniqueConstraint("project_id", "id"),
+        CheckConstraint("route = 'rules_only'"),
+        Index("generations_requirement", "requirement_id", "created_at"),
+    )
+
+
+class TestCase(Base):
+    __tablename__ = "test_cases"
+    __test__ = False
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id"))
+    requirement_id: Mapped[UUID]
+    code: Mapped[str]
+    created_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    version: Mapped[int] = mapped_column(BigInteger, default=1)
+    archived_at: Mapped[datetime | None]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "requirement_id"], ["requirements.project_id", "requirements.id"]),
+        CheckConstraint("version > 0 AND code ~ '^TC-[1-9][0-9]*$'"),
+        UniqueConstraint("project_id", "code"), UniqueConstraint("project_id", "id"),
+        Index("test_cases_created", "project_id", "created_at", "id"),
+    )
+
+
+class CaseVersion(Base):
+    __tablename__ = "case_versions"
+    project_id: Mapped[UUID]
+    case_id: Mapped[UUID]
+    revision: Mapped[int]
+    previous_id: Mapped[UUID | None]
+    generation_id: Mapped[UUID]
+    source_version_id: Mapped[UUID]
+    editor_id: Mapped[UUID]
+    origin: Mapped[str]
+    category: Mapped[str]
+    title: Mapped[str]
+    priority: Mapped[str | None]
+    preconditions: Mapped[str | None]
+    content_hash: Mapped[str]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "case_id"], ["test_cases.project_id", "test_cases.id"]),
+        ForeignKeyConstraint(["project_id", "generation_id"], ["generations.project_id", "generations.id"]),
+        ForeignKeyConstraint(["project_id", "source_version_id"],
+                             ["requirement_versions.project_id", "requirement_versions.id"]),
+        ForeignKeyConstraint(["project_id", "editor_id"], ["memberships.project_id", "memberships.id"]),
+        ForeignKeyConstraint(["case_id", "previous_id"], ["case_versions.case_id", "case_versions.id"]),
+        UniqueConstraint("case_id", "revision"), UniqueConstraint("case_id", "id"),
+        CheckConstraint("revision > 0 AND (revision = 1) = (previous_id IS NULL)"),
+        CheckConstraint("origin in ('rule_example','criterion','edited') AND (origin = 'edited') = (revision > 1)"),
+        CheckConstraint("category in ('functional','negative','boundary','edge')"),
+        CheckConstraint("priority IS NULL OR priority in ('low','medium','high','critical')"),
+        CheckConstraint("title = btrim(title) AND title <> ''"),
+    )
+
+
+class TestStep(Base):
+    __tablename__ = "test_steps"
+    __test__ = False
+    case_version_id: Mapped[UUID] = mapped_column(ForeignKey("case_versions.id"))
+    ordinal: Mapped[int]
+    action: Mapped[str]
+    # Named values, or an empty list when no data applies. Never null.
+    test_data: Mapped[list] = mapped_column(JSONB)
+    __table_args__ = (
+        UniqueConstraint("case_version_id", "ordinal"),
+        CheckConstraint("ordinal > 0 AND btrim(action) <> '' AND jsonb_typeof(test_data) = 'array'"),
+    )
+
+
+class Assertion(Base):
+    __tablename__ = "assertions"
+    step_id: Mapped[UUID] = mapped_column(ForeignKey("test_steps.id"))
+    ordinal: Mapped[int]
+    input: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    predicate: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    expected: Mapped[str]
+    assertion_hash: Mapped[str]
+    __table_args__ = (
+        UniqueConstraint("step_id", "ordinal"),
+        CheckConstraint("ordinal > 0 AND btrim(expected) <> ''"),
+    )
+
+
+class AssertionSource(Base):
+    __tablename__ = "assertion_sources"
+    assertion_id: Mapped[UUID] = mapped_column(ForeignKey("assertions.id"))
+    clause_id: Mapped[UUID] = mapped_column(ForeignKey("requirement_clauses.id"))
+    support_kind: Mapped[str]
+    span_start: Mapped[int]
+    span_end: Mapped[int]
+    fragment_hash: Mapped[str]
+    __table_args__ = (
+        UniqueConstraint("assertion_id", "clause_id", "span_start", "span_end"),
+        CheckConstraint("support_kind in ('rule','criterion','author') AND span_end > span_start AND span_start >= 0"),
+        Index("assertion_sources_clause", "clause_id", "assertion_id"),
+    )

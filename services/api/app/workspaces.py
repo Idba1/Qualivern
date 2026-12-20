@@ -186,11 +186,12 @@ def get_project(projectId: UUID, response: Response, db: Db, actor: Actor):
 
 @router.get("/projects/{projectId}/dashboard", operation_id="getDashboard")
 def get_dashboard(projectId: UUID, db: Db, actor: Actor):
-    from app.requirements import requirement_count  # M02 imports this module.
+    from app.cases import case_count  # M02 and M03 import this module.
+    from app.requirements import requirement_count
     project, _, _ = _member(db, actor, projectId)
-    # No M03 records exist yet. QRS and overrides stay unavailable (D5).
+    # Draft cases are counted, never as executed or approved. QRS and overrides stay unavailable (D5).
     return {"projectId": str(project.id), "evaluationState": "unevaluated",
-            "requirementCount": requirement_count(db, project.id), "caseCount": 0,
+            "requirementCount": requirement_count(db, project.id), "caseCount": case_count(db, project.id),
             "qrs": None, "overrideAllowed": False}
 
 

@@ -17,7 +17,8 @@ ALL_OPERATIONS = {
     for path, methods in SPEC["paths"].items() for method, operation in methods.items()
 }
 OPERATIONS = {name: value for name, value in ALL_OPERATIONS.items()
-              if not value[1].startswith(("/auth/oauth/", "/projects/{projectId}/requirement"))}
+              if not value[1].startswith(("/auth/oauth/", "/projects/{projectId}/requirement",
+                                          "/projects/{projectId}/generations", "/projects/{projectId}/cases"))}
 ORIGIN = "https://localhost:8443"
 LOGIN = {"email": "morgan@example.com", "password": "correct synthetic password"}
 

@@ -11,6 +11,8 @@ from tests.test_workspaces import join
 
 
 M02 = {name for name, (_, path, _) in ALL_OPERATIONS.items() if path.startswith("/projects/{projectId}/requirement")}
+M03 = {name for name, (_, path, _) in ALL_OPERATIONS.items()
+       if path.startswith(("/projects/{projectId}/generations", "/projects/{projectId}/cases"))}
 STORY = {"title": "Reset a password", "kind": "requirement", "priority": "medium",
          "body": "The user shall receive a reset link within 5 minutes. The link should be easy to use.",
          "criteria": ["The link expires after use"]}
@@ -20,6 +22,7 @@ def test_m02_operations_validate_against_contract_on_both_channels(client, db, u
     assert M02 == {"listRequirements", "createRequirement", "getRequirement", "reviseRequirement",
                    "getRequirementVersion", "analyzeRequirement", "clarifyRequirement", "submitRequirement",
                    "decideRuleMapping", "decideRequirement"}
+    assert M03 == {"createGeneration", "getGeneration", "listCases", "getCase", "reviseCase", "archiveCase"}
     session = call(client, "signInWeb", expected=201, body=LOGIN, headers=browser_headers(client))
     policy, = session.json()["governancePolicyIds"]
     web = browser_headers(client)
@@ -74,6 +77,25 @@ def test_m02_operations_validate_against_contract_on_both_channels(client, db, u
         approved = call(mobile, "decideRequirement", headers=write(rev, submitted), body={
             "outcome": "approve", "reason": "Limit confirmed with the workshop notes."}, **head)
         assert (approved.json()["approvedRevision"], approved.json()["viewer"]["independent"]) == (3, True)
+
+        # M03 on the native channel, validated against the same contract.
+        generated = call(mobile, "createGeneration", expected=201, headers=write(native), body={
+            "requirementId": item["requirementId"], "versionId": head["versionId"],
+            "categories": ["boundary", "functional", "edge"], "steps": {formal: "1"}}, **ids)
+        gen = generated.json()
+        assert gen["coverage"] == {"boundary": 1, "functional": 2, "edge": 0}
+        call(client, "getGeneration", generationId=gen["id"], **ids)
+        listed = call(client, "listCases", **ids).json()["items"]
+        case = {**ids, "caseId": listed[0]["id"]}
+        opened = call(client, "getCase", **case)
+        steps = [{"action": s["action"], "testData": s["testData"], "expected": s["assertion"]["expected"],
+                  "sourceClauseIds": [x["clauseId"] for x in s["assertion"]["sources"]]}
+                 for s in opened.json()["head"]["steps"]]
+        revised_case = call(mobile, "reviseCase", headers=write(native, opened), body={
+            "title": "Edited case", "priority": "low", "preconditions": None, "steps": steps}, **case)
+        call(mobile, "archiveCase", headers=write(native, revised_case), body={}, **case)
+        call(mobile, "createGeneration", expected=403, headers=write(rev), body={
+            "requirementId": item["requirementId"], "versionId": head["versionId"], "categories": ["boundary"]}, **ids)
         old = call(client, "getRequirementVersion", revision=1, **item).json()
         assert old["state"] == "draft" and old["body"] == STORY["body"]
         call(client, "getRequirementVersion", expected=404, revision=7, **item)
