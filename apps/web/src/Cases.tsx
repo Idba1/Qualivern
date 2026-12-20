@@ -12,7 +12,7 @@ import { label, Notice, PageTitle, useAccount, useDraft, useList, useResource, u
 
 const base = (project: Project) => '/projects/' + project.id
 const isAuthor = (project: Project) => project.roles.includes('author')
-const originLabel = { rule_example: 'Rule example', criterion: 'Acceptance criterion', edited: 'Edited' } as const
+const originLabel = { rule_example: 'Rule example', criterion: 'Acceptance criterion', edited: 'Edited', rebased: 'Rebased' } as const
 const skipLabel = {
   step_required: 'Held: enter a step size for this rule',
   model_route_required: 'Skipped: needs an approved model route (D3)',
@@ -175,6 +175,8 @@ export function CaseDetail({ project, caseId }: { project: Project; caseId: stri
       <p className="help">Generated {new Date(value.generation.createdAt).toLocaleString()} by {value.generation.method} without a model.
         No execution has been recorded.</p>
     </section>
+    {!editing && value.approvedSourceRevision !== null && value.approvedSourceRevision !== head.sourceRevision &&
+      <RebaseCase project={project} existing={current} writable={writable} onRebased={saved}/>}
     {editing
       ? <CaseEditor project={project} existing={current} onSaved={saved} onCancel={() => setEditing(false)}/>
       : <CaseBody value={value}/>}
@@ -468,4 +470,31 @@ export function ValidationResult({ validation }: { validation: Validation }) {
     </li>)}</ol>
     <p className="help">AI advice: disabled until a model route is approved.</p>
   </div>
+}
+
+/** FR-M06.05: move a stale case onto the approved revision. Grants no eligibility. */
+function RebaseCase({ project, existing, writable, onRebased }: {
+  project: Project; existing: Resource<TestCase>; writable: boolean; onRebased: (next: Resource<TestCase>) => void
+}) {
+  const { offline } = useAccount()
+  const value = existing.value
+  const rebase = useWrite<TestCase>(base(project) + '/cases/' + value.id + '/rebases', 'POST')
+  async function send() {
+    const saved = await rebase.send({ caseVersionId: value.head.id }, existing.tag ?? undefined)
+    if (saved) onRebased(saved)
+  }
+  const code = rebase.error?.problem.code
+  return <section className="panel stack" aria-labelledby="rebase-heading">
+    <h2 id="rebase-heading">Out of date</h2>
+    <p>This case cites {value.requirementCode} revision {value.head.sourceRevision}, but revision {value.approvedSourceRevision} is
+      now approved. Its validation and approval no longer count.</p>
+    {writable && <p className="help">Rebasing creates a new revision that cites the approved revision. Unchanged clauses move
+      automatically. Changed clauses move only after an independent reviewer reconciles them. Validate and submit it again afterwards.</p>}
+    {rebase.error && <Notice>{code === 'reconciliation_required'
+      ? 'A cited clause changed. An independent reviewer must reconcile it on the Traceability page first.'
+      : code === 'source_removed' ? 'A step has no remaining source in the approved revision. Edit or archive the case instead.'
+      : rebase.error.message}</Notice>}
+    {writable && <div className="actions"><button className="primary" disabled={rebase.busy || offline} onClick={send}>
+      {rebase.busy ? 'Rebasing…' : 'Rebase onto revision ' + value.approvedSourceRevision}</button></div>}
+  </section>
 }

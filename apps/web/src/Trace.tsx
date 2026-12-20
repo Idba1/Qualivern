@@ -10,6 +10,7 @@ const stateLabel: Record<TraceState, string> = {
 }
 const reasonLabel: Record<string, string> = {
   independent_approval: 'Approved by an independent reviewer on the current baseline.',
+  reconciliation_required: 'Cites a changed clause. An independent reviewer must reconcile it before the case can be rebased.',
   source_not_in_baseline: 'Cites a revision that is not in this baseline. Needs fresh validation and review.',
   not_validated: 'Not validated yet.',
   validation_outdated: 'The latest validation no longer matches the case, its source or its rules.',
@@ -61,6 +62,8 @@ export function TraceMatrix({ project }: { project: Project }) {
 function TraceBody({ project, data }: { project: Project; data: Trace }) {
   const t = data.totals
   return <>
+    {data.baseline && data.baseline.sequence > 1 && <p><Link to={base(project) + '/baselines/' + data.baseline.id + '/impact'}>
+      What changed when baseline {data.baseline.sequence} replaced the previous one</Link></p>}
     {!data.baseline?.current && <Notice>Baseline {data.baseline?.sequence} is superseded. It is shown as history and
       no case counts as approved on it.</Notice>}
     <dl className="trace-totals" aria-label="Trace totals">

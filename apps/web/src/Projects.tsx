@@ -12,6 +12,7 @@ import { NewRequirement, RequirementDetail, RequirementList } from './Requiremen
 import { CaseDetail, CaseList } from './Cases'
 import { ReviewDetail, ReviewQueue } from './Reviews'
 import { TraceMatrix } from './Trace'
+import { BaselineImpactView, ImpactDetail } from './Impact'
 import projectsIcon from './assets/projects.svg'
 import settingsIcon from './assets/project-settings.svg'
 import signOutIcon from './assets/sign-out.svg'
@@ -154,16 +155,17 @@ function ProjectList({ path, filtered }: { path: string; filtered: boolean }) {
 }
 
 type Area = 'dashboard' | 'settings' | 'members' | 'requirements' | 'new-requirement' | 'requirement' | 'cases' | 'case'
-  | 'reviews' | 'review' | 'trace'
+  | 'reviews' | 'review' | 'trace' | 'baseline-impact' | 'impact'
 export function ProjectArea({page}: { page: Area }) {
-  const { projectId, requirementId, caseId, reviewId } = useParams()
+  const { projectId, requirementId, caseId, reviewId, baselineId, impactId } = useParams()
   const resourcePath = '/projects/' + encodeURIComponent(projectId ?? '')
   const { resource, fallback } = useResource<Project>(resourcePath)
   const [updated, setUpdated] = useState<Settings>()
   const project = resource && { ...resource.value, ...updated }
   const title = {dashboard:'Dashboard', settings:'Project settings', members:'Members', requirements:'Requirements',
     'new-requirement':'New requirement', requirement:'Requirement', cases:'Test cases', case:'Test case',
-    reviews:'Case reviews', review:'Case review', trace:'Traceability'}[page]
+    reviews:'Case reviews', review:'Case review', trace:'Traceability', 'baseline-impact':'Baseline impact',
+    impact:'Impact comparison'}[page]
   return <Workspace title={title} project={project}>
     {!project ? fallback : project.id !== projectId
       ? <Notice>This project is unavailable.</Notice>
@@ -176,6 +178,8 @@ export function ProjectArea({page}: { page: Area }) {
       : page === 'case' ? <CaseDetail project={project} caseId={caseId ?? ''}/>
       : page === 'reviews' ? <ReviewQueue project={project}/>
       : page === 'trace' ? <TraceMatrix project={project}/>
+      : page === 'baseline-impact' ? <BaselineImpactView key={baselineId} project={project} baselineId={baselineId ?? ''}/>
+      : page === 'impact' ? <ImpactDetail key={impactId} project={project} impactId={impactId ?? ''}/>
       : page === 'review' ? <ReviewDetail key={reviewId} project={project} reviewId={reviewId ?? ''}/>
       : canAdminister(project) ? <Members projectId={project.id}/>
       : <Notice>Only a project administrator can manage members.</Notice>}

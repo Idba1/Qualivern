@@ -149,7 +149,7 @@ export function newIntent(method?: 'POST') {
 // M03 rule-based generation. Model suggestions stay disabled until D3.
 export const caseCategories = ['functional', 'negative', 'boundary', 'edge'] as const
 export type CaseCategory = typeof caseCategories[number]
-export type CaseOrigin = 'rule_example' | 'criterion' | 'edited'
+export type CaseOrigin = 'rule_example' | 'criterion' | 'edited' | 'rebased'
 export type CaseSummary = { id: string; code: string; requirementCode: string; revision: number; category: CaseCategory
   origin: CaseOrigin; title: string; priority: typeof priorities[number] | null; archived: boolean; updatedAt: string }
 export type GenerationSkip = { category: CaseCategory | null; clauseId: string | null
@@ -167,6 +167,7 @@ export type CaseRevisionSummary = { id: string; revision: number; previousId: st
   sourceRevision: number; sourceVersionId: string; createdAt: string }
 export type CaseRevision = CaseRevisionSummary & { preconditions: string | null; steps: CaseStep[] }
 export type TestCase = { id: string; code: string; projectId: string; requirementId: string; requirementCode: string
+  approvedSourceRevision: number | null
   archivedAt: string | null; reviewState: 'draft' | CaseReview['state']; reviews: CaseReview[]
   generation: { id: string; route: string; method: string; createdAt: string }
   head: CaseRevision; revisions: CaseRevisionSummary[]; latestValidation: ValidationSummary | null }
@@ -216,3 +217,25 @@ export type TraceRequirement = { requirementId: string; code: string; title: str
 export type Trace = { baseline: TraceBaseline | null; baselines: TraceBaseline[]
   totals: Record<'requirements' | 'clauses' | 'uncovered' | 'cases' | 'unresolved' | TraceState, number>
   requirements: TraceRequirement[]; export: { status: 'disabled'; reason: string } }
+
+export type ImpactTruth = { class: FindingClass; reason: string }
+export type ImpactOutcome = 'equivalent' | 'changed' | 'indeterminate' | 'removed' | 'unmapped'
+export type ImpactState = 'compared' | 'needs_reconciliation' | 'clarification_requested' | 'reconciled'
+export type ImpactSummary = { id: string; baselineId: string; previousBaselineId: string; requirementId: string
+  requirementCode: string; oldRevision: number; newRevision: number; newVersionId: string; caseId: string; caseCode: string
+  caseTitle: string; caseRevision: number; step: number; assertionId: string; method: string; prior: ImpactTruth
+  current: ImpactTruth | null; disposition: 'equivalent' | 'changed' | 'indeterminate' | 'unmapped'; outcome: ImpactOutcome
+  state: ImpactState; latestReconciliation: { decision: 'map' | 'clarify'; reason: string; disposition: string | null
+    reviewerName: string | null; createdAt: string } | null; canReconcile: boolean; createdAt: string }
+export type ImpactLink = { oldClauseId: string; oldText: string | null; newClauseId: string | null; newText: string | null
+  relation: 'unchanged' | 'unmapped' | 'replaced' | 'removed'; reconciliationId: string | null }
+export type Impact = ImpactSummary & { evidence: { expected?: string; input?: { value?: string; unit?: string } | null }
+  evidenceHash: string; links: ImpactLink[]
+  reconciliations: { id: string; decision: 'map' | 'clarify'; reason: string; disposition: string | null
+    current: ImpactTruth | null; reviewerName: string | null; createdAt: string }[] }
+export type BaselineImpact = { baseline: { id: string; sequence: number; current: boolean; previousBaselineId: string | null
+  createdAt: string }
+  totals: Record<'equivalent' | 'changed' | 'indeterminate' | 'removed' | 'unmapped' | 'clarificationRequested', number>
+  requirements: { requirementId: string; code: string; newVersionId: string; newRevision: number
+    clauses: { id: string; ordinal: number; text: string }[] }[]
+  items: ImpactSummary[] }

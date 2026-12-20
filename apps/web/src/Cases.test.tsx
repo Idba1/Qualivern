@@ -72,7 +72,7 @@ const generation: Generation = { id: 'g1', projectId: project.id, requirementId:
   revision: 1, baselineId: 'b1', route: 'rules_only', method: 'rules-v1', categories: ['boundary', 'edge'], steps: { c1: '1' },
   createdAt: '2026-12-20T11:00:00Z', cases: [summary], coverage: { boundary: 1, edge: 0 },
   skipped: [{ category: 'edge', clauseId: null, reason: 'model_route_required' }] }
-const testCase: TestCase = { id: 'k1', code: 'TC-1', projectId: project.id, requirementId: 'r1', requirementCode: 'REQ-1',
+const testCase: TestCase = { id: 'k1', code: 'TC-1', projectId: project.id, requirementId: 'r1', requirementCode: 'REQ-1', approvedSourceRevision: 1,
   archivedAt: null, reviewState: 'draft', generation: { id: 'g1', route: 'rules_only', method: 'rules-v1', createdAt: '2026-12-20T11:00:00Z' },
   head: { id: 'cv1', revision: 1, previousId: null, origin: 'rule_example', category: 'boundary', title: summary.title, priority: null,
     contentHash: 'c'.repeat(64), sourceRevision: 1, sourceVersionId: 'v1', createdAt: '2026-12-20T11:00:00Z', preconditions: null,
@@ -300,4 +300,33 @@ test('approval requires fresh confirmation after a reason edit and locks a stale
   await screen.findByText('Reload snapshot')
   expect(write).toHaveBeenCalledWith({ outcome: 'approved', reason: 'Checked span', confirmedReason: 'Checked span' }, '"review-tag"')
   expect((screen.getByRole('button', { name: 'Confirm approval' }) as HTMLButtonElement).disabled).toBe(true)
+})
+
+test('a stale case explains why and rebasing sends the seen revision with its tag', async () => {
+  const user = userEvent.setup()
+  const stale = { ...testCase, approvedSourceRevision: 2 }
+  const rebased = { ...stale, head: { ...testCase.head, id: 'cv2', revision: 2, origin: 'rebased' as const, sourceRevision: 2,
+    sourceVersionId: 'v2' } }
+  mount('/projects/' + project.id + '/cases/k1', (url, init) => {
+    if (url === P + '/cases/k1') return Response.json(stale, { headers: { ETag: '"c1"' } })
+    if (url === P + '/cases/k1/rebases' && init?.method === 'POST') {
+      expect(JSON.parse(String(init.body))).toEqual({ caseVersionId: 'cv1' })
+      expect(new Headers(init.headers).get('If-Match')).toBe('"c1"')
+      return Response.json({ type: 'about:blank', status: 409, code: 'reconciliation_required', title: 'Conflict',
+        correlationId: 'x' }, { status: 409 })
+    }
+    return undefined
+  })
+  await screen.findByText(/but revision 2 is\s+now approved/)
+  await user.click(screen.getByRole('button', { name: 'Rebase onto revision 2' }))
+  await screen.findByText(/An independent reviewer must reconcile it on the Traceability page first/)
+  fetchMock.mockImplementation(async (input, init) => {
+    const url = String(input)
+    if (url === P + '/cases/k1/rebases' && init?.method === 'POST')
+      return Response.json(rebased, { headers: { ETag: '"c2"' } })
+    throw new Error('Unexpected request ' + url)
+  })
+  await user.click(screen.getByRole('button', { name: 'Rebase onto revision 2' }))
+  await screen.findByText(/Revision 2 · Boundary · Rebased/)
+  expect(screen.queryByRole('button', { name: /Rebase onto/ })).toBeNull()
 })
