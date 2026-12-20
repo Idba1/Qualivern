@@ -87,6 +87,34 @@ def exercise():
             page.locator("#role").wait_for(state="hidden")
             button("Edit access for Jamie").wait_for()
             snapshot("members", [SIZES[1], SIZES[-1]])
+            # M02: create, analyze, clarify and submit a requirement in the seeded workspace.
+            link("Requirements").click()
+            visible("No requirements yet")
+            link("New requirement").click()
+            page.locator("#req-title").fill("Fast payment confirmation")
+            page.locator("#req-body").fill("As a shopper, I want to pay quickly. The payment page must load fast.")
+            page.locator("#req-criteria").fill("Confirmation appears within 3 seconds")
+            snapshot("requirement-new", [SIZES[0], SIZES[-1]])
+            button("Create requirement").click()
+            button("Analyze").click()
+            page.get_by_text("Required", exact=False).first.wait_for()
+            assert button("Submit for review").is_disabled()
+            questions = page.locator("li.question")
+            for index in range(questions.count()):
+                item = questions.nth(index)
+                if "required" in item.inner_text():
+                    item.get_by_label("Clarification", exact=True).fill("Under 2 seconds on a 4G connection.")
+                    item.get_by_role("button", name="Answer", exact=True).click()
+                    item.get_by_text("Under 2 seconds on a 4G connection.").wait_for()
+            button("Analyze again").click()
+            page.wait_for_load_state("networkidle")
+            button("Submit for review").click()
+            page.get_by_text("Its clauses and spans are frozen.", exact=False).wait_for()
+            visible("Awaiting review")
+            snapshot("requirement")
+            link("Requirements").click()
+            visible("Fast payment confirmation")
+            snapshot("requirements", [SIZES[0], SIZES[2], SIZES[-1]])
             link("Projects").click()
             link("New project").click()
             page.locator("#project-name").fill("Mobile checkout")
@@ -169,7 +197,8 @@ def run():
                               description="Check role assignments and workspace permissions.",
                               governance_policy_id=INDEPENDENT, policy_version=POLICY)])
         db.flush()
-        for user, roles in ((uid, ["member", "administrator"]), (peer, ["member"])):
+        # Morgan also authors in the seeded workspace so the M02 flow can run.
+        for user, roles in ((uid, ["member", "administrator", "author"]), (peer, ["member"])):
             member = m.Membership(user_id=user, project_id=project_id)
             db.add(member)
             db.flush()
@@ -201,7 +230,14 @@ def run():
                                                           m.Project.id != project_id)) == "Checkout QA"
             assert db.scalar(select(m.Appearance.accent).where(m.Appearance.user_id == uid)) == "teal"
             assert db.scalar(select(m.MembershipRole.id).where(
-                m.MembershipRole.project_id == project_id, m.MembershipRole.role == "author"))
+                m.MembershipRole.project_id == project_id, m.MembershipRole.role == "author",
+                m.MembershipRole.membership_id != select(m.Membership.id).where(
+                    m.Membership.user_id == uid, m.Membership.project_id == project_id).scalar_subquery()))
+            submitted = db.execute(select(m.RequirementVersion.revision, m.RequirementVersion.state).join(
+                m.Requirement, m.Requirement.id == m.RequirementVersion.requirement_id).where(
+                m.Requirement.project_id == project_id).order_by(m.RequirementVersion.revision)).all()
+            assert submitted[-1].state == "submitted" and len(submitted) >= 2, submitted
+            assert db.scalar(select(m.Clarification.id).where(m.Clarification.project_id == project_id))
             assert not db.scalar(select(m.LoginSession.id).where(
                 m.LoginSession.user_id == uid, m.LoginSession.revoked_at.is_(None)))
         print("Commit visibility and logout verified from a separate database connection.")
@@ -213,6 +249,12 @@ def run():
         with Session(engine) as db, db.begin():
             assert db.scalar(text("SELECT current_database()")) == "qualivern_test"
             projects = select(m.Project.id).where(m.Project.creator_id == uid)
+            versions = select(m.RequirementVersion.id).where(m.RequirementVersion.project_id.in_(projects))
+            for model in (m.RequirementClause, m.AcceptanceCriterion):
+                db.query(model).filter(model.requirement_version_id.in_(versions)).delete(synchronize_session=False)
+            for model in (m.Clarification, m.RequirementQuestion, m.RequirementAnalysis, m.RequirementVersion,
+                          m.Requirement):
+                db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
             for model in (m.MembershipRole, m.Membership, m.AuditEvent, m.Receipt):
                 db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
             db.query(m.AuditEvent).filter_by(actor_id=uid).delete()

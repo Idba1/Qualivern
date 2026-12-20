@@ -82,9 +82,9 @@ export function useList<T>(path: string) {
   return { items: resource?.value.items, fallback, controls, reload: () => { setCursors([]); refresh() } }
 }
 
-export function useWrite<T>(path: string) {
+export function useWrite<T>(path: string, method?: 'POST') {
   const { api } = useAccount()
-  const intent = useRef(newIntent())
+  const intent = useRef(newIntent(method))
   const [error, setError] = useState<RequestError>()
   const [busy, setBusy] = useState(false)
   const active = useRef(false)
@@ -98,7 +98,7 @@ export function useWrite<T>(path: string) {
     const { signal } = controller.current = new AbortController()
     try {
       const saved = await api<T>(path, intent.current(path, payload, tag), signal)
-      intent.current = newIntent()
+      intent.current = newIntent(method)
       if (!signal.aborted) return saved
     } catch (e) {
       if (signal.aborted) return

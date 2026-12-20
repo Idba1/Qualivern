@@ -8,6 +8,7 @@ import {
 import { independentPolicy, type Dashboard, type Project, type Resource, type Settings } from './api'
 import { Avatar, Brand, Conflict, InputError, label, Notice, PageTitle, useAccount, useDraft, useList, useResource, useWrite } from './ui'
 import { Members } from './Members'
+import { NewRequirement, RequirementDetail, RequirementList } from './Requirements'
 import projectsIcon from './assets/projects.svg'
 import settingsIcon from './assets/project-settings.svg'
 import signOutIcon from './assets/sign-out.svg'
@@ -38,6 +39,7 @@ export function Workspace({title, project, children}: {
       {project && <>
         <span className="nav-label">Current project</span>
         <NavLink to={url} end><LayoutDashboard/>Dashboard</NavLink>
+        <NavLink to={url+'/requirements'}><FileText/>Requirements</NavLink>
         <NavLink to={url+'/settings'}><span className="nav-icon"><img src={settingsIcon} alt=""/></span>Project settings</NavLink>
         {canAdminister(project) && <NavLink to={url+'/members'}><Users/>Members</NavLink>}
       </>}
@@ -145,18 +147,23 @@ function ProjectList({ path, filtered }: { path: string; filtered: boolean }) {
   </>
 }
 
-export function ProjectArea({page}: { page: 'dashboard' | 'settings' | 'members' }) {
-  const { projectId } = useParams()
+type Area = 'dashboard' | 'settings' | 'members' | 'requirements' | 'new-requirement' | 'requirement'
+export function ProjectArea({page}: { page: Area }) {
+  const { projectId, requirementId } = useParams()
   const resourcePath = '/projects/' + encodeURIComponent(projectId ?? '')
   const { resource, fallback } = useResource<Project>(resourcePath)
   const [updated, setUpdated] = useState<Settings>()
   const project = resource && { ...resource.value, ...updated }
-  const title = {dashboard:'Dashboard', settings:'Project settings', members:'Members'}[page]
+  const title = {dashboard:'Dashboard', settings:'Project settings', members:'Members', requirements:'Requirements',
+    'new-requirement':'New requirement', requirement:'Requirement'}[page]
   return <Workspace title={title} project={project}>
     {!project ? fallback : project.id !== projectId
       ? <Notice>This project is unavailable.</Notice>
       : page === 'dashboard' ? <DashboardView project={project}/>
       : page === 'settings' ? <SettingsView project={project} onSave={setUpdated}/>
+      : page === 'requirements' ? <RequirementList project={project}/>
+      : page === 'new-requirement' ? <NewRequirement project={project}/>
+      : page === 'requirement' ? <RequirementDetail project={project} requirementId={requirementId ?? ''}/>
       : canAdminister(project) ? <Members projectId={project.id}/>
       : <Notice>Only a project administrator can manage members.</Notice>}
   </Workspace>
@@ -173,7 +180,7 @@ function DashboardView({project}: {project: Project}) {
     <div className="project-id">Project ID <code>{project.id}</code></div>
     {!data ? fallback : !known || data.projectId !== project.id ? <Notice>This dashboard is unavailable.</Notice> : <>
       <section aria-label="Quality overview" className="stats">
-        <div className="panel metric"><FileText/>Requirements<strong>{data.requirementCount}</strong></div>
+        <Link className="panel metric" to={'/projects/'+project.id+'/requirements'}><FileText/>Requirements<strong>{data.requirementCount}</strong></Link>
         <div className="panel metric"><ClipboardList/>Test cases<strong>{data.caseCount}</strong></div>
         <div className="panel metric"><LockKeyhole/>Readiness score (QRS)<strong>Unavailable</strong></div>
       </section>

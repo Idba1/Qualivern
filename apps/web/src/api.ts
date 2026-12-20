@@ -30,6 +30,35 @@ export type Dashboard = {
 export type Grant = { state: 'active' | 'revoked'; roles: string[] }
 export type Membership = Grant & { id: string; userId: string; projectId: string; displayName: string }
 export type Page<T> = { items: T[]; nextCursor: string | null }
+
+export const requirementKinds = ['story', 'feature', 'requirement'] as const
+export const priorities = ['low', 'medium', 'high', 'critical'] as const
+export type RequirementInput = {
+  title: string; kind: typeof requirementKinds[number]; priority: typeof priorities[number]
+  body: string; sourceRef: string | null; criteria: string[]
+}
+export type ReviewState = 'draft' | 'awaiting_review'
+export type RequirementSummary = Omit<RequirementInput, 'body' | 'sourceRef' | 'criteria'> & {
+  id: string; code: string; revision: number; reviewState: ReviewState; updatedAt: string
+}
+export type RuleProposal = { comparator: string; bound: string; unit: string; phrase: string }
+export type Clause = { ordinal: number; source: string; start: number; end: number; text: string
+  mode: 'formal_candidate' | 'informal'; proposal: RuleProposal | null }
+export type FrozenClause = Omit<Clause, 'text'> & { id: string; lineageId: string; textHash: string }
+export type Question = { id: string; ordinal: number; clause: number; kind: string; term: string; prompt: string
+  required: boolean; status: 'open' | 'deferred' | 'answered'; response: string | null; sourceRef: string | null }
+export type Analysis = { id: string; versionId: string; createdAt: string; method: string; actors: string[]
+  conditions: string[]; inputs: string[]; expectedBehavior: string[]; clauses: Clause[]; insufficientSource: boolean
+  clarifications: { response: string; sourceRef: string | null }[]; questions: Question[] }
+export type RevisionSummary = Omit<RequirementInput, 'body' | 'sourceRef' | 'criteria'> & {
+  id: string; revision: number; previousId: string | null; state: 'draft' | 'submitted'
+  contentHash: string; createdAt: string; submittedAt: string | null
+}
+export type Revision = RevisionSummary & RequirementInput & { frozenClauses: FrozenClause[] }
+export type Requirement = {
+  id: string; code: string; projectId: string; reviewState: ReviewState; approvedRevision: null
+  generationEligible: false; head: Revision; analysis: Analysis | null; revisions: RevisionSummary[]
+}
 export type Resource<T> = { value: T; tag: string | null }
 
 type Problem = { code?: string; errors?: { pointer: string; code: string }[] }
@@ -98,12 +127,13 @@ export async function browserClient(signal?: AbortSignal) {
   return makeClient(value.csrfToken)
 }
 
-export function newIntent() {
+// Replacements use PUT. Commands that create a successor (M02) POST with a tag.
+export function newIntent(method?: 'POST') {
   let prior: { fingerprint: string; key: string } | undefined
   return (path: string, payload: unknown, tag?: string): Write => {
     const body = JSON.stringify(payload)
     const fingerprint = JSON.stringify([path, body, tag])
     if (prior?.fingerprint !== fingerprint) prior = { fingerprint, key: crypto.randomUUID() }
-    return { method: tag ? 'PUT' : 'POST', body, key: prior.key, tag }
+    return { method: method ?? (tag ? 'PUT' : 'POST'), body, key: prior.key, tag }
   }
 }
