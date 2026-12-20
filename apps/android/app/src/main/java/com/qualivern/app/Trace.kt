@@ -63,17 +63,21 @@ data class Trace(
 data class TraceFilter(val baselineId: String? = null, val state: String? = null)
 
 private val stateLabels = linkedMapOf(
-    "approved" to "Approved", "pending" to "Pending review", "blocked" to "Blocked", "stale" to "Stale",
+    "approved" to "Approved", "pending" to "Pending", "blocked" to "Blocked", "stale" to "Stale",
 )
 
 private fun String.reasonText() = when (this) {
     "independent_approval" -> "Approved by an independent reviewer on the current baseline."
-    "source_superseded" -> "Cites a revision that is no longer approved. Needs fresh validation and review."
+    "source_not_in_baseline" -> "Cites a revision that is not in this baseline. Needs fresh validation and review."
     "not_validated" -> "Not validated yet."
-    "validation_outdated" -> "The latest validation no longer matches the case or its rules."
-    "validated_blocked" -> "Validation found a blocking issue."
-    "validated_held" -> "Validation held an expected result for a person."
-    "validated_clear" -> "Validated with no blocking findings. Awaiting independent review."
+    "validation_outdated" -> "The latest validation no longer matches the case, its source or its rules."
+    "validation_blocked" -> "Validation found a blocking issue."
+    "validated_held" -> "Validated. An expected result is held for a person."
+    "validated_clear" -> "Validated with no blocking findings. Not yet submitted for review."
+    "review_awaiting_review" -> "Submitted. Awaiting an independent reviewer."
+    "review_returned" -> "Returned to the author for changes."
+    "review_rejected" -> "Rejected by an independent reviewer."
+    "review_approved" -> "Approved, but not on the selected baseline."
     else -> display()
 }
 
@@ -119,7 +123,7 @@ private fun TraceTotalsPanel(baseline: TraceBaseline, totals: TraceTotals) {
     Panel(if (baseline.current) "Baseline ${baseline.sequence} • current" else "Baseline ${baseline.sequence} • superseded") {
         if (!baseline.current) Secondary("Shown as history. No case counts as approved on a superseded baseline.")
         Secondary("Requirements ${totals.requirements} • Clauses ${totals.clauses} • Uncovered ${totals.uncovered}")
-        Secondary("Cases ${totals.cases} • Approved ${totals.approved} • Pending review ${totals.pending}")
+        Secondary("Cases ${totals.cases} • Approved ${totals.approved} • Pending ${totals.pending}")
         Secondary("Blocked ${totals.blocked} • Stale ${totals.stale} • Unresolved links ${totals.unresolved}")
     }
 }

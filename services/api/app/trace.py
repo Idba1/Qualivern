@@ -69,6 +69,8 @@ def _case_state(db, case, head, version_id, approved_ids):
         state, reason = "pending", "review_" + review["state"]
     elif attempt and attempt["current"]:
         state, reason = "pending", "validated_" + attempt["outcome"]
+    elif attempt:
+        state, reason = "pending", "validation_outdated"
     else:
         state, reason = "pending", "not_validated"
     return state, reason, attempt

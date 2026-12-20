@@ -7747,7 +7747,20 @@
             ]
           },
           "reason": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "source_not_in_baseline",
+              "independent_approval",
+              "validation_blocked",
+              "review_awaiting_review",
+              "review_returned",
+              "review_rejected",
+              "review_approved",
+              "validated_held",
+              "validated_clear",
+              "validation_outdated",
+              "not_validated"
+            ]
           },
           "validation": {
             "oneOf": [

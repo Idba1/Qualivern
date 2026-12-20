@@ -34,6 +34,17 @@ def test_trace_links_clauses_cases_and_keeps_states_distinct(client, db, review_
     assert trace(client, project, reader, state="approved")["totals"]["cases"] == 3
     assert trace(client, project, reader, state="stale")["requirements"] == []
 
+    # Editing a validated case makes its attempt outdated. It is pending, never still "held" or "clear".
+    case_id = next(case["id"] for case in entry["cases"] if case["code"] == "TC-3")
+    opened = client.get(url(project, "cases", case_id), headers=author)
+    steps = [{"action": s["action"], "testData": s["testData"], "expected": s["assertion"]["expected"],
+              "sourceClauseIds": [x["clauseId"] for x in s["assertion"]["sources"]]} for s in opened.json()["head"]["steps"]]
+    edited = client.post(url(project, "cases", case_id, "versions"), headers=write(author, opened.headers["etag"]),
+                         json={"title": "Renamed case", "priority": None, "preconditions": None, "steps": steps})
+    assert edited.status_code == 200, edited.text
+    after = {case["code"]: (case["state"], case["reason"]) for case in trace(client, project, reader)["requirements"][0]["cases"]}
+    assert after["TC-3"] == ("pending", "validation_outdated")
+
 
 def test_a_new_baseline_makes_cases_stale_and_old_approval_historical(client, db, review_data):
     project, _, author, reader, reviewer, records = review_data
@@ -53,7 +64,7 @@ def test_a_new_baseline_makes_cases_stale_and_old_approval_historical(client, db
 
     body = trace(client, project, reader)
     entry, = body["requirements"]
-    assert {case["state"] for case in entry["cases"]} == {"stale"}
+    assert {(case["state"], case["reason"]) for case in entry["cases"]} == {("stale", "source_not_in_baseline")}
     # Unchanged wording still links through lineage, but stale cases never count as coverage.
     clauses = {clause["ordinal"]: clause for clause in entry["clauses"]}
     assert sorted(link["caseCode"] for link in clauses[2]["cases"]) == ["TC-1", "TC-2"]

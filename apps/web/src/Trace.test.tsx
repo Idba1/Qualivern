@@ -73,7 +73,7 @@ test('a member sees clause links, distinct totals and a disabled export', async 
   expect(within(totals).getByText('Uncovered clauses').nextSibling?.textContent).toBe('1')
   expect(within(totals).getByText('Approved').nextSibling?.textContent).toBe('1')
   screen.getByText('Uncovered')
-  screen.getByText(/Validation held an expected result for a person/)
+  screen.getByText(/An expected result is held for a person/)
   expect(screen.getAllByRole('link', { name: 'TC-2' })[0]?.getAttribute('href')).toBe('/projects/' + project.id + '/cases/k2')
   expect((screen.getByRole('button', { name: 'Export' }) as HTMLButtonElement).disabled).toBe(true)
   screen.getByText(/Export is disabled until the data owner approves/)

@@ -262,6 +262,14 @@ def exercise():
             page.get_by_role("link", name="Timely confirmation", exact=False).click()
             visible("Review history")
             page.get_by_role("link", name="Revision 2 · Approved", exact=False).wait_for()
+            # M06: the trace matrix shows the approved case, pending siblings and an uncovered criterion.
+            link("Traceability").click()
+            page.get_by_label("Trace totals").wait_for()
+            totals = page.get_by_label("Trace totals").inner_text()
+            assert "Approved\n1" in totals and "Stale\n0" in totals, totals
+            visible("Approved by an independent reviewer on the current baseline.")
+            assert page.get_by_role("button", name="Export").is_disabled()
+            snapshot("trace")
             button("Sign out").click()
             visible("Sign in to Qualivern")
             assert not errors, errors
