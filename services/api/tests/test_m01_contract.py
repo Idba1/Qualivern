@@ -19,7 +19,8 @@ ALL_OPERATIONS = {
 OPERATIONS = {name: value for name, value in ALL_OPERATIONS.items()
               if not value[1].startswith(("/auth/oauth/", "/projects/{projectId}/requirement",
                                           "/projects/{projectId}/generations", "/projects/{projectId}/cases",
-                                          "/projects/{projectId}/validations", "/projects/{projectId}/reviews"))}
+                                          "/projects/{projectId}/validations", "/projects/{projectId}/reviews",
+                                          "/projects/{projectId}/trace"))}
 ORIGIN = "https://localhost:8443"
 LOGIN = {"email": "morgan@example.com", "password": "correct synthetic password"}
 
@@ -38,11 +39,11 @@ def validate(value, schema):
     ).validate(value)
 
 
-def call(client, name, *, expected=200, headers=None, body=None, **ids):
+def call(client, name, *, expected=200, headers=None, body=None, query=None, **ids):
     method, path, operation = ALL_OPERATIONS[name]
     if body is not None and expected < 400:
         validate(body, operation["requestBody"]["content"]["application/json"]["schema"])
-    response = client.request(method, "/api/v1" + path.format(**ids), headers=headers, json=body)
+    response = client.request(method, "/api/v1" + path.format(**ids), headers=headers, json=body, params=query)
     assert response.status_code == expected, name
     contract = resolve(operation["responses"][str(expected)])
     for key, definition in contract["headers"].items():

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Qualivern M01 to M05 workspace, requirements, generation, validation and independent case review",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "description": "QV-005A. Browser sessions require secure cookies, CSRF and exact origin on mutations. Native sessions use bearer credentials. OAuth requires an explicit link to a provisioned account."
   },
   "servers": [
@@ -3835,6 +3835,139 @@
           }
         }
       }
+    },
+    "/projects/{projectId}/trace": {
+      "get": {
+        "operationId": "getTrace",
+        "summary": "Get the trace matrix",
+        "description": "FR-M06.01. Any project member while analyst grants are open (D2). Links each baseline clause to the active cases and assertions citing it with validation and approval state. Stale, blocked, pending and uncovered stay distinct. Approval counts only on the current baseline. Read-only.",
+        "security": [
+          {
+            "WebCookie": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/BaselineFilter"
+          },
+          {
+            "$ref": "#/components/parameters/RequirementFilter"
+          },
+          {
+            "$ref": "#/components/parameters/TraceStateFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get the trace matrix",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trace"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/trace/exports": {
+      "post": {
+        "operationId": "exportTrace",
+        "summary": "Export the trace matrix (disabled)",
+        "description": "FR-M06.06. Always denied with export_disabled until D7 approves distribution. No artifact is produced.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyCommand"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4163,6 +4296,31 @@
           "enum": [
             "clear",
             "held"
+          ]
+        }
+      },
+      "BaselineFilter": {
+        "name": "baselineId",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "description": "Defaults to the current baseline."
+      },
+      "TraceStateFilter": {
+        "name": "state",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "approved",
+            "blocked",
+            "stale",
+            "pending",
+            "uncovered"
           ]
         }
       }
@@ -7554,6 +7712,387 @@
           "canReview",
           "canApprove",
           "assessments"
+        ],
+        "additionalProperties": false
+      },
+      "TraceCase": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "sourceRevision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "blocked",
+              "stale",
+              "pending"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "validation": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "outcome": {
+                    "type": "string",
+                    "enum": [
+                      "blocked",
+                      "held",
+                      "clear"
+                    ]
+                  },
+                  "current": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "outcome",
+                  "current"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "title",
+          "category",
+          "revision",
+          "sourceRevision",
+          "state",
+          "reason",
+          "validation"
+        ],
+        "additionalProperties": false
+      },
+      "TraceClause": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ordinal": {
+            "type": "integer"
+          },
+          "source": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "rule": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "confirmed",
+              "informal",
+              null
+            ]
+          },
+          "covered": {
+            "type": "boolean"
+          },
+          "cases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "caseId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "caseCode": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "approved",
+                    "blocked",
+                    "stale",
+                    "pending"
+                  ]
+                },
+                "steps": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "required": [
+                "caseId",
+                "caseCode",
+                "state",
+                "steps"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "ordinal",
+          "source",
+          "text",
+          "rule",
+          "covered",
+          "cases"
+        ],
+        "additionalProperties": false
+      },
+      "TraceRequirement": {
+        "type": "object",
+        "properties": {
+          "requirementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "versionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "clauses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TraceClause"
+            }
+          },
+          "cases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TraceCase"
+            }
+          },
+          "unresolved": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "caseCode": {
+                  "type": "string"
+                },
+                "step": {
+                  "type": "integer"
+                },
+                "clauseId": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "required": [
+                "caseCode",
+                "step",
+                "clauseId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "requirementId",
+          "code",
+          "title",
+          "versionId",
+          "revision",
+          "clauses",
+          "cases",
+          "unresolved"
+        ],
+        "additionalProperties": false
+      },
+      "Trace": {
+        "type": "object",
+        "properties": {
+          "baseline": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "sequence": {
+                    "type": "integer"
+                  },
+                  "current": {
+                    "type": "boolean"
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "id",
+                  "sequence",
+                  "current",
+                  "createdAt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "baselines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "sequence": {
+                  "type": "integer"
+                },
+                "current": {
+                  "type": "boolean"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "sequence",
+                "current",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "requirements": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "clauses": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "uncovered": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cases": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unresolved": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "approved": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "blocked": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "stale": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pending": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "requirements",
+              "clauses",
+              "uncovered",
+              "cases",
+              "unresolved",
+              "approved",
+              "blocked",
+              "stale",
+              "pending"
+            ],
+            "additionalProperties": false
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TraceRequirement"
+            }
+          },
+          "export": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "const": "disabled"
+              },
+              "reason": {
+                "type": "string",
+                "const": "distribution_policy_required"
+              }
+            },
+            "required": [
+              "status",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "baseline",
+          "baselines",
+          "totals",
+          "requirements",
+          "export"
         ],
         "additionalProperties": false
       }
