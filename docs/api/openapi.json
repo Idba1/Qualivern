@@ -7287,6 +7287,13 @@
             "items": {
               "$ref": "#/components/schemas/CaseReviewSummary"
             }
+          },
+          "approvedSourceRevision": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Revision in the current baseline. When it differs from head.sourceRevision the case is stale."
           }
         },
         "required": [
@@ -7301,7 +7308,8 @@
           "head",
           "revisions",
           "latestValidation",
-          "reviews"
+          "reviews",
+          "approvedSourceRevision"
         ],
         "additionalProperties": false
       },

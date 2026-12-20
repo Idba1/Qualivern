@@ -169,6 +169,8 @@ def _case(db, case):
     return {
         "id": str(case.id), "code": case.code, "projectId": str(case.project_id),
         "requirementId": str(requirement.id), "requirementCode": requirement.code,
+        # The revision in the current baseline. A different head source means the case is stale (M06).
+        "approvedSourceRevision": approved.revision if (approved := _approved(db, requirement.id)) else None,
         "archivedAt": case.archived_at.isoformat() if case.archived_at else None,
         "reviewState": next((item["state"] for item in reviews_for_case if item["current"]), "draft"),
         "reviews": reviews_for_case,
