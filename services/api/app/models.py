@@ -517,7 +517,8 @@ class CaseVersion(Base):
         ForeignKeyConstraint(["case_id", "previous_id"], ["case_versions.case_id", "case_versions.id"]),
         UniqueConstraint("case_id", "revision"), UniqueConstraint("case_id", "id"),
         CheckConstraint("revision > 0 AND (revision = 1) = (previous_id IS NULL)"),
-        CheckConstraint("origin in ('rule_example','criterion','edited') AND (origin = 'edited') = (revision > 1)"),
+        CheckConstraint("origin in ('rule_example','criterion','edited','rebased') AND "
+                        "(origin in ('edited','rebased')) = (revision > 1)", name="case_versions_origin"),
         CheckConstraint("category in ('functional','negative','boundary','edge')"),
         CheckConstraint("priority IS NULL OR priority in ('low','medium','high','critical')"),
         CheckConstraint("title = btrim(title) AND title <> ''"),
@@ -661,3 +662,94 @@ class CaseDecision(Base):
         ForeignKeyConstraint(["project_id", "reviewer_id"], ["memberships.project_id", "memberships.id"]),
         CheckConstraint("outcome in ('approved','returned','rejected') AND btrim(reason) <> ''"),
     )
+
+
+# M06 impact comparison (FR-M06.03 to FR-M06.05, QR-06.02). Checks are written when a replacement
+# baseline is activated and never change. Reconciliations append a human mapping and its result.
+# Nothing here restores eligibility: a moved case needs fresh M04 and M05 decisions.
+
+IMPACT_CLASSES = "('structural','unsupported','contradicted','held','supported')"
+
+
+class ImpactCheck(Base):
+    __tablename__ = "impact_checks"
+    project_id: Mapped[UUID]
+    old_baseline_id: Mapped[UUID] = mapped_column(ForeignKey("baselines.id"))
+    new_baseline_id: Mapped[UUID] = mapped_column(ForeignKey("baselines.id"))
+    requirement_id: Mapped[UUID] = mapped_column(ForeignKey("requirements.id"))
+    old_version_id: Mapped[UUID] = mapped_column(ForeignKey("requirement_versions.id"))
+    new_version_id: Mapped[UUID] = mapped_column(ForeignKey("requirement_versions.id"))
+    case_id: Mapped[UUID]
+    case_version_id: Mapped[UUID]
+    assertion_id: Mapped[UUID] = mapped_column(ForeignKey("assertions.id"))
+    step_ordinal: Mapped[int]
+    method: Mapped[str]
+    prior_class: Mapped[str]
+    prior_reason: Mapped[str]
+    current_class: Mapped[str | None]
+    current_reason: Mapped[str | None]
+    # equivalent, changed, indeterminate (a person must interpret) or unmapped (needs reconciliation).
+    disposition: Mapped[str]
+    evidence: Mapped[dict] = mapped_column(JSONB)
+    evidence_hash: Mapped[str]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "case_id"], ["test_cases.project_id", "test_cases.id"]),
+        ForeignKeyConstraint(["case_id", "case_version_id"], ["case_versions.case_id", "case_versions.id"]),
+        UniqueConstraint("new_baseline_id", "assertion_id"),
+        UniqueConstraint("project_id", "id"),
+        CheckConstraint("old_baseline_id <> new_baseline_id AND old_version_id <> new_version_id "
+                        "AND step_ordinal > 0", name="impact_checks_distinct"),
+        CheckConstraint(f"prior_class in {IMPACT_CLASSES} AND (current_class IS NULL OR current_class in {IMPACT_CLASSES})"
+                        " AND disposition in ('equivalent','changed','indeterminate','unmapped')"
+                        " AND (disposition = 'unmapped') = (current_class IS NULL)"
+                        " AND (current_class IS NULL) = (current_reason IS NULL)", name="impact_checks_outcome"),
+        Index("impact_checks_case", "case_id", "new_baseline_id"),
+    )
+
+
+class ImpactReconciliation(Base):
+    __tablename__ = "impact_reconciliations"
+    project_id: Mapped[UUID]
+    impact_id: Mapped[UUID]
+    # 1, 2, 3 per comparison, assigned under the comparison row lock. Orders without clock ties.
+    ordinal: Mapped[int]
+    reviewer_id: Mapped[UUID]
+    # map: a final clause mapping with its recomputed outcome. clarify: the source needs clarifying.
+    decision: Mapped[str]
+    reason: Mapped[str]
+    current_class: Mapped[str | None]
+    current_reason: Mapped[str | None]
+    disposition: Mapped[str | None]
+    evidence: Mapped[dict] = mapped_column(JSONB)
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "impact_id"], ["impact_checks.project_id", "impact_checks.id"]),
+        ForeignKeyConstraint(["project_id", "reviewer_id"], ["memberships.project_id", "memberships.id"]),
+        CheckConstraint("ordinal > 0 AND btrim(reason) <> '' AND decision in ('map','clarify') AND "
+                        "(decision = 'map') = (disposition IS NOT NULL) AND "
+                        "(disposition IS NULL OR disposition in ('equivalent','changed','indeterminate','removed')) AND "
+                        f"(current_class IS NULL OR current_class in {IMPACT_CLASSES}) AND "
+                        "(current_class IS NULL) = (current_reason IS NULL) AND "
+                        "(disposition = 'removed' OR disposition IS NULL) = (current_class IS NULL)",
+                        name="impact_reconciliations_outcome"),
+        Index("impact_reconciliations_final", "impact_id", unique=True, postgresql_where=text("decision = 'map'")),
+        UniqueConstraint("impact_id", "ordinal"),
+    )
+
+
+class ImpactLink(Base):
+    """Old citation to new support. Activation writes unchanged or unmapped links; a mapping
+    reconciliation adds replaced or removed links. One-sided links keep removals visible."""
+    __tablename__ = "impact_links"
+    impact_id: Mapped[UUID] = mapped_column(ForeignKey("impact_checks.id"))
+    reconciliation_id: Mapped[UUID | None] = mapped_column(ForeignKey("impact_reconciliations.id"))
+    old_clause_id: Mapped[UUID] = mapped_column(ForeignKey("requirement_clauses.id"))
+    new_clause_id: Mapped[UUID | None] = mapped_column(ForeignKey("requirement_clauses.id"))
+    relation: Mapped[str]
+    __table_args__ = (
+        CheckConstraint("relation in ('unchanged','unmapped','replaced','removed') AND "
+                        "(relation in ('unchanged','replaced')) = (new_clause_id IS NOT NULL) AND "
+                        "(relation in ('replaced','removed')) = (reconciliation_id IS NOT NULL)",
+                        name="impact_links_relation"),
+        Index("impact_links_impact", "impact_id", "old_clause_id"),
+    )
+

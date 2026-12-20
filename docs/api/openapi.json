@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Qualivern M01 to M05 workspace, requirements, generation, validation and independent case review",
-    "version": "1.7.0",
+    "version": "1.8.0",
     "description": "QV-005A. Browser sessions require secure cookies, CSRF and exact origin on mutations. Native sessions use bearer credentials. OAuth requires an explicit link to a provisioned account."
   },
   "servers": [
@@ -3968,6 +3968,340 @@
           }
         }
       }
+    },
+    "/projects/{projectId}/baselines/{baselineId}/impact": {
+      "get": {
+        "operationId": "getBaselineImpact",
+        "summary": "Get a baseline's impact comparison",
+        "description": "FR-M06.03, FR-M06.04. Any project member while analyst grants are open (D2). One immutable comparison per assertion of each case left on an older revision when this baseline was activated: old and new truth for the same input. Changed wording without lineage is unmapped and held for reconciliation.",
+        "security": [
+          {
+            "WebCookie": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/BaselineId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get a baseline's impact comparison",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaselineImpact"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/impact/{impactId}": {
+      "get": {
+        "operationId": "getImpact",
+        "summary": "Get an impact comparison",
+        "description": "FR-M06.04, FR-M06.05. Comparison evidence, clause links and reconciliation history.",
+        "security": [
+          {
+            "WebCookie": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/ImpactId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get an impact comparison",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Impact"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/impact/{impactId}/reconciliations": {
+      "post": {
+        "operationId": "reconcileImpact",
+        "summary": "Reconcile an unmapped comparison",
+        "description": "FR-M06.05. Independent reviewer only, never a contributor to the requirement or case, and only on the current baseline. Map names the replacement clause (or none) and recomputes truth; clarify keeps it held. Never restores eligibility: the case needs a rebase, fresh validation and fresh approval.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/ImpactId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Reconcile an unmapped comparison",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "Location": {
+                "description": "Created resource URI",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Impact"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReconciliationInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/cases/{caseId}/rebases": {
+      "post": {
+        "operationId": "rebaseCase",
+        "summary": "Move a case onto the approved revision",
+        "description": "FR-M06.05. Author role only. Creates a rebased revision that cites the approved revision through unchanged lineage or a reviewer's reconciliation. Keeps steps and claims and grants no eligibility.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/CaseId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          },
+          {
+            "$ref": "#/components/parameters/Match"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Move a case onto the approved revision",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestCase"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RebaseInput"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4322,6 +4656,24 @@
             "pending",
             "uncovered"
           ]
+        }
+      },
+      "BaselineId": {
+        "name": "baselineId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "ImpactId": {
+        "name": "impactId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
         }
       }
     },
@@ -6382,7 +6734,8 @@
             "enum": [
               "rule_example",
               "criterion",
-              "edited"
+              "edited",
+              "rebased"
             ]
           },
           "title": {
@@ -6710,7 +7063,8 @@
             "enum": [
               "rule_example",
               "criterion",
-              "edited"
+              "edited",
+              "rebased"
             ]
           },
           "category": {
@@ -6781,7 +7135,8 @@
             "enum": [
               "rule_example",
               "criterion",
-              "edited"
+              "edited",
+              "rebased"
             ]
           },
           "category": {
@@ -7750,6 +8105,7 @@
             "type": "string",
             "enum": [
               "source_not_in_baseline",
+              "reconciliation_required",
               "independent_approval",
               "validation_blocked",
               "review_awaiting_review",
@@ -8106,6 +8462,729 @@
           "totals",
           "requirements",
           "export"
+        ],
+        "additionalProperties": false
+      },
+      "ImpactTruth": {
+        "type": "object",
+        "properties": {
+          "class": {
+            "type": "string",
+            "enum": [
+              "structural",
+              "unsupported",
+              "contradicted",
+              "held",
+              "supported"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "class",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "ImpactSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "baselineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "previousBaselineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requirementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requirementCode": {
+            "type": "string"
+          },
+          "oldRevision": {
+            "type": "integer"
+          },
+          "newRevision": {
+            "type": "integer"
+          },
+          "newVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseCode": {
+            "type": "string"
+          },
+          "caseTitle": {
+            "type": "string"
+          },
+          "caseRevision": {
+            "type": "integer"
+          },
+          "step": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "assertionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string",
+            "const": "impact-v1"
+          },
+          "prior": {
+            "$ref": "#/components/schemas/ImpactTruth"
+          },
+          "current": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ImpactTruth"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "disposition": {
+            "type": "string",
+            "enum": [
+              "equivalent",
+              "changed",
+              "indeterminate",
+              "unmapped"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "equivalent",
+              "changed",
+              "indeterminate",
+              "removed",
+              "unmapped"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "compared",
+              "needs_reconciliation",
+              "clarification_requested",
+              "reconciled"
+            ]
+          },
+          "latestReconciliation": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "map",
+                      "clarify"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "disposition": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "reviewerName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "decision",
+                  "reason",
+                  "disposition",
+                  "reviewerName",
+                  "createdAt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "canReconcile": {
+            "type": "boolean",
+            "description": "True only for an independent reviewer on the current baseline."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "baselineId",
+          "previousBaselineId",
+          "requirementId",
+          "requirementCode",
+          "oldRevision",
+          "newRevision",
+          "newVersionId",
+          "caseId",
+          "caseCode",
+          "caseTitle",
+          "caseRevision",
+          "step",
+          "assertionId",
+          "method",
+          "prior",
+          "current",
+          "disposition",
+          "outcome",
+          "state",
+          "latestReconciliation",
+          "canReconcile",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "Impact": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "baselineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "previousBaselineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requirementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requirementCode": {
+            "type": "string"
+          },
+          "oldRevision": {
+            "type": "integer"
+          },
+          "newRevision": {
+            "type": "integer"
+          },
+          "newVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseCode": {
+            "type": "string"
+          },
+          "caseTitle": {
+            "type": "string"
+          },
+          "caseRevision": {
+            "type": "integer"
+          },
+          "step": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "assertionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string",
+            "const": "impact-v1"
+          },
+          "prior": {
+            "$ref": "#/components/schemas/ImpactTruth"
+          },
+          "current": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ImpactTruth"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "disposition": {
+            "type": "string",
+            "enum": [
+              "equivalent",
+              "changed",
+              "indeterminate",
+              "unmapped"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "equivalent",
+              "changed",
+              "indeterminate",
+              "removed",
+              "unmapped"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "compared",
+              "needs_reconciliation",
+              "clarification_requested",
+              "reconciled"
+            ]
+          },
+          "latestReconciliation": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "map",
+                      "clarify"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "disposition": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "reviewerName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "decision",
+                  "reason",
+                  "disposition",
+                  "reviewerName",
+                  "createdAt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "canReconcile": {
+            "type": "boolean",
+            "description": "True only for an independent reviewer on the current baseline."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "evidence": {
+            "type": "object"
+          },
+          "evidenceHash": {
+            "type": "string"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "oldClauseId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "oldText": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "newClauseId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "newText": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "relation": {
+                  "type": "string",
+                  "enum": [
+                    "unchanged",
+                    "unmapped",
+                    "replaced",
+                    "removed"
+                  ]
+                },
+                "reconciliationId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                }
+              },
+              "required": [
+                "oldClauseId",
+                "oldText",
+                "newClauseId",
+                "newText",
+                "relation",
+                "reconciliationId"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "reconciliations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "decision": {
+                  "type": "string",
+                  "enum": [
+                    "map",
+                    "clarify"
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "disposition": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "equivalent",
+                    "changed",
+                    "indeterminate",
+                    "removed",
+                    null
+                  ]
+                },
+                "current": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ImpactTruth"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "evidence": {
+                  "type": "object"
+                },
+                "reviewerName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "decision",
+                "reason",
+                "disposition",
+                "current",
+                "evidence",
+                "reviewerName",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "baselineId",
+          "previousBaselineId",
+          "requirementId",
+          "requirementCode",
+          "oldRevision",
+          "newRevision",
+          "newVersionId",
+          "caseId",
+          "caseCode",
+          "caseTitle",
+          "caseRevision",
+          "step",
+          "assertionId",
+          "method",
+          "prior",
+          "current",
+          "disposition",
+          "outcome",
+          "state",
+          "latestReconciliation",
+          "canReconcile",
+          "createdAt",
+          "evidence",
+          "evidenceHash",
+          "links",
+          "reconciliations"
+        ],
+        "additionalProperties": false
+      },
+      "BaselineImpact": {
+        "type": "object",
+        "properties": {
+          "baseline": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "sequence": {
+                "type": "integer"
+              },
+              "current": {
+                "type": "boolean"
+              },
+              "previousBaselineId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "sequence",
+              "current",
+              "previousBaselineId",
+              "createdAt"
+            ],
+            "additionalProperties": false
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "equivalent": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "changed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "indeterminate": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "removed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unmapped": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "clarificationRequested": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "equivalent",
+              "changed",
+              "indeterminate",
+              "removed",
+              "unmapped",
+              "clarificationRequested"
+            ],
+            "additionalProperties": false
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "requirementId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "newVersionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "newRevision": {
+                  "type": "integer"
+                },
+                "clauses": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "ordinal": {
+                        "type": "integer"
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "ordinal",
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "requirementId",
+                "code",
+                "newVersionId",
+                "newRevision",
+                "clauses"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImpactSummary"
+            }
+          }
+        },
+        "required": [
+          "baseline",
+          "totals",
+          "requirements",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "ReconciliationInput": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "map",
+              "clarify"
+            ]
+          },
+          "mappings": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "properties": {
+                "oldClauseId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "newClauseId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                }
+              },
+              "required": [
+                "oldClauseId",
+                "newClauseId"
+              ],
+              "additionalProperties": false
+            },
+            "description": "For map: exactly the unmapped old clauses. A null new clause records a removal."
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "decision",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "RebaseInput": {
+        "type": "object",
+        "properties": {
+          "caseVersionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "caseVersionId"
         ],
         "additionalProperties": false
       }

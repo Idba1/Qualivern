@@ -704,6 +704,12 @@ def _activate(db, project_id, membership, requirement, version, decision):
     db.flush()
     db.add_all(BaselineItem(baseline_id=baseline.id, requirement_id=key, requirement_version_id=value[0],
                             approval_id=value[1]) for key, value in items.items())
+    if current:
+        # FR-M06.03. Compare affected assertions in the same transaction, so no case is ever seen
+        # against the new baseline without its comparison. M06 reads requirements, so the import is local.
+        from app import impact
+        db.flush()
+        impact.record(db, project_id, current, baseline, requirement, version)
 
 
 def requirement_count(db, project_id):

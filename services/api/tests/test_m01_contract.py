@@ -20,7 +20,8 @@ OPERATIONS = {name: value for name, value in ALL_OPERATIONS.items()
               if not value[1].startswith(("/auth/oauth/", "/projects/{projectId}/requirement",
                                           "/projects/{projectId}/generations", "/projects/{projectId}/cases",
                                           "/projects/{projectId}/validations", "/projects/{projectId}/reviews",
-                                          "/projects/{projectId}/trace"))}
+                                          "/projects/{projectId}/trace", "/projects/{projectId}/baselines",
+                                          "/projects/{projectId}/impact"))}
 ORIGIN = "https://localhost:8443"
 LOGIN = {"email": "morgan@example.com", "password": "correct synthetic password"}
 

@@ -16,7 +16,7 @@ M05 = {name for name, (_, path, _) in ALL_OPERATIONS.items()
 M04 = {name for name, (_, path, _) in ALL_OPERATIONS.items()
        if path.startswith("/projects/{projectId}/validations") or path.endswith("/validations")} - M05
 M03 = {name for name, (_, path, _) in ALL_OPERATIONS.items()
-       if path.startswith(("/projects/{projectId}/generations", "/projects/{projectId}/cases"))} - M04
+       if path.startswith(("/projects/{projectId}/generations", "/projects/{projectId}/cases"))} - M04 - {"rebaseCase"}
 STORY = {"title": "Reset a password", "kind": "requirement", "priority": "medium",
          "body": "The user shall receive a reset link within 5 minutes. The link should be easy to use.",
          "criteria": ["The link expires after use"]}

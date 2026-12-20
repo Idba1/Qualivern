@@ -18,7 +18,7 @@ from app.cases import _head
 from app.core import Problem
 from app.models import (
     Assertion, AssertionSource, Baseline, BaselineItem, Requirement, RequirementClause, RequirementVersion,
-    RuleDecision, TestCase, TestStep, User,
+    ImpactCheck, ImpactReconciliation, RuleDecision, TestCase, TestStep, User,
 )
 from app.requirements import _clause_text
 from app.workspaces import _member
@@ -54,13 +54,23 @@ def _citations(db, head):
     return rows
 
 
+def _unreconciled(db, head, version_id):
+    """An M06 comparison of this case revision against the baseline's revision still lacks a mapping."""
+    final = select(ImpactReconciliation.id).where(ImpactReconciliation.impact_id == ImpactCheck.id,
+                                                  ImpactReconciliation.decision == "map")
+    return db.scalar(select(ImpactCheck.id).where(
+        ImpactCheck.case_version_id == head.id, ImpactCheck.new_version_id == version_id,
+        ImpactCheck.disposition == "unmapped", ~final.exists()).limit(1)) is not None
+
+
 def _case_state(db, case, head, version_id, approved_ids):
     """One state per case. Stale wins: old evidence never counts toward the selected baseline."""
     attempt = validations.latest(db, case, head)
     history = reviews.history(db, case)
     review = next((item for item in history if item["caseVersionId"] == str(head.id) and item["current"]), None)
     if head.source_version_id != version_id:
-        state, reason = "stale", "source_not_in_baseline"
+        state, reason = "stale", ("reconciliation_required" if _unreconciled(db, head, version_id)
+                                  else "source_not_in_baseline")
     elif head.id in approved_ids:
         state, reason = "approved", "independent_approval"
     elif attempt and attempt["current"] and attempt["outcome"] == "blocked":
