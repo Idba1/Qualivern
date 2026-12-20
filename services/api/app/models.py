@@ -1,11 +1,12 @@
 """M01 persistence. Project-scoped role assignments retain their history."""
 
 from datetime import datetime
+from decimal import Decimal
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
     BigInteger, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint,
-    Index, LargeBinary, String, UniqueConstraint, func, text,
+    Index, LargeBinary, Numeric, String, UniqueConstraint, func, text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -255,8 +256,10 @@ class RequirementVersion(Base):
         CheckConstraint("title = btrim(title) AND title <> '' AND btrim(body) <> ''"),
         CheckConstraint("kind in ('story','feature','requirement')"),
         CheckConstraint("priority in ('low','medium','high','critical')"),
-        CheckConstraint("state in ('draft','submitted') AND "
-                        "(state = 'submitted') = (submitted_at IS NOT NULL AND submitted_by IS NOT NULL)"),
+        # Decided states keep the submission record. Only a draft has none.
+        CheckConstraint("state in ('draft','submitted','approved','returned','rejected') AND "
+                        "(state = 'draft') = (submitted_at IS NULL) AND "
+                        "(submitted_at IS NULL) = (submitted_by IS NULL)", name="requirement_versions_state"),
     )
 
 
@@ -346,8 +349,96 @@ class RequirementClause(Base):
     __table_args__ = (
         UniqueConstraint("requirement_version_id", "ordinal"),
         UniqueConstraint("requirement_version_id", "lineage_id"),
+        UniqueConstraint("requirement_version_id", "id"),
         CheckConstraint("ordinal > 0 AND span_start >= 0 AND span_end > span_start"),
         CheckConstraint("mode in ('formal_candidate','informal') AND "
                         "(mode = 'formal_candidate') = (proposal IS NOT NULL)"),
         Index("clauses_lineage", "lineage_id", "requirement_version_id"),
+    )
+
+
+# FR-M02.06 and FR-M02.07. Decisions and baseline items are append-only. Only an eligible
+# independent reviewer writes them, never an author or editor of the subject.
+
+class RuleDecision(Base):
+    __tablename__ = "rule_decisions"
+    project_id: Mapped[UUID]
+    requirement_version_id: Mapped[UUID]
+    clause_id: Mapped[UUID]
+    reviewer_id: Mapped[UUID]
+    decision: Mapped[str]
+    condition: Mapped[str | None]
+    comparator: Mapped[str | None]
+    threshold: Mapped[Decimal | None] = mapped_column(Numeric)
+    unit: Mapped[str | None]
+    consequence: Mapped[str | None]
+    reason: Mapped[str | None]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "requirement_version_id"],
+                             ["requirement_versions.project_id", "requirement_versions.id"]),
+        ForeignKeyConstraint(["requirement_version_id", "clause_id"],
+                             ["requirement_clauses.requirement_version_id", "requirement_clauses.id"]),
+        ForeignKeyConstraint(["project_id", "reviewer_id"], ["memberships.project_id", "memberships.id"]),
+        UniqueConstraint("clause_id"),
+        CheckConstraint(
+            "(decision = 'confirmed' AND btrim(condition) <> '' AND comparator in ('<','<=','>','>=','=') "
+            "AND threshold IS NOT NULL AND btrim(unit) <> '' AND btrim(consequence) <> '') OR "
+            "(decision = 'informal' AND condition IS NULL AND comparator IS NULL AND threshold IS NULL "
+            "AND unit IS NULL AND consequence IS NULL)"),
+    )
+
+
+class ReviewDecision(Base):
+    __tablename__ = "review_decisions"
+    project_id: Mapped[UUID]
+    requirement_id: Mapped[UUID]
+    requirement_version_id: Mapped[UUID]
+    reviewer_id: Mapped[UUID]
+    outcome: Mapped[str]
+    reason: Mapped[str]
+    content_hash: Mapped[str]
+    # The approved revision this approval replaced. M06 impact review starts from it.
+    replaced_version_id: Mapped[UUID | None]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "requirement_id"], ["requirements.project_id", "requirements.id"]),
+        ForeignKeyConstraint(["requirement_id", "requirement_version_id"],
+                             ["requirement_versions.requirement_id", "requirement_versions.id"]),
+        ForeignKeyConstraint(["requirement_id", "replaced_version_id"],
+                             ["requirement_versions.requirement_id", "requirement_versions.id"]),
+        ForeignKeyConstraint(["project_id", "reviewer_id"], ["memberships.project_id", "memberships.id"]),
+        UniqueConstraint("requirement_version_id"), UniqueConstraint("requirement_version_id", "id"),
+        CheckConstraint("outcome in ('approved','returned','rejected') AND btrim(reason) <> ''"),
+        CheckConstraint("outcome = 'approved' OR replaced_version_id IS NULL"),
+    )
+
+
+class Baseline(Base):
+    __tablename__ = "baselines"
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id"))
+    sequence_no: Mapped[int]
+    predecessor_id: Mapped[UUID | None] = mapped_column(ForeignKey("baselines.id"))
+    approved_by: Mapped[UUID]
+    set_hash: Mapped[str]
+    superseded_at: Mapped[datetime | None]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "approved_by"], ["memberships.project_id", "memberships.id"]),
+        UniqueConstraint("project_id", "sequence_no"),
+        CheckConstraint("sequence_no > 0 AND (sequence_no = 1) = (predecessor_id IS NULL)"),
+        Index("baselines_current", "project_id", unique=True, postgresql_where=text("superseded_at IS NULL")),
+    )
+
+
+class BaselineItem(Base):
+    __tablename__ = "baseline_items"
+    baseline_id: Mapped[UUID] = mapped_column(ForeignKey("baselines.id"))
+    requirement_id: Mapped[UUID]
+    requirement_version_id: Mapped[UUID]
+    approval_id: Mapped[UUID]
+    __table_args__ = (
+        ForeignKeyConstraint(["requirement_id", "requirement_version_id"],
+                             ["requirement_versions.requirement_id", "requirement_versions.id"]),
+        ForeignKeyConstraint(["requirement_version_id", "approval_id"],
+                             ["review_decisions.requirement_version_id", "review_decisions.id"]),
+        UniqueConstraint("baseline_id", "requirement_id"),
+        Index("baseline_items_version", "requirement_version_id", "baseline_id"),
     )

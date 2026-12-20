@@ -19,9 +19,12 @@ Actor = Annotated[User, Depends(current_user)]
 Role = Literal["member", "administrator", "author", "analyst", "independent_reviewer",
                "tester", "operator", "integrator", "release_reviewer"]
 ROLES = get_args(Role)
-# Local policy m01-local-v1: the creator administers, and administrators assign authorship only.
+# Local policy m01-local-v1: the creator administers. Administrators assign authorship or
+# independent review to other members. D2 (owner, 20 December 2026): authors cannot approve,
+# so one member never holds both roles. Review independence is also checked per requirement.
 CREATOR_ROLES = ["member", "administrator"]
-ASSIGNABLE = {frozenset({"member"}), frozenset({"member", "author"})}
+ASSIGNABLE = {frozenset({"member"}), frozenset({"member", "author"}),
+              frozenset({"member", "independent_reviewer"})}
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Description = Annotated[str | None, Field(max_length=4000)]
@@ -251,7 +254,7 @@ def replace_membership(projectId: UUID, membershipId: UUID, payload: GrantChange
         raise Problem(403, "self_escalation")
     if not settings().manage_roles:
         raise Problem(403, "roles_not_configured")
-    # Only active members and authors are assignable. Other administrators stay untouched.
+    # Only active members, authors and reviewers are assignable. Administrators stay untouched.
     if target.status != "active" or frozenset(current) not in ASSIGNABLE:
         raise Problem(403, "membership_not_editable")
     wanted = set(payload.roles)

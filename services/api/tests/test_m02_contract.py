@@ -18,7 +18,8 @@ STORY = {"title": "Reset a password", "kind": "requirement", "priority": "medium
 
 def test_m02_operations_validate_against_contract_on_both_channels(client, db, user, make_user):
     assert M02 == {"listRequirements", "createRequirement", "getRequirement", "reviseRequirement",
-                   "getRequirementVersion", "analyzeRequirement", "clarifyRequirement", "submitRequirement"}
+                   "getRequirementVersion", "analyzeRequirement", "clarifyRequirement", "submitRequirement",
+                   "decideRuleMapping", "decideRequirement"}
     session = call(client, "signInWeb", expected=201, body=LOGIN, headers=browser_headers(client))
     policy, = session.json()["governancePolicyIds"]
     web = browser_headers(client)
@@ -57,6 +58,22 @@ def test_m02_operations_validate_against_contract_on_both_channels(client, db, u
         body = submitted.json()
         assert body["reviewState"] == "awaiting_review" and body["approvedRevision"] is None
         assert [c["mode"] for c in body["head"]["frozenClauses"]] == ["formal_candidate", "informal", "informal"]
+        # The creator is not the author, but holds no reviewer role. A separate reviewer decides.
+        call(client, "decideRequirement", expected=403, headers=write(web, submitted), body={
+            "outcome": "approve", "reason": "Not eligible"}, **head)
+        reviewer = make_user("Jamie")
+        db.add(MembershipRole(project_id=project, membership_id=join(db, project, reviewer),
+                              role="independent_reviewer", policy_version=POLICY))
+        db.commit()
+        rev = native_headers(mobile, {"email": "jamie@example.com", "password": LOGIN["password"]})
+        formal = body["head"]["frozenClauses"][0]["id"]
+        call(mobile, "decideRuleMapping", expected=201, headers=write(rev), body={
+            "decision": "confirmed", "condition": "After a reset request", "comparator": "<=",
+            "threshold": "5", "unit": "minutes", "consequence": "Send the reset link"},
+            projectId=project, clauseId=formal)
+        approved = call(mobile, "decideRequirement", headers=write(rev, submitted), body={
+            "outcome": "approve", "reason": "Limit confirmed with the workshop notes."}, **head)
+        assert (approved.json()["approvedRevision"], approved.json()["viewer"]["independent"]) == (3, True)
         old = call(client, "getRequirementVersion", revision=1, **item).json()
         assert old["state"] == "draft" and old["body"] == STORY["body"]
         call(client, "getRequirementVersion", expected=404, revision=7, **item)

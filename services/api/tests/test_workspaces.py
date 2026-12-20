@@ -163,13 +163,18 @@ def test_memberships_allow_only_configured_changes(client, db, user, make_user):
 
     path = f"{base}/{member_id}"
     tag = client.get(path, headers=owner).headers["etag"]
-    for roles in (["member", "administrator"], ["member", "independent_reviewer"]):
+    # D2: authors cannot approve, so author and independent reviewer never combine.
+    for roles in (["member", "administrator"], ["member", "author", "independent_reviewer"]):
         assert client.put(path, headers=write(owner, tag),
                           json={"roles": roles, "state": "active"}).status_code == 403
     for invalid in ({"roles": ["author"], "state": "active"}, {"roles": ["member"], "state": "revoked"},
                     {"roles": ["member", "member"], "state": "active"}):
         assert client.put(path, headers=write(owner, tag), json=invalid).status_code == 422
 
+    reviewer = client.put(path, headers=write(owner, tag),
+                          json={"roles": ["member", "independent_reviewer"], "state": "active"})
+    assert reviewer.status_code == 200 and reviewer.json()["roles"] == ["member", "independent_reviewer"]
+    tag = reviewer.headers["etag"]
     author = client.put(path, headers=write(owner, tag), json={"roles": ["member", "author"], "state": "active"})
     assert author.status_code == 200 and author.json()["roles"] == ["member", "author"]
     assert client.get(f"{PROJECTS}/{project}", headers=member).json()["roles"] == ["member", "author"]
@@ -184,7 +189,7 @@ def test_memberships_allow_only_configured_changes(client, db, user, make_user):
     assert client.get(PROJECTS, headers=member).json()["items"] == []
     history = db.scalars(select(MembershipRole.ended_at).where(
         MembershipRole.membership_id == member_id)).all()
-    assert len(history) == 2 and all(history)
+    assert len(history) == 3 and all(history)
 
     retry = client.put(path, headers=write(owner, author.headers["etag"], revoke_key),
                        json={"roles": [], "state": "revoked"})
@@ -192,7 +197,7 @@ def test_memberships_allow_only_configured_changes(client, db, user, make_user):
     restore = client.put(path, headers=write(owner, revoked.headers["etag"]),
                          json={"roles": ["member"], "state": "active"})
     assert restore.status_code == 403
-    assert db.scalar(select(func.count()).select_from(Receipt).where(Receipt.route == path)) == 2
+    assert db.scalar(select(func.count()).select_from(Receipt).where(Receipt.route == path)) == 3
 
 
 def test_appearance_is_versioned_per_account(client, db, user, make_user):

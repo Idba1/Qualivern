@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Qualivern M01 accounts and workspaces and M02 requirement intelligence",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "description": "QV-005A. Browser sessions require secure cookies, CSRF and exact origin on mutations. Native sessions use bearer credentials. OAuth requires an explicit link to a provisioned account."
   },
   "servers": [
@@ -2327,7 +2327,7 @@
       "post": {
         "operationId": "submitRequirement",
         "summary": "Submit the current revision for review",
-        "description": "FR-M02.05. Author role only. Freezes ordered clauses, exact spans, lineage and proposed rule mappings. Requires a current analysis without open or deferred required questions. Grants no approval or generation eligibility.",
+        "description": "FR-M02.05. Author role only. Freezes ordered clauses, exact spans, lineage and proposed rule mappings. Requires a current analysis without open or deferred required questions. Grants no approval. Decided revisions cannot be resubmitted.",
         "security": [
           {
             "WebCookie": [],
@@ -2416,6 +2416,209 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/EmptyCommand"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/requirement-clauses/{clauseId}/rule-decisions": {
+      "post": {
+        "operationId": "decideRuleMapping",
+        "summary": "Decide a rule mapping",
+        "description": "FR-M02.06. Independent reviewer only, never a creator, editor, clarifier or submitter of the requirement. The clause must belong to the submitted head revision. One immutable decision per clause. Does not change the ETag.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/ClauseId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Decide a rule mapping",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              },
+              "Location": {
+                "description": "Requirement URI",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Requirement"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleDecisionInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/requirement-versions/{versionId}/decisions": {
+      "post": {
+        "operationId": "decideRequirement",
+        "summary": "Decide a submitted revision",
+        "description": "FR-M02.07. Independent reviewer only. Needs a reason and a current If-Match. Approval needs a decision on every formal-candidate clause and atomically supersedes the project baseline with one that pins this revision. Return and reject leave the baseline unchanged.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/VersionId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          },
+          {
+            "$ref": "#/components/parameters/Match"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Decide a submitted revision",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Requirement"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionInput"
               }
             }
           }
@@ -2646,11 +2849,24 @@
           "type": "string",
           "enum": [
             "draft",
-            "submitted"
+            "submitted",
+            "approved",
+            "returned",
+            "rejected"
           ]
         },
         "required": false,
         "description": "Head revision state"
+      },
+      "ClauseId": {
+        "name": "clauseId",
+        "in": "path",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "required": true,
+        "description": "clauseId"
       }
     },
     "responses": {
@@ -3570,9 +3786,12 @@
         "type": "string",
         "enum": [
           "draft",
-          "awaiting_review"
+          "awaiting_review",
+          "approved",
+          "returned",
+          "rejected"
         ],
-        "description": "No approval state exists until D2 names an eligible independent reviewer."
+        "description": "State of the head revision. A requirement may be in draft while an earlier revision stays approved."
       },
       "RequirementInput": {
         "type": "object",
@@ -3838,6 +4057,16 @@
                 "type": "null"
               }
             ]
+          },
+          "ruleDecision": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RuleDecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3849,7 +4078,8 @@
           "end",
           "textHash",
           "mode",
-          "proposal"
+          "proposal",
+          "ruleDecision"
         ],
         "additionalProperties": false
       },
@@ -4049,7 +4279,10 @@
             "type": "string",
             "enum": [
               "draft",
-              "submitted"
+              "submitted",
+              "approved",
+              "returned",
+              "rejected"
             ]
           },
           "contentHash": {
@@ -4111,7 +4344,10 @@
             "type": "string",
             "enum": [
               "draft",
-              "submitted"
+              "submitted",
+              "approved",
+              "returned",
+              "rejected"
             ]
           },
           "contentHash": {
@@ -4148,6 +4384,16 @@
             "items": {
               "$ref": "#/components/schemas/FrozenClause"
             }
+          },
+          "decision": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ReviewDecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -4164,7 +4410,8 @@
           "body",
           "sourceRef",
           "criteria",
-          "frozenClauses"
+          "frozenClauses",
+          "decision"
         ],
         "additionalProperties": false
       },
@@ -4187,11 +4434,15 @@
             "$ref": "#/components/schemas/ReviewState"
           },
           "approvedRevision": {
-            "type": "null"
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Revision pinned in the current project baseline."
           },
           "generationEligible": {
             "type": "boolean",
-            "const": false
+            "description": "True only when an approved revision exists."
           },
           "head": {
             "$ref": "#/components/schemas/RequirementRevision"
@@ -4211,6 +4462,9 @@
             "items": {
               "$ref": "#/components/schemas/RevisionSummary"
             }
+          },
+          "viewer": {
+            "$ref": "#/components/schemas/Viewer"
           }
         },
         "required": [
@@ -4222,7 +4476,8 @@
           "generationEligible",
           "head",
           "analysis",
-          "revisions"
+          "revisions",
+          "viewer"
         ],
         "additionalProperties": false
       },
@@ -4256,7 +4511,10 @@
             "type": "string",
             "enum": [
               "draft",
-              "submitted"
+              "submitted",
+              "approved",
+              "returned",
+              "rejected"
             ]
           },
           "contentHash": {
@@ -4303,6 +4561,16 @@
                 "type": "null"
               }
             ]
+          },
+          "decision": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ReviewDecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -4320,10 +4588,253 @@
           "sourceRef",
           "criteria",
           "frozenClauses",
-          "analysis"
+          "analysis",
+          "decision"
         ],
         "additionalProperties": false,
         "description": "One revision with its latest analysis."
+      },
+      "RuleDecisionInput": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "informal"
+            ]
+          },
+          "condition": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "comparator": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "<",
+                  "<=",
+                  ">",
+                  ">=",
+                  "="
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "threshold": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^-?[0-9]{1,12}(\\.[0-9]{1,6})?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 40
+          },
+          "consequence": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "additionalProperties": false,
+        "description": "Confirmed needs condition, comparator, threshold, unit and consequence. The threshold and unit must appear in the clause or a recorded answer to a question on that clause. Informal carries none of them."
+      },
+      "RuleDecision": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "informal"
+            ]
+          },
+          "condition": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "comparator": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "<",
+                  "<=",
+                  ">",
+                  ">=",
+                  "="
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "threshold": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "consequence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reviewerName": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "decision",
+          "condition",
+          "comparator",
+          "threshold",
+          "unit",
+          "consequence",
+          "reason",
+          "reviewerName",
+          "decidedAt"
+        ],
+        "additionalProperties": false
+      },
+      "DecisionInput": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "return",
+              "reject"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "outcome",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "ReviewDecision": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "returned",
+              "rejected"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "reviewerName": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "contentHash": {
+            "type": "string"
+          },
+          "replacedRevision": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Approved revision this approval replaced. M06 impact review starts from it."
+          }
+        },
+        "required": [
+          "outcome",
+          "reason",
+          "reviewerName",
+          "decidedAt",
+          "contentHash",
+          "replacedRevision"
+        ],
+        "additionalProperties": false
+      },
+      "Viewer": {
+        "type": "object",
+        "properties": {
+          "author": {
+            "type": "boolean"
+          },
+          "reviewer": {
+            "type": "boolean"
+          },
+          "independent": {
+            "type": "boolean",
+            "description": "Reviewer who never created, edited, clarified or submitted this requirement."
+          }
+        },
+        "required": [
+          "author",
+          "reviewer",
+          "independent"
+        ],
+        "additionalProperties": false
       }
     }
   }
