@@ -59,7 +59,8 @@ class CasesTest {
         "cases":[{"id":"k1","code":"TC-1","requirementCode":"REQ-1","revision":1,"category":"boundary",
         "origin":"rule_example","title":"REQ-1 boundary","priority":null,"archived":false,"updatedAt":"2026-12-20T11:00:00Z"}],
         "coverage":{"boundary":1,"edge":0},"skipped":[{"category":"edge","clauseId":null,"reason":"model_route_required"}]}"""
-    private fun case(revision: Int = 1, title: String = "REQ-1 boundary", archived: Boolean = false) = """{"id":"k1",
+    private fun case(revision: Int = 1, title: String = "REQ-1 boundary", archived: Boolean = false,
+                     latest: String = "null") = """{"id":"k1","latestValidation":$latest,
         "code":"TC-1","projectId":"one","requirementId":"r1","requirementCode":"REQ-1",
         "archivedAt":${if (archived) "\"2026-12-20T12:00:00Z\"" else "null"},"reviewState":"draft",
         "generation":{"id":"g1","route":"rules_only","method":"rules-v1","createdAt":"2026-12-20T11:00:00Z"},
@@ -69,6 +70,22 @@ class CasesTest {
         "testData":[{"name":"Page requested","value":"2 seconds"}],"assertion":{"expected":"Page usable",
         "input":{"value":"2"},"predicate":{"holds":true},"sources":[{"clauseId":"c1","kind":"rule","start":0,"end":36,
         "text":"The page must load within 2 seconds."}]}}]},"revisions":[]}"""
+
+    private fun attempt(n: Int, current: Boolean, details: Boolean = false): String {
+        val summary = """{"id":"a$n","caseId":"k1","caseVersionId":"cv$n","attempt":$n,"caseRevision":$n,
+            "sourceVersionId":"v1","baselineId":"b1","method":"rules-v2","origin":"deterministic",
+            "outcome":"blocked","inputHash":"abc","current":$current,"requestedByName":"Morgan",
+            "createdAt":"2026-12-21T01:00:00Z"}"""
+        if (!details) return summary
+        return summary.dropLast(1) + ""","caseCode":"TC-1",
+            "advice":{"status":"disabled","reason":"model_route_required","items":[]},
+            "findings":[{"ordinal":1,"step":1,"assertionId":"x","clauseId":"c1","origin":"deterministic",
+            "class":"contradicted","reasonCode":"rule_contradicts","blocking":true,
+            "evidence":{"expected":"Show timeout","claim":{"value":"2","unit":"seconds","expects":"otherwise"},
+            "sources":[{"clauseId":"c1","kind":"rule","start":0,"end":36,"text":"The page must load within 2 seconds."}],
+            "rules":[{"id":"r","clauseId":"c1","condition":"Page requested","comparator":"<=","threshold":"2",
+            "unit":"seconds","consequence":"Page usable","otherwise":"Show timeout","holds":true,"verdict":"contradicted"}]}}]}"""
+    }
 
     @Before fun setUp() {
         Dispatchers.setMain(Dispatchers.Unconfined)
@@ -148,7 +165,12 @@ class CasesTest {
         val editing = idle()
         drain(2)
         assertFalse(editing.dirty)
-        model.editCaseDraft(editing.caseDraft!!.copy(title = "  Slow page "))
+        val draft = editing.caseDraft!!
+        val step = draft.steps.single()
+        val (value, unit) = checkNotNull(step.measuredValue())
+        assertNull(step.copy(testData = listOf(DataItem("Time", "soon"))).measuredValue())
+        model.editCaseDraft(draft.copy(title = "  Slow page ", steps = listOf(
+            step.copy(expected = "Show timeout", claim = Claim(value, unit, "otherwise")))))
         assertTrue(idle().dirty)
         reply(case(2, "Slow page"), tag = "c2")
         model.save()
@@ -158,6 +180,10 @@ class CasesTest {
         assertEquals("\"c1\"", revise.getHeader("If-Match"))
         val body = Json.parseToJsonElement(revise.body.readUtf8()).jsonObject
         assertEquals("Slow page", body["title"]!!.jsonPrimitive.content)
+        val claim = body["steps"]!!.jsonArray[0].jsonObject["claim"]!!.jsonObject
+        assertEquals("otherwise", claim["expects"]!!.jsonPrimitive.content)
+        assertEquals("2", claim["value"]!!.jsonPrimitive.content)
+        assertEquals("seconds", claim["unit"]!!.jsonPrimitive.content)
         assertEquals("c1", body["steps"]!!.jsonArray[0].jsonObject["sourceClauseIds"]!!.jsonArray[0].jsonPrimitive.content)
         assertEquals(Screen.Case, saved.screen)
 
@@ -171,6 +197,77 @@ class CasesTest {
         // An archived case cannot be edited or archived again from the client.
         model.editCase()
         model.archiveCase()
+        model.validateCase()
         assertNull(server.takeRequest(300L, TimeUnit.MILLISECONDS))
+    }
+
+    @Test fun validationRetriesTheSameRevisionAndDecodesTheEvidence() = runBlocking {
+        signIn()
+        reply(project); reply(case(), tag = "c1")
+        model.openCase("k1")
+        assertTrue(idle().canValidate)
+        drain(2)
+        reply("{}", 503)
+        model.validateCase()
+        assertTrue(idle().uncertain)
+        val failed = request()
+        assertEquals("/api/v1/projects/one/cases/k1/validations", failed.path)
+        assertEquals("""{"caseVersionId":"cv1"}""", failed.body.readUtf8())
+        assertNotNull(failed.getHeader("Idempotency-Key"))
+        reply(attempt(1, true, true), 201)
+        model.save()
+        val checked = idle()
+        val retry = request()
+        assertEquals(failed.getHeader("Idempotency-Key"), retry.getHeader("Idempotency-Key"))
+        assertEquals("""{"caseVersionId":"cv1"}""", retry.body.readUtf8())
+        assertFalse(checked.uncertain)
+        assertFalse(checked.canValidate)
+        val result = checked.validation!!
+        assertEquals("disabled", result.advice!!.status)
+        val finding = result.findings!!.single()
+        assertEquals("contradicted", finding.classification)
+        assertEquals("Show timeout", finding.evidence.rules.single().otherwise)
+        assertEquals(36, finding.evidence.sources.single().end)
+        model.validateCase()
+        assertNull(server.takeRequest(300L, TimeUnit.MILLISECONDS))
+    }
+
+    @Test fun reviewerCanOpenPriorEvidenceButCannotRequestValidation() = runBlocking {
+        signIn()
+        reply(project.replace("author", "independent_reviewer"))
+        reply(case(2, latest = attempt(2, true)), tag = "c2")
+        reply(attempt(2, true, true))
+        model.openCase("k1")
+        assertEquals(2, idle().validation!!.attempt)
+        drain(2)
+        assertEquals("/api/v1/projects/one/validations/a2", request().path)
+        reply("""{"items":[${attempt(2, true)},${attempt(1, false)}]}""")
+        model.toggleAttempts()
+        assertEquals(2, idle().attempts!!.size)
+        assertEquals("/api/v1/projects/one/cases/k1/validations", request().path)
+        reply(attempt(1, false, true))
+        model.selectValidation("a1")
+        val history = idle()
+        assertEquals("/api/v1/projects/one/validations/a1", request().path)
+        assertFalse(history.validation!!.current)
+        assertEquals("a2", history.testCase!!.value.latestValidation!!.id)
+        model.validateCase()
+        assertNull(server.takeRequest(300L, TimeUnit.MILLISECONDS))
+    }
+
+    @Test fun staleValidationAllowsCheckingTheNewHeadAndHandlesAConcurrentEdit() = runBlocking {
+        signIn()
+        reply(project); reply(case(2, latest = attempt(1, false)), tag = "c2")
+        reply(attempt(1, false, true))
+        model.openCase("k1")
+        assertTrue(idle().canValidate)
+        drain(3)
+        reply("""{"code":"case_version_not_current"}""", 409)
+        model.validateCase()
+        val conflict = idle()
+        assertEquals("""{"caseVersionId":"cv2"}""", request().body.readUtf8())
+        assertTrue(conflict.error!!.contains("Refresh"))
+        assertFalse(conflict.validation!!.current)
+        assertFalse(conflict.uncertain)
     }
 }

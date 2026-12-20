@@ -110,7 +110,7 @@ internal fun RequirementDetails(state: WorkspaceState, model: WorkspaceModel) {
             }
             if (head.state != "submitted") head.frozenClauses.mapNotNull { it.ruleDecision }
                 .filter { it.decision == "confirmed" }.forEach {
-                    Secondary("Confirmed rule: ${it.condition}: ${it.comparator} ${it.threshold} ${it.unit}, then ${it.consequence}")
+                    Secondary("Confirmed rule: ${it.description}")
                 }
         }
         Panel("Requirement text") {
@@ -265,13 +265,13 @@ private fun RuleCard(head: Revision, clause: FrozenClause, writable: Boolean, mo
     val decided = clause.ruleDecision
     var condition by remember(clause.id) { mutableStateOf("") }
     var consequence by remember(clause.id) { mutableStateOf("") }
+    var otherwise by remember(clause.id) { mutableStateOf("") }
     var comparator by remember(clause.id) { mutableStateOf(clause.proposal?.comparator ?: "<=") }
     var threshold by remember(clause.id) { mutableStateOf(clause.proposal?.bound.orEmpty()) }
     var unit by remember(clause.id) { mutableStateOf(clause.proposal?.unit.orEmpty()) }
     Panel(head.clauseText(clause)) {
         when {
-            decided?.decision == "confirmed" -> Text(
-                "Rule confirmed: ${decided.condition}: ${decided.comparator} ${decided.threshold} ${decided.unit}, then ${decided.consequence}")
+            decided?.decision == "confirmed" -> Text("Rule confirmed: ${decided.description}")
             decided != null -> Text("Classified as informal")
             else -> {
                 Secondary(if (clause.mode == "formal_candidate") "Proposed rule, decision needed" else "Informal unless confirmed")
@@ -285,9 +285,12 @@ private fun RuleCard(head: Revision, clause: FrozenClause, writable: Boolean, mo
                     label = { Text("Unit") }, singleLine = true)
                 OutlinedTextField(consequence, { consequence = it }, Modifier.fillMaxWidth(), enabled = writable,
                     label = { Text("Consequence") }, singleLine = true)
+                OutlinedTextField(otherwise, { otherwise = it }, Modifier.fillMaxWidth(), enabled = writable,
+                    label = { Text("Otherwise (optional)") }, singleLine = true,
+                    supportingText = { Text("Leave blank unless the clause gives an outcome when the condition fails.") })
                 Action("Confirm rule", writable && listOf(condition, threshold, unit, consequence).all { it.isNotBlank() }, {
                     model.decideRule(clause.id, RuleDecisionInput("confirmed", condition.trim(), comparator,
-                        threshold.trim(), unit.trim(), consequence.trim()))
+                        threshold.trim(), unit.trim(), consequence.trim(), otherwise = otherwise.trim().ifEmpty { null }))
                 })
                 Action("Classify as informal", writable, { model.decideRule(clause.id, RuleDecisionInput("informal")) },
                     secondary = true)

@@ -50,7 +50,7 @@ class RequirementsTest {
         "textHash":"h","mode":"formal_candidate","proposal":{"comparator":"<=","bound":"2","unit":"seconds",
         "phrase":"within 2 seconds"},"ruleDecision":RULE}]"""
     private val confirmedRule = """{"id":"d1","decision":"confirmed","condition":"Page requested","comparator":"<=",
-        "threshold":"2","unit":"seconds","consequence":"Page usable","reason":null,"reviewerName":"Jamie",
+        "threshold":"2","unit":"seconds","consequence":"Page usable","otherwise":"Show timeout","reason":null,"reviewerName":"Jamie",
         "decidedAt":"2026-12-20T10:06:00Z"}"""
     private fun requirement(
         revision: Int = 1, state: String = "draft", analysis: String? = null,
@@ -217,14 +217,17 @@ class RequirementsTest {
         assertNull(server.takeRequest(300L, TimeUnit.MILLISECONDS))
 
         reply(requirement(state = "submitted", clauses = formal.replace("RULE", confirmedRule), viewer = viewer), 201, "t1")
-        model.decideRule("c1", RuleDecisionInput("confirmed", "Page requested", "<=", "2", "seconds", "Page usable"))
+        model.decideRule("c1", RuleDecisionInput("confirmed", "Page requested", "<=", "2", "seconds", "Page usable",
+            otherwise = "Show timeout"))
         val ruled = idle()
         val rule = request()
         assertEquals("/api/v1/projects/one/requirement-clauses/c1/rule-decisions", rule.path)
         assertNull(rule.getHeader("If-Match"))
         val body = Json.parseToJsonElement(rule.body.readUtf8()).jsonObject
         assertEquals("2", body["threshold"]!!.jsonPrimitive.content)
-        assertEquals(0, ruled.requirement!!.value.undecidedRules)
+        assertEquals("Show timeout", body["otherwise"]!!.jsonPrimitive.content)
+        assertEquals("Show timeout", ruled.requirement!!.value.head.frozenClauses.single().ruleDecision!!.otherwise)
+        assertEquals(0, ruled.requirement.value.undecidedRules)
 
         reply(requirement(state = "approved", clauses = formal.replace("RULE", confirmedRule), viewer = viewer,
             approved = 1), tag = "t2")

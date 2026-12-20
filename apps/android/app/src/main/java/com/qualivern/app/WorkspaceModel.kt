@@ -70,8 +70,12 @@ data class WorkspaceState(
     val caseId: String? = null,
     val testCase: Version<TestCase>? = null,
     val caseDraft: CaseInput? = null,
+    val validation: Validation? = null,
+    val attempts: List<Validation>? = null,
 ) {
     val author get() = project?.roles?.contains("author") == true
+    val canValidate get() = screen == Screen.Case && author && mayEdit && !offline &&
+        testCase?.value?.let { it.archivedAt == null && it.latestValidation?.current != true } == true
     val dirty: Boolean get() = when (screen) {
         Screen.Create -> details.name.isNotEmpty() || !details.description.isNullOrEmpty()
         Screen.Settings -> settings != null && settings.value != details
@@ -107,6 +111,7 @@ private val conflictMessages = mapOf(
     "rule_decisions_required" to "Decide every proposed rule before approving.",
     "source_not_approved" to "This revision is no longer approved. Refresh before generating.",
     "case_archived" to "This test case is archived.",
+    "case_version_not_current" to "A newer case revision exists. Refresh before validating.",
 )
 private fun String?.searchText() = this?.trim()?.takeIf { it.isNotEmpty() }
 
@@ -405,7 +410,7 @@ class WorkspaceModel(
                                 repository.requirementVersion(id, incoming.value.id, approved) else null)
                     }
                     Screen.Cases -> ui = ui.copy(cases = repository.cases(id, ui.caseFilter, null))
-                    Screen.Case -> ui = ui.copy(testCase = repository.testCase(id, checkNotNull(ui.caseId)))
+                    Screen.Case -> showCase(repository.testCase(id, checkNotNull(ui.caseId)))
                     Screen.CaseEdit -> {
                         val incoming = repository.testCase(id, checkNotNull(ui.caseId))
                         ui = ui.copy(
@@ -454,8 +459,57 @@ class WorkspaceModel(
     fun requirements() = go(ui.copy(screen = Screen.Requirements, requirements = null, requirementId = null, requirement = null))
     fun openRequirement(id: String) = go(ui.copy(screen = Screen.Requirement, requirementId = id, requirement = null,
         approvedSource = null, generation = null))
-    fun cases() = go(ui.copy(screen = Screen.Cases, cases = null, caseId = null, testCase = null))
-    fun openCase(id: String) = go(ui.copy(screen = Screen.Case, caseId = id, testCase = null))
+    fun cases() = go(ui.copy(screen = Screen.Cases, cases = null, caseId = null, testCase = null,
+        validation = null, attempts = null))
+    fun openCase(id: String) = go(ui.copy(screen = Screen.Case, caseId = id, testCase = null,
+        validation = null, attempts = null))
+
+    private suspend fun showCase(saved: Version<TestCase>) {
+        ui = ui.copy(screen = Screen.Case, testCase = saved, caseDraft = null, validation = null, attempts = null)
+        saved.value.latestValidation?.let { readValidation(it.id) }
+    }
+
+    private suspend fun readValidation(validationId: String) {
+        val saved = checkNotNull(ui.testCase)
+        val case = saved.value
+        val result = repository.validation(case.projectId, case.id, validationId)
+        // Selecting an older attempt must never change which revision the author can validate.
+        val updated = if (case.latestValidation?.id == result.id) saved.copy(value = case.copy(latestValidation = result))
+            else saved
+        ui = ui.copy(testCase = updated, validation = result)
+    }
+
+    fun selectValidation(validationId: String) {
+        if (!ui.mayEdit || ui.screen != Screen.Case || ui.attempts?.any { it.id == validationId } != true) return
+        runRequest { readValidation(validationId) }
+    }
+
+    fun toggleAttempts() {
+        val saved = ui.testCase ?: return
+        if (!ui.mayEdit || ui.screen != Screen.Case || saved.value.latestValidation == null) return
+        if (ui.attempts != null) {
+            ui = ui.copy(attempts = null)
+            return
+        }
+        runRequest {
+            val items = repository.validations(saved.value.projectId, saved.value.id)
+            val latest = items.firstOrNull()
+            if (latest?.current == true && latest.caseVersionId != saved.value.head.id) {
+                throw ApiError(409, code = "case_version_not_current")
+            }
+            val selected = ui.validation?.let { result ->
+                items.firstOrNull { it.id == result.id }?.let { result.copy(current = it.current) }
+            }
+            ui = ui.copy(attempts = items, validation = selected,
+                testCase = saved.copy(value = saved.value.copy(latestValidation = latest)))
+        }
+    }
+
+    fun validateCase() {
+        val case = ui.testCase?.value ?: return
+        if (!ui.canValidate) return
+        send(WriteIntent(ValidationInput(case.head.id), "projects/${case.projectId}/cases/${case.id}/validations", null))
+    }
     fun editCase() {
         val current = ui.testCase ?: return
         if (current.value.archivedAt != null) return
@@ -635,12 +689,21 @@ class WorkspaceModel(
                 }
                 is CaseInput -> {
                     val saved = repository.saveCase(checkNotNull(id), checkNotNull(ui.caseId), intent, value)
-                    ui = ui.copy(screen = Screen.Case, testCase = saved, caseDraft = null, cases = null,
-                        notice = "Revision ${saved.value.head.revision} saved.")
+                    pending = null
+                    ui = ui.copy(uncertain = false, cases = null, notice = "Revision ${saved.value.head.revision} saved.")
+                    showCase(saved)
                 }
                 is CaseArchive -> {
                     val saved = repository.archiveCase(checkNotNull(id), value.caseId, intent)
-                    ui = ui.copy(testCase = saved, cases = null, notice = "Test case archived. Its history is kept.")
+                    pending = null
+                    ui = ui.copy(uncertain = false, cases = null, notice = "Test case archived. Its history is kept.")
+                    showCase(saved)
+                }
+                is ValidationInput -> {
+                    val saved = checkNotNull(ui.testCase)
+                    val result = repository.validateCase(checkNotNull(id), saved.value.id, intent, value)
+                    ui = ui.copy(testCase = saved.copy(value = saved.value.copy(latestValidation = result)),
+                        validation = result, attempts = null, notice = "Validation complete. ${result.label}.")
                 }
                 is RequirementCommand -> {
                     val saved = repository.requirementCommand(checkNotNull(id), checkNotNull(ui.requirementId), intent)

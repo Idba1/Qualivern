@@ -113,8 +113,11 @@ data class AnalysisClause(
 data class RuleDecision(
     val id: String, val decision: String, val condition: String?, val comparator: String?,
     val threshold: String?, val unit: String?, val consequence: String?, val reason: String?,
-    val reviewerName: String, val decidedAt: String,
-)
+    val reviewerName: String, val decidedAt: String, val otherwise: String? = null,
+) {
+    val description get() = "$condition $comparator $threshold $unit, then $consequence" +
+        (otherwise?.let { ". Otherwise $it" } ?: "")
+}
 
 @Serializable
 data class ReviewDecision(
@@ -136,7 +139,7 @@ data class FrozenClause(
 data class RuleDecisionInput(
     val decision: String, val condition: String? = null, val comparator: String? = null,
     val threshold: String? = null, val unit: String? = null, val consequence: String? = null,
-    val reason: String? = null,
+    val reason: String? = null, val otherwise: String? = null,
 ) {
     companion object { val comparators = listOf("<", "<=", ">", ">=", "=") }
 }
@@ -269,6 +272,7 @@ data class TestCase(
     val id: String, val code: String, val projectId: String, val requirementId: String,
     val requirementCode: String, val archivedAt: String?, val reviewState: String,
     val generation: CaseGeneration, val head: CaseRevision, val revisions: List<CaseRevisionSummary>,
+    val latestValidation: Validation? = null,
 ) {
     val input get() = CaseInput(head.title, head.priority, head.preconditions, head.steps.map { step ->
         CaseStepInput(step.action, step.testData, step.assertion.expected,
@@ -277,7 +281,10 @@ data class TestCase(
 }
 
 @Serializable
-data class CaseStepInput(val action: String, val testData: List<DataItem>, val expected: String, val sourceClauseIds: List<String>)
+data class CaseStepInput(
+    val action: String, val testData: List<DataItem>, val expected: String, val sourceClauseIds: List<String>,
+    val claim: Claim? = null,
+)
 
 @Serializable
 data class CaseInput(val title: String, val priority: String?, val preconditions: String?, val steps: List<CaseStepInput>) {
@@ -471,6 +478,22 @@ interface WorkspaceApi {
         @Header("Idempotency-Key") key: String, @Header("If-Match") tag: String, @Body body: EmptyCommand,
     ): Response<TestCase>
 
+    @POST("projects/{projectId}/cases/{caseId}/validations")
+    suspend fun validateCase(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("caseId") caseId: String,
+        @Header("Idempotency-Key") key: String, @Body body: ValidationInput,
+    ): Response<Validation>
+
+    @GET("projects/{projectId}/cases/{caseId}/validations")
+    suspend fun validations(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("caseId") caseId: String,
+    ): Response<ValidationList>
+
+    @GET("projects/{projectId}/validations/{validationId}")
+    suspend fun validation(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("validationId") validationId: String,
+    ): Response<Validation>
+
     @POST("projects/{projectId}/requirement-clauses/{clauseId}/rule-decisions")
     suspend fun decideRule(
         @Header("Authorization") auth: String, @Path("projectId") id: String,
@@ -642,6 +665,23 @@ class WorkspaceRepository(private val api: WorkspaceApi) {
 
     suspend fun archiveCase(id: String, caseId: String, intent: WriteIntent) =
         api.archiveCase(auth, id, caseId, intent.key, checkNotNull(intent.tag), EmptyCommand()).versioned().caseIn(id, caseId)
+
+    suspend fun validateCase(id: String, caseId: String, intent: WriteIntent, value: ValidationInput) =
+        api.validateCase(auth, id, caseId, intent.key, value).read().also {
+            if (it.caseId != caseId || it.caseVersionId != value.caseVersionId) throw ApiError(403)
+            it.requireDetail()
+        }
+
+    suspend fun validations(id: String, caseId: String) =
+        api.validations(auth, id, caseId).read().items.also { items ->
+            if (items.any { it.caseId != caseId }) throw ApiError(403)
+        }
+
+    suspend fun validation(id: String, caseId: String, validationId: String) =
+        api.validation(auth, id, validationId).read().also {
+            if (it.caseId != caseId || it.id != validationId) throw ApiError(403)
+            it.requireDetail()
+        }
 
     suspend fun requirementCommand(id: String, requirementId: String, intent: WriteIntent) =
         when (val command = intent.payload) {
