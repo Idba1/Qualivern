@@ -250,6 +250,9 @@ input::placeholder { color: var(--muted); opacity: .9 }
 .tag { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: .125rem .625rem; font-size: .8125rem; color: var(--muted); background: var(--subtle); white-space: nowrap }
 .tag.priority-high, .tag.priority-critical, .tag.state-open { color: var(--warning); border-color: currentColor; background: transparent }
 .tag.state-awaiting_review, .tag.state-formal, .tag.state-answered { color: var(--accent); border-color: currentColor; background: var(--selected) }
+.tag.finding-blocking, .tag.outcome-blocked { color: var(--invalid); border-color: currentColor; background: transparent }
+.tag.outcome-held { color: var(--warning); border-color: currentColor; background: transparent }
+.tag.outcome-clear { color: var(--accent); border-color: currentColor; background: var(--selected) }
 .field-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap }
 .section-head h2, h2:has(> .inline), h3:has(> .inline) { display: flex; align-items: center; gap: .5rem }

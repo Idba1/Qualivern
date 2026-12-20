@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import {
-  Archive, ArrowLeft, ChevronRight, ClipboardList, FlaskConical, History, Pencil, Plus, Quote, Trash2, X,
+  Archive, ArrowLeft, ChevronRight, ClipboardList, FlaskConical, History, Pencil, Plus, Quote, ShieldCheck, Trash2, X,
 } from 'lucide-react'
 import {
-  caseCategories, priorities, type CaseCategory, type CaseInput, type CaseSummary, type FrozenClause, type Generation,
-  type Project, type Requirement, type Resource, type TestCase,
+  caseCategories, priorities, ruleText, type CaseCategory, type CaseInput, type CaseSummary, type Claim, type FindingClass,
+  type FrozenClause, type Generation, type Project, type Requirement, type Resource, type TestCase, type Validation,
+  type ValidationSummary,
 } from './api'
 import { label, Notice, PageTitle, useAccount, useDraft, useList, useResource, useWrite } from './ui'
 
@@ -170,11 +171,14 @@ export function CaseDetail({ project, caseId }: { project: Project; caseId: stri
       <p className="status">{value.archivedAt ? <Archive/> : <ClipboardList/>}
         {value.archivedAt ? 'Archived ' + new Date(value.archivedAt).toLocaleString() : 'Draft'}</p>
       <p className="help">Generated {new Date(value.generation.createdAt).toLocaleString()} by {value.generation.method} without a model.
-        Not executed, validated or approved.</p>
+        Not executed or approved.</p>
     </section>
     {editing
       ? <CaseEditor project={project} existing={current} onSaved={saved} onCancel={() => setEditing(false)}/>
       : <CaseBody value={value}/>}
+    {!editing && <ValidationPanel project={project} value={value} key={head.id}
+      onValidated={latestValidation => setLocal({ ...current, value: { ...value, latestValidation } })}
+      reload={() => { setLocal(undefined); refresh() }}/>}
     {!editing && writable && <ArchiveCase project={project} existing={current} onArchived={saved} reload={refresh}/>}
     <section className="panel stack" aria-labelledby="case-history">
       <h2 id="case-history"><History className="inline"/>Revision history</h2>
@@ -206,6 +210,29 @@ function CaseBody({ value }: { value: TestCase }) {
 }
 
 type StepDraft = CaseInput['steps'][number]
+// Only offer a claim when the single test input specifies an exact number and unit.
+function ClaimEditor({ step, index, onChange }: {
+  step: StepDraft; index: number; onChange: (claim?: Claim) => void
+}) {
+  if (step.testData.length !== 1) return null
+  const [, value, unit] = /^(-?[0-9]{1,12}(?:\.[0-9]{1,6})?)\s+(.{1,40})$/.exec(step.testData[0]!.value.trim()) ?? []
+  if (!value || !unit) return <small>Use a number and unit, such as 3 seconds, to check a rule outcome.</small>
+  return <div className="field">
+    <label htmlFor={'claim-' + index}>Rule outcome for {value} {unit}</label>
+    <select id={'claim-' + index} value={step.claim?.expects ?? ''} onChange={e => {
+      const expects = e.target.value as Claim['expects'] | ''
+      onChange(expects ? { value, unit, expects } : undefined)
+    }}>
+      <option value="">No new claim</option>
+      <option value="consequence">Expect the consequence</option>
+      <option value="otherwise">Expect the alternative outcome</option>
+      <option value="not_consequence">Do not expect the consequence</option>
+    </select>
+    <small className="help-text">Choose the outcome stated in your expected result. Without a new claim,
+      changing the input or result removes the previous claim.</small>
+  </div>
+}
+
 const toInput = (value: TestCase): CaseInput => ({
   title: value.head.title, priority: value.head.priority, preconditions: value.head.preconditions,
   steps: value.head.steps.map(step => ({ action: step.action, testData: step.testData, expected: step.assertion.expected,
@@ -255,9 +282,10 @@ function CaseEditor({ project, existing, onSaved, onCancel }: {
         <input id={'action-' + index} value={step.action} onChange={e => setStep(index, { action: e.target.value })}/></div>
       {step.testData.map((item, d) => <div className="field" key={d}><label htmlFor={`data-${index}-${d}`}>{item.name}</label>
         <input id={`data-${index}-${d}`} value={item.value} onChange={e => setStep(index, {
-          testData: step.testData.map((x, j) => j === d ? { ...x, value: e.target.value } : x) })}/></div>)}
+          claim: undefined, testData: step.testData.map((x, j) => j === d ? { ...x, value: e.target.value } : x) })}/></div>)}
       <div className="field"><label htmlFor={'expected-' + index}>Expected result</label>
-        <input id={'expected-' + index} value={step.expected} onChange={e => setStep(index, { expected: e.target.value })}/></div>
+        <input id={'expected-' + index} value={step.expected} onChange={e => setStep(index, { expected: e.target.value, claim: undefined })}/></div>
+      <ClaimEditor step={step} index={index} onChange={claim => setStep(index, { claim })}/>
       <p className="help">Cites {step.sourceClauseIds.map(id => '“' + (sources.find(s => s.clauseId === id)?.text ?? id) + '”').join(', ')}</p>
     </li>)}</ol>
     {save.error && <Notice>{save.error.status === 412 ? 'Someone saved a newer revision. Your edits are kept; save again to replace it.'
@@ -289,4 +317,118 @@ function ArchiveCase({ project, existing, onArchived, reload }: {
       </div>
     </>}
   </section>
+}
+
+const outcomeLabel = { blocked: 'Blocked', held: 'Held for a person', clear: 'No blocking findings' } as const
+const classLabel: Record<FindingClass, string> = {
+  structural: 'Structural blocker', unsupported: 'Unsupported', contradicted: 'Contradicted',
+  held: 'Held for a person', supported: 'Supported',
+}
+const classTag: Record<FindingClass, string> = {
+  structural: 'finding-blocking', unsupported: 'finding-blocking', contradicted: 'finding-blocking',
+  held: 'state-open', supported: 'state-answered',
+}
+const reasonLabel: Record<string, string> = {
+  no_steps: 'The case has no steps.',
+  step_order: 'Steps are not numbered 1, 2, 3 in order.',
+  missing_expected: 'The step has no expected result.',
+  missing_source: 'The expected result cites no clause.',
+  invalid_claim: 'The claimed input value is not a number.',
+  citation_mismatch: 'The cited text or span no longer matches the frozen clause.',
+  value_not_in_source: 'The expected result uses a value that no cited clause or rule contains.',
+  no_alternative_outcome: 'It claims an outcome for when the rule does not hold, but the rule states none.',
+  rule_contradicts: 'The confirmed rule gives a different outcome for this input.',
+  stale_source: 'The case cites a revision that is no longer the approved one.',
+  one_way_rule: 'The rule states no outcome for when it does not hold. A person must interpret it.',
+  rule_not_confirmed: 'The cited clause has no confirmed rule. A person must interpret it.',
+  unit_mismatch: 'The claimed unit differs from the rule unit. Values are never converted.',
+  input_mismatch: 'The claim needs one matching value and unit in the test data.',
+  conflicting_sources: 'Cited rules disagree for this input.',
+  not_representable: 'This expected result has no checkable claim. A person must interpret it.',
+  rule_agrees: 'The confirmed rule gives this outcome for this input.',
+  verbatim_criterion: 'It restates the cited acceptance criterion exactly.',
+}
+const expectsLabel: Record<string, string> = {
+  consequence: 'the consequence', otherwise: 'the alternative outcome', not_consequence: 'not the consequence',
+}
+
+/** FR-M04.01 to FR-M04.05: deterministic findings by assertion. Findings never approve. */
+function ValidationPanel({ project, value, onValidated, reload }: {
+  project: Project; value: TestCase; onValidated: (attempt: ValidationSummary) => void; reload: () => void
+}) {
+  const { offline } = useAccount()
+  const casePath = base(project) + '/cases/' + value.id
+  const latest = value.latestValidation
+  const [created, setCreated] = useState<Validation>()
+  const [selected, setSelected] = useState<string>()
+  const [showHistory, setShowHistory] = useState(false)
+  const run = useWrite<Validation>(casePath + '/validations', 'POST')
+  const shownId = selected ?? latest?.id
+  const showCreated = !selected && created?.id === shownId
+  const fetched = useResource<Validation>(shownId && !showCreated ? base(project) + '/validations/' + shownId : '')
+  const history = useResource<{ items: ValidationSummary[] }>(showHistory ? casePath + '/validations' : '')
+  const shown = showCreated ? created : fetched.resource?.value
+  const newest = history.resource?.value.items[0] ?? latest
+  const current = newest?.current && newest.caseVersionId === value.head.id && (shown?.id !== newest.id || shown.current)
+  const canRun = isAuthor(project) && !value.archivedAt
+  async function send() {
+    const result = await run.send({ caseVersionId: value.head.id })
+    if (!result) return
+    setCreated(result.value)
+    onValidated(result.value)
+    setSelected(undefined)
+    if (showHistory) history.refresh()
+  }
+  const code = run.error?.problem.code
+  return <section className="panel stack" aria-labelledby="validation-heading">
+    <h2 id="validation-heading"><ShieldCheck className="inline"/>Validation</h2>
+    <p className="help">Checks each expected result against the confirmed rules and the text it cites. No AI model is
+      used. Findings never approve a case. An independent reviewer decides.</p>
+    {!latest && <p>Not validated yet.</p>}
+    {shown ? <ValidationResult validation={shown}/> : shownId && fetched.fallback}
+    {run.error && <Notice>{code === 'case_version_not_current' ? 'This case has a newer revision. Reload the case.'
+      : code === 'case_archived' ? 'Archived cases cannot be validated.' : run.error.message}</Notice>}
+    <div className="actions">
+      {(code === 'case_version_not_current' || code === 'case_archived') && <button className="secondary"
+        onClick={reload}>Reload case</button>}
+      {canRun && <button className="primary" disabled={run.busy || offline || current} onClick={send}>
+        <ShieldCheck/>{run.busy ? 'Validating…' : latest ? 'Validate again' : 'Validate'}</button>}
+      {latest && <button className="secondary" aria-expanded={showHistory} onClick={() => setShowHistory(!showHistory)}>
+        <History/>{showHistory ? 'Hide attempts' : 'All attempts'}</button>}
+    </div>
+    {canRun && current && <small className="help-text">The latest attempt already covers this revision and its sources.</small>}
+    {showHistory && (history.resource ? <ol className="history" aria-label="Validation attempts">
+      {history.resource.value.items.map(item => <li key={item.id}>
+        <button className="ghost" aria-current={item.id === shownId} onClick={() => setSelected(item.id)}>
+          Attempt {item.attempt} · revision {item.caseRevision} · {outcomeLabel[item.outcome]}{item.current ? '' : ' · out of date'}
+        </button>
+      </li>)}</ol> : history.fallback)}
+  </section>
+}
+
+function ValidationResult({ validation }: { validation: Validation }) {
+  return <div className="stack" aria-live="polite">
+    <p className="answer"><span className={'tag outcome-' + validation.outcome}>{outcomeLabel[validation.outcome]}</span>
+      Attempt {validation.attempt} on revision {validation.caseRevision} · {validation.method}
+      {validation.requestedByName ? ' by ' + validation.requestedByName : ''} · {new Date(validation.createdAt).toLocaleString()}</p>
+    {!validation.current && <Notice>This attempt is out of date. The case, approved source, rules or verifier changed.
+      This attempt cannot clear the current revision.</Notice>}
+    <ol className="questions">{validation.findings.map(item => <li key={item.ordinal} className="question">
+      <div className="question-head"><strong>{item.step ? 'Step ' + item.step : 'Case structure'}</strong>
+        <span className={'tag ' + classTag[item.class]}>{classLabel[item.class]}</span></div>
+      <p>{reasonLabel[item.reasonCode] ?? label(item.reasonCode)}</p>
+      {item.evidence.expected && <p>Expected at validation: {item.evidence.expected}</p>}
+      {item.evidence.sources?.map(source => <p className="answer" key={source.clauseId}>
+        <Quote className="inline"/>“{source.text}”
+        <small>{label(source.kind)} source{source.start != null && ' · span ' + source.start + '–' + source.end}</small>
+      </p>)}
+      {item.evidence.claim && <p className="answer">Claim: {item.evidence.claim.value} {item.evidence.claim.unit} expects
+        {' ' + (expectsLabel[item.evidence.claim.expects] ?? item.evidence.claim.expects)}</p>}
+      {item.evidence.testData?.map((data, index) => <p key={index}>{data.name}: {data.value}</p>)}
+      {item.evidence.rules?.map((rule, index) => <p className="answer" key={index}>Rule: {ruleText(rule)}
+        {rule.holds !== undefined && <small>Condition {rule.holds ? 'holds' : 'does not hold'} for the claim</small>}</p>)}
+      {item.evidence.values && <p className="answer">Values without a source: {item.evidence.values.join(', ')}</p>}
+    </li>)}</ol>
+    <p className="help">AI advice: disabled until a model route is approved.</p>
+  </div>
 }

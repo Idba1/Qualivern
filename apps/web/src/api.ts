@@ -48,7 +48,7 @@ export type Clause = { ordinal: number; source: string; start: number; end: numb
 export const comparators = ['<', '<=', '>', '>=', '='] as const
 export type RuleDecision = { id: string; decision: 'confirmed' | 'informal'; condition: string | null
   comparator: typeof comparators[number] | null; threshold: string | null; unit: string | null
-  consequence: string | null; reason: string | null; reviewerName: string; decidedAt: string }
+  consequence: string | null; otherwise: string | null; reason: string | null; reviewerName: string; decidedAt: string }
 export type ReviewDecision = { outcome: 'approved' | 'returned' | 'rejected'; reason: string; reviewerName: string
   decidedAt: string; contentHash: string; replacedRevision: number | null }
 export type FrozenClause = Omit<Clause, 'text'> & { id: string; lineageId: string; textHash: string
@@ -168,6 +168,24 @@ export type CaseRevisionSummary = { id: string; revision: number; previousId: st
 export type CaseRevision = CaseRevisionSummary & { preconditions: string | null; steps: CaseStep[] }
 export type TestCase = { id: string; code: string; projectId: string; requirementId: string; requirementCode: string
   archivedAt: string | null; reviewState: 'draft'; generation: { id: string; route: string; method: string; createdAt: string }
-  head: CaseRevision; revisions: CaseRevisionSummary[] }
+  head: CaseRevision; revisions: CaseRevisionSummary[]; latestValidation: ValidationSummary | null }
+export type Claim = { value: string; unit: string; expects: 'consequence' | 'otherwise' | 'not_consequence' }
 export type CaseInput = { title: string; priority: typeof priorities[number] | null; preconditions: string | null
-  steps: { action: string; testData: DataItem[]; expected: string; sourceClauseIds: string[] }[] }
+  steps: { action: string; testData: DataItem[]; expected: string; sourceClauseIds: string[]; claim?: Claim }[] }
+export type FindingClass = 'structural' | 'unsupported' | 'contradicted' | 'held' | 'supported'
+export type ValidationSummary = { id: string; caseId: string; caseVersionId: string; attempt: number; caseRevision: number
+  sourceVersionId: string; baselineId: string; method: string; origin: 'deterministic'; outcome: 'blocked' | 'held' | 'clear'
+  inputHash: string; current: boolean; requestedByName: string | null; createdAt: string }
+export type FindingRule = { condition: string; comparator: string; threshold: string; unit: string; consequence: string
+  otherwise: string | null; holds?: boolean }
+export type ValidationFinding = { ordinal: number; step: number | null; assertionId: string | null; clauseId: string | null
+  origin: 'deterministic'; class: FindingClass; reasonCode: string; blocking: boolean
+  evidence: { expected?: string | null; sources?: CaseSource[]; claim?: Claim | null; rules?: FindingRule[]
+    testData?: DataItem[]; values?: string[] } }
+export type Validation = ValidationSummary & { caseCode: string; findings: ValidationFinding[]
+  advice: { status: 'disabled'; reason: string; items: never[] } }
+
+export const ruleText = (rule: { condition: string | null; comparator: string | null; threshold: string | null
+  unit: string | null; consequence: string | null; otherwise: string | null }) =>
+  `${rule.condition}: ${rule.comparator} ${rule.threshold} ${rule.unit}, then ${rule.consequence}` +
+  (rule.otherwise ? `. Otherwise ${rule.otherwise}` : '')

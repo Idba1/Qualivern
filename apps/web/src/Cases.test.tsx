@@ -4,7 +4,9 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
-import { defaults, independentPolicy, type FrozenClause, type Generation, type Requirement, type Revision, type TestCase } from './api'
+import {
+  defaults, independentPolicy, type FrozenClause, type Generation, type Requirement, type Revision, type TestCase, type Validation,
+} from './api'
 
 const session = {
   displayName: 'Avery Author', userId: 'author', expiresAt: '2099-01-01T00:00:00Z',
@@ -27,14 +29,14 @@ const requirement = (patch: Partial<Requirement> = {}): Requirement => ({
 })
 const fetchMock = vi.fn<typeof fetch>()
 
-function mount(path: string, handle: (url: string, init?: RequestInit) => Response | undefined) {
+function mount(path: string, handle: (url: string, init?: RequestInit) => Response | undefined, roles = project.roles) {
   fetchMock.mockImplementation(async (input, init) => {
     const url = String(input)
     const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { ETag: '"t1"' } })
     if (url === '/api/v1/auth/session') return json(session)
     if (url === '/api/v1/auth/csrf') return json({ csrfToken: 'challenge' })
     if (url === '/api/v1/me/appearance') return json(defaults)
-    if (url === P) return json(project)
+    if (url === P) return json({ ...project, roles })
     const handled = handle(url, init)
     if (handled) return handled
     throw new Error('Unexpected request ' + url)
@@ -57,7 +59,7 @@ afterEach(() => {
 
 const rule: FrozenClause = { id: 'c1', lineageId: 'l1', textHash: 'b'.repeat(64), ordinal: 1, source: 'body', start: 0,
   end: 36, mode: 'formal_candidate', proposal: null, ruleDecision: { id: 'd1', decision: 'confirmed', condition: 'Page requested',
-    comparator: '<=', threshold: '2', unit: 'seconds', consequence: 'Page usable', reason: null, reviewerName: 'Jamie',
+    comparator: '<=', threshold: '2', unit: 'seconds', consequence: 'Page usable', otherwise: null, reason: null, reviewerName: 'Jamie',
     decidedAt: '2026-12-20T10:06:00Z' } }
 const approvedHead: Revision = { ...head, state: 'approved', submittedAt: '2026-12-20T10:05:00Z',
   body: 'The page must load within 2 seconds.', frozenClauses: [rule], decision: null }
@@ -77,7 +79,7 @@ const testCase: TestCase = { id: 'k1', code: 'TC-1', projectId: project.id, requ
     steps: [{ ordinal: 1, action: 'Enter Page requested', testData: [{ name: 'Page requested', value: '3 seconds' }],
       assertion: { expected: 'Page usable does not happen', input: { value: '3' }, predicate: { holds: false },
         sources: [{ clauseId: 'c1', kind: 'rule', start: 0, end: 36, text: 'The page must load within 2 seconds.' }] } }] },
-  revisions: [] }
+  revisions: [], latestValidation: null }
 
 test('an author generates rule examples from the approved revision and sees skipped categories', async () => {
   const user = userEvent.setup()
@@ -112,6 +114,7 @@ test('editing a case saves a successor with the current tag and keeps citations'
       const body = JSON.parse(String(init?.body))
       expect(body.title).toBe('Slow page')
       expect(body.steps[0].sourceClauseIds).toEqual(['c1'])
+      expect(body.steps[0].claim).toEqual({ value: '4', unit: 'seconds', expects: 'otherwise' })
       return Response.json(edited, { headers: { ETag: '"c2"' } })
     }
     return undefined
@@ -121,6 +124,94 @@ test('editing a case saves a successor with the current tag and keeps citations'
   const title = screen.getByLabelText('Title')
   await user.clear(title)
   await user.type(title, 'Slow page')
+  await user.selectOptions(screen.getByLabelText(/Rule outcome/), 'consequence')
+  await user.clear(screen.getByLabelText('Page requested'))
+  await user.type(screen.getByLabelText('Page requested'), '4 seconds')
+  expect((screen.getByLabelText(/Rule outcome/) as HTMLSelectElement).value).toBe('')
+  await user.selectOptions(screen.getByLabelText(/Rule outcome/), 'otherwise')
   await user.click(screen.getByRole('button', { name: 'Save revision' }))
   await screen.findByRole('heading', { name: /TC-1 · Slow page/ })
+})
+
+test('an author validates the head revision and sees findings by step without any AI advice', async () => {
+  const user = userEvent.setup()
+  const validation: Validation = { id: 'val1', caseId: 'k1', caseVersionId: 'cv1', attempt: 1, caseRevision: 1,
+    sourceVersionId: 'v1', baselineId: 'b1', method: 'rules-v2', origin: 'deterministic', outcome: 'held',
+    inputHash: 'd'.repeat(64), current: true, requestedByName: 'Avery Author', createdAt: '2026-12-20T12:00:00Z',
+    caseCode: 'TC-1', advice: { status: 'disabled', reason: 'model_route_required', items: [] },
+    findings: [{ ordinal: 1, step: 1, assertionId: 'a1', clauseId: null, origin: 'deterministic', class: 'held',
+      reasonCode: 'one_way_rule', blocking: false, evidence: { claim: { value: '3', unit: 'seconds', expects: 'not_consequence' },
+        rules: [{ condition: 'Page requested', comparator: '<=', threshold: '2', unit: 'seconds', consequence: 'Page usable',
+          otherwise: null, holds: false }] } }] }
+  mount('/projects/' + project.id + '/cases/k1', (url, init) => {
+    if (url === P + '/cases/k1') return Response.json(testCase, { headers: { ETag: '"c1"' } })
+    if (url === P + '/cases/k1/validations' && init?.method === 'POST') {
+      expect(JSON.parse(String(init.body))).toEqual({ caseVersionId: 'cv1' })
+      expect(new Headers(init.headers).get('Idempotency-Key')).toBeTruthy()
+      return Response.json(validation, { status: 201 })
+    }
+    if (url === P + '/cases/k1/validations') return Response.json({ items: [validation] })
+    if (url === P + '/validations/val1') return Response.json(validation)
+    return undefined
+  })
+  await screen.findByText('Not validated yet.')
+  await user.click(screen.getByRole('button', { name: 'Validate' }))
+  await screen.findByText(/The rule states no outcome for when it does not hold/)
+  screen.getByText('Held for a person', { selector: '.outcome-held' })
+  screen.getByText(/Rule: Page requested: <= 2 seconds, then Page usable/)
+  screen.getByText(/AI advice: disabled/)
+  // The attempt already covers this revision, so running it again is pointless.
+  expect((screen.getByRole('button', { name: 'Validate again' }) as HTMLButtonElement).disabled).toBe(true)
+  await user.click(screen.getByRole('button', { name: 'All attempts' }))
+  await screen.findByRole('button', { name: /Attempt 1 · revision 1 · Held for a person/ })
+  await user.click(screen.getByRole('button', { name: 'Edit' }))
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+  await screen.findByText(/The rule states no outcome/)
+})
+
+test('an out-of-date attempt is labelled and cannot clear the newer revision', async () => {
+  const stale = { id: 'val0', caseId: 'k1', caseVersionId: 'cv0', attempt: 1, caseRevision: 1, sourceVersionId: 'v1',
+    baselineId: 'b1', method: 'rules-v1', origin: 'deterministic' as const, outcome: 'clear' as const, inputHash: 'e'.repeat(64),
+    current: false, requestedByName: 'Avery Author', createdAt: '2026-12-20T12:00:00Z' }
+  mount('/projects/' + project.id + '/cases/k1', url => {
+    if (url === P + '/cases/k1') return Response.json({ ...testCase, latestValidation: stale }, { headers: { ETag: '"c1"' } })
+    if (url === P + '/validations/val0') return Response.json({ ...stale, caseCode: 'TC-1', findings: [],
+      advice: { status: 'disabled', reason: 'model_route_required', items: [] } })
+    return undefined
+  })
+  await screen.findByText(/This attempt is out of date/)
+  expect((screen.getByRole('button', { name: 'Validate again' }) as HTMLButtonElement).disabled).toBe(false)
+})
+
+test('a reviewer can inspect the original assertion and span without being able to validate', async () => {
+  const latest = { id: 'val1', caseVersionId: 'cv1', attempt: 1, caseRevision: 1, outcome: 'blocked', current: true }
+  mount('/projects/' + project.id + '/cases/k1', url => {
+    if (url === P + '/cases/k1') return Response.json({ ...testCase, latestValidation: latest })
+    if (url === P + '/validations/val1') return Response.json({ ...latest, method: 'rules-v2',
+      findings: [{ ordinal: 1, step: 1, class: 'unsupported', reasonCode: 'value_not_in_source',
+        evidence: { expected: 'Page usable in 9 seconds', values: ['9'],
+          sources: testCase.head.steps[0]!.assertion.sources } }] })
+  }, ['member', 'independent_reviewer'])
+  await screen.findByText(/Expected at validation: Page usable in 9 seconds/)
+  screen.getByText(/span 0–36/)
+  screen.getByText(/Values without a source: 9/)
+  expect(screen.queryByRole('button', { name: /^Validate/ })).toBeNull()
+})
+
+test('a concurrent edit prompts the author to reload before validating the new revision', async () => {
+  const user = userEvent.setup()
+  let revision = 1
+  mount('/projects/' + project.id + '/cases/k1', (url, init) => {
+    if (url === P + '/cases/k1') return Response.json({ ...testCase, head: { ...testCase.head,
+      revision, id: 'cv' + revision, title: 'Page timing ' + revision } })
+    if (url === P + '/cases/k1/validations') {
+      expect(JSON.parse(String(init?.body))).toEqual({ caseVersionId: 'cv1' })
+      revision = 2
+      return Response.json({ code: 'case_version_not_current' }, { status: 409 })
+    }
+  })
+  await user.click(await screen.findByRole('button', { name: 'Validate' }))
+  await user.click(await screen.findByRole('button', { name: 'Reload case' }))
+  await screen.findByRole('heading', { name: 'TC-1 · Page timing 2' })
+  screen.getByText('Not validated yet.')
 })

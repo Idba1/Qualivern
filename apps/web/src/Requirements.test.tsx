@@ -128,7 +128,8 @@ test('a reviewer confirms the proposed rule before approval and the approved rev
   const submitted = requirement({ reviewState: 'awaiting_review', viewer: reviewer, head: timed })
   const confirmed = requirement({ ...submitted, head: { ...timed, frozenClauses: [{ ...clause, ruleDecision: {
     id: 'd1', decision: 'confirmed', condition: 'Page requested', comparator: '<=', threshold: '2', unit: 'seconds',
-    consequence: 'Page is usable', reason: null, reviewerName: 'Jamie', decidedAt: '2026-12-20T10:06:00Z' } }] } })
+    consequence: 'Page is usable', otherwise: 'Show a timeout', reason: null, reviewerName: 'Jamie',
+    decidedAt: '2026-12-20T10:06:00Z' } }] } })
   const approved = requirement({ ...confirmed, reviewState: 'approved', approvedRevision: 1, generationEligible: true,
     head: { ...confirmed.head, state: 'approved', decision: { outcome: 'approved', reason: 'Matches the brief',
       reviewerName: 'Jamie', decidedAt: '2026-12-20T10:07:00Z', contentHash: 'a'.repeat(64), replacedRevision: null } } })
@@ -136,7 +137,7 @@ test('a reviewer confirms the proposed rule before approval and the approved rev
     if (url === P + '/requirements/r1') return Response.json(submitted, { headers: { ETag: '"t1"' } })
     if (url === P + '/requirement-clauses/c1/rule-decisions') {
       expect(JSON.parse(String(init?.body))).toEqual({ decision: 'confirmed', condition: 'Page requested',
-        comparator: '<=', threshold: '2', unit: 'seconds', consequence: 'Page is usable' })
+        comparator: '<=', threshold: '2', unit: 'seconds', consequence: 'Page is usable', otherwise: 'Show a timeout' })
       return Response.json(confirmed, { status: 201, headers: { ETag: '"t1"' } })
     }
     if (url === P + '/requirement-versions/v1/decisions') {
@@ -151,8 +152,10 @@ test('a reviewer confirms the proposed rule before approval and the approved rev
   expect(screen.getByRole('button', { name: 'Approve revision 1' }).hasAttribute('disabled')).toBe(true)
   await user.type(screen.getByLabelText('Condition'), 'Page requested')
   await user.type(screen.getByLabelText('Consequence'), 'Page is usable')
+  await user.type(screen.getByLabelText('Otherwise (optional)'), 'Show a timeout')
   await user.click(screen.getByRole('button', { name: 'Confirm rule' }))
   await screen.findByText('Rule confirmed')
+  screen.getByText(/Otherwise Show a timeout/)
   await user.click(screen.getByRole('button', { name: 'Approve revision 1' }))
   await screen.findByText(/Revision 1 is approved and pinned/)
   expect(screen.queryByRole('heading', { name: 'Independent review' })).toBeNull()

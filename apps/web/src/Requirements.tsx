@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 import {
   comparators, priorities, requirementKinds, type FrozenClause, type Project, type Question, type Requirement,
-  type RequirementInput, type RequirementSummary, type Resource, type Revision,
+  type RequirementInput, type RequirementSummary, type Resource, type Revision, ruleText,
 } from './api'
 import { GeneratePanel } from './Cases'
 import { InputError, label, Notice, PageTitle, useAccount, useDraft, useList, useResource, useWrite } from './ui'
@@ -400,7 +400,7 @@ function ReviewStatus({ requirement }: { requirement: Requirement }) {
     {rules.length > 0 && <div>
       <h3><ListChecks className="inline"/>Confirmed rules</h3>
       <ul className="criteria">{rules.map(item => <li key={item.id}>
-        {item.condition}: {item.comparator} {item.threshold} {item.unit}, then {item.consequence}</li>)}</ul>
+        {ruleText(item)}</li>)}</ul>
     </div>}
   </section>
 }
@@ -461,13 +461,13 @@ function RuleItem({ project, head, clause, onChange }: {
   const save = useWrite<Requirement>(base(project) + '/requirement-clauses/' + clause.id + '/rule-decisions', 'POST')
   const [form, setForm] = useState({
     condition: '', comparator: clause.proposal?.comparator ?? '<=', threshold: clause.proposal?.bound ?? '',
-    unit: clause.proposal?.unit ?? '', consequence: '',
+    unit: clause.proposal?.unit ?? '', consequence: '', otherwise: '',
   })
   const text = clauseText(head, clause)
   const decided = clause.ruleDecision
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => { setForm({ ...form, [key]: e.target.value }); save.clear() }
   async function send(decision: 'confirmed' | 'informal') {
-    const body = decision === 'confirmed' ? { decision, ...form } : { decision }
+    const body = decision === 'confirmed' ? { decision, ...form, otherwise: form.otherwise.trim() || null } : { decision }
     const result = await save.send(body)
     if (result) onChange(result)
   }
@@ -482,7 +482,7 @@ function RuleItem({ project, head, clause, onChange }: {
     </div>
     {decided ? <p className="answer"><CheckCircle2 className="inline"/>
       {decided.decision === 'confirmed'
-        ? `${decided.condition}: ${decided.comparator} ${decided.threshold} ${decided.unit}, then ${decided.consequence}`
+        ? ruleText(decided)
         : decided.reason || 'Classified as informal.'}
       <small>{decided.reviewerName}</small></p> : <>
       <div className="field-row">
@@ -506,6 +506,11 @@ function RuleItem({ project, head, clause, onChange }: {
               aria-invalid={pointers.has('/unit')}/></div>
         </div>
       </div>
+      <div className="field"><label htmlFor={id + '-otherwise'}>Otherwise (optional)</label>
+        <input id={id + '-otherwise'} value={form.otherwise} onChange={set('otherwise')} maxLength={500}
+          aria-describedby={id + '-otherwise-help'}/>
+        <small className="help-text" id={id + '-otherwise-help'}>The outcome when the condition does not hold. Leave empty
+          if the clause does not say. Validation never assumes the opposite outcome.</small></div>
       {save.error && <Notice>{save.error.problem.code === 'threshold_not_in_source'
         ? 'The threshold and unit must appear in this clause or a recorded answer about it.'
         : save.error.problem.code === 'incomplete_mapping' ? 'Complete every rule field before confirming.'
