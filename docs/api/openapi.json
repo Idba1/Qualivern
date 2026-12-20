@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Qualivern M01 accounts and workspaces, M02 requirement intelligence and M03 rule-based generation",
-    "version": "1.5.0",
+    "title": "Qualivern M01 to M05 workspace, requirements, generation, validation and independent case review",
+    "version": "1.6.0",
     "description": "QV-005A. Browser sessions require secure cookies, CSRF and exact origin on mutations. Native sessions use bearer credentials. OAuth requires an explicit link to a provisioned account."
   },
   "servers": [
@@ -2830,6 +2830,9 @@
           },
           {
             "$ref": "#/components/parameters/ArchivedFilter"
+          },
+          {
+            "$ref": "#/components/parameters/ApprovedOnly"
           }
         ],
         "responses": {
@@ -3381,6 +3384,457 @@
           }
         }
       }
+    },
+    "/projects/{projectId}/validations/{validationId}/submissions": {
+      "post": {
+        "operationId": "submitCaseReview",
+        "summary": "Submit a validation for independent review",
+        "description": "FR-M04.06. Authors submit a current, complete validation. Held assertions go to adjudication only.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/ValidationId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Submit a validation for independent review",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              },
+              "Location": {
+                "description": "Created resource URI",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseReviewDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseReviewSubmission"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/reviews": {
+      "get": {
+        "operationId": "listCaseReviews",
+        "summary": "List independent case reviews",
+        "description": "FR-M05.01. The total counts all pending items matching the same filters and reviewer scope before pagination.",
+        "security": [
+          {
+            "WebCookie": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Search"
+          },
+          {
+            "$ref": "#/components/parameters/Order"
+          },
+          {
+            "$ref": "#/components/parameters/ReviewOutcome"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List independent case reviews",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseReviewPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/reviews/{reviewId}": {
+      "get": {
+        "operationId": "getCaseReview",
+        "summary": "Inspect a review snapshot",
+        "description": "FR-M05.02 and .06. Read the submitted revision, its predecessor, validation, human assessments and decision. Case detail lists review history.",
+        "security": [
+          {
+            "WebCookie": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/ReviewId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Inspect a review snapshot",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseReviewDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/reviews/{reviewId}/assessments": {
+      "post": {
+        "operationId": "assessCaseFinding",
+        "summary": "Record a human assessment",
+        "description": "FR-M05.03. An independent reviewer interprets a held finding without changing its classification.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/ReviewId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          },
+          {
+            "$ref": "#/components/parameters/Match"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Record a human assessment",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseReviewDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessmentInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/reviews/{reviewId}/decisions": {
+      "post": {
+        "operationId": "decideCaseReview",
+        "summary": "Decide a review",
+        "description": "FR-M05.04 and .05. One final disposition. Only current clear snapshots with a confirmed rationale can be approved.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/ReviewId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          },
+          {
+            "$ref": "#/components/parameters/Match"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Decide a review",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseReviewDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseDecisionInput"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3680,6 +4134,36 @@
         "schema": {
           "type": "string",
           "format": "uuid"
+        }
+      },
+      "ReviewId": {
+        "name": "reviewId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "ApprovedOnly": {
+        "name": "approvedOnly",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "boolean"
+        },
+        "description": "Only the currently approved case revisions."
+      },
+      "ReviewOutcome": {
+        "name": "outcome",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "clear",
+            "held"
+          ]
         }
       }
     },
@@ -6232,7 +6716,13 @@
           },
           "reviewState": {
             "type": "string",
-            "const": "draft"
+            "enum": [
+              "draft",
+              "awaiting_review",
+              "approved",
+              "returned",
+              "rejected"
+            ]
           },
           "generation": {
             "type": "object",
@@ -6278,6 +6768,12 @@
                 "type": "null"
               }
             ]
+          },
+          "reviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CaseReviewSummary"
+            }
           }
         },
         "required": [
@@ -6291,7 +6787,8 @@
           "generation",
           "head",
           "revisions",
-          "latestValidation"
+          "latestValidation",
+          "reviews"
         ],
         "additionalProperties": false
       },
@@ -6450,7 +6947,10 @@
           },
           "method": {
             "type": "string",
-            "enum": ["rules-v1", "rules-v2"]
+            "enum": [
+              "rules-v1",
+              "rules-v2"
+            ]
           },
           "origin": {
             "type": "string",
@@ -6611,7 +7111,10 @@
           },
           "method": {
             "type": "string",
-            "enum": ["rules-v1", "rules-v2"]
+            "enum": [
+              "rules-v1",
+              "rules-v2"
+            ]
           },
           "origin": {
             "type": "string",
@@ -6716,6 +7219,341 @@
         },
         "required": [
           "items"
+        ],
+        "additionalProperties": false
+      },
+      "CaseReviewDecision": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "returned",
+              "rejected"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "pattern": "\\S"
+          },
+          "reviewerName": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "outcome",
+          "reason",
+          "reviewerName",
+          "decidedAt"
+        ],
+        "additionalProperties": false
+      },
+      "CaseReviewSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseCode": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "caseVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseRevision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "contentHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "validationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "baselineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "validationOutcome": {
+            "type": "string",
+            "enum": [
+              "clear",
+              "held"
+            ]
+          },
+          "snapshotHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "submittedByName": {
+            "type": "string"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "awaiting_review",
+              "approved",
+              "returned",
+              "rejected"
+            ]
+          },
+          "decision": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CaseReviewDecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "caseId",
+          "caseCode",
+          "title",
+          "caseVersionId",
+          "caseRevision",
+          "contentHash",
+          "validationId",
+          "baselineId",
+          "validationOutcome",
+          "snapshotHash",
+          "current",
+          "submittedByName",
+          "submittedAt",
+          "state",
+          "decision"
+        ],
+        "additionalProperties": false
+      },
+      "CaseReviewPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CaseReviewSummary"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "CaseReviewSubmission": {
+        "type": "object",
+        "properties": {
+          "caseVersionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "caseVersionId"
+        ],
+        "additionalProperties": false
+      },
+      "AssessmentInput": {
+        "type": "object",
+        "properties": {
+          "findingOrdinal": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "interpretation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "pattern": "\\S"
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "pattern": "\\S"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "findingOrdinal",
+          "interpretation",
+          "evidence",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "HumanAssessment": {
+        "type": "object",
+        "properties": {
+          "findingOrdinal": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "interpretation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "pattern": "\\S"
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "pattern": "\\S"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "pattern": "\\S"
+          },
+          "reviewerName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "findingOrdinal",
+          "interpretation",
+          "evidence",
+          "reason",
+          "reviewerName",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "CaseDecisionInput": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "returned",
+              "rejected"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "pattern": "\\S"
+          },
+          "confirmedReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "pattern": "\\S",
+            "description": "Approval requires the same nonblank reason confirmed by the reviewer."
+          }
+        },
+        "required": [
+          "outcome",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "CaseReviewDetail": {
+        "type": "object",
+        "properties": {
+          "review": {
+            "$ref": "#/components/schemas/CaseReviewSummary"
+          },
+          "proposed": {
+            "$ref": "#/components/schemas/CaseRevision"
+          },
+          "previous": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CaseRevision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "generationMethod": {
+            "type": "string"
+          },
+          "validation": {
+            "$ref": "#/components/schemas/Validation"
+          },
+          "evidenceComplete": {
+            "type": "boolean"
+          },
+          "canReview": {
+            "type": "boolean"
+          },
+          "canApprove": {
+            "type": "boolean"
+          },
+          "assessments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HumanAssessment"
+            }
+          }
+        },
+        "required": [
+          "review",
+          "proposed",
+          "previous",
+          "generationMethod",
+          "validation",
+          "evidenceComplete",
+          "canReview",
+          "canApprove",
+          "assessments"
         ],
         "additionalProperties": false
       }

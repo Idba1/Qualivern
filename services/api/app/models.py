@@ -612,3 +612,52 @@ class ValidationFinding(Base):
         CheckConstraint("assertion_id IS NOT NULL OR class = 'structural'"),
         Index("validation_findings_assertion", "assertion_id", "validation_id"),
     )
+
+
+# M05. The validation pins the case revision, rule inputs, findings and baseline.
+# Review state is derived from these append-only records and current dependencies.
+class CaseReview(Base):
+    __tablename__ = "case_reviews"
+    project_id: Mapped[UUID]
+    validation_id: Mapped[UUID] = mapped_column(unique=True)
+    submitted_by: Mapped[UUID]
+    snapshot_hash: Mapped[str]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "validation_id"], ["validations.project_id", "validations.id"]),
+        ForeignKeyConstraint(["project_id", "submitted_by"], ["memberships.project_id", "memberships.id"]),
+        UniqueConstraint("project_id", "id"),
+        Index("case_reviews_queue", "project_id", "created_at", "id"),
+    )
+
+
+class CaseAssessment(Base):
+    __tablename__ = "case_assessments"
+    project_id: Mapped[UUID]
+    review_id: Mapped[UUID]
+    reviewer_id: Mapped[UUID]
+    finding_id: Mapped[UUID] = mapped_column(ForeignKey("validation_findings.id"))
+    interpretation: Mapped[str]
+    evidence: Mapped[str]
+    reason: Mapped[str]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "review_id"], ["case_reviews.project_id", "case_reviews.id"]),
+        ForeignKeyConstraint(["project_id", "reviewer_id"], ["memberships.project_id", "memberships.id"]),
+        UniqueConstraint("review_id", "finding_id"),
+        CheckConstraint("btrim(interpretation) <> '' AND btrim(evidence) <> '' AND btrim(reason) <> ''"),
+    )
+
+
+class CaseDecision(Base):
+    __tablename__ = "case_decisions"
+    project_id: Mapped[UUID]
+    review_id: Mapped[UUID] = mapped_column(unique=True)
+    reviewer_id: Mapped[UUID]
+    outcome: Mapped[str]
+    reason: Mapped[str]
+    snapshot_hash: Mapped[str]
+    policy_version: Mapped[str]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "review_id"], ["case_reviews.project_id", "case_reviews.id"]),
+        ForeignKeyConstraint(["project_id", "reviewer_id"], ["memberships.project_id", "memberships.id"]),
+        CheckConstraint("outcome in ('approved','returned','rejected') AND btrim(reason) <> ''"),
+    )

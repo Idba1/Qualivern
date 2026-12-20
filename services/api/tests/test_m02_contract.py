@@ -11,8 +11,10 @@ from tests.test_workspaces import join
 
 
 M02 = {name for name, (_, path, _) in ALL_OPERATIONS.items() if path.startswith("/projects/{projectId}/requirement")}
+M05 = {name for name, (_, path, _) in ALL_OPERATIONS.items()
+       if path.startswith("/projects/{projectId}/reviews") or path.endswith("/{validationId}/submissions")}
 M04 = {name for name, (_, path, _) in ALL_OPERATIONS.items()
-       if path.startswith("/projects/{projectId}/validations") or path.endswith("/validations")}
+       if path.startswith("/projects/{projectId}/validations") or path.endswith("/validations")} - M05
 M03 = {name for name, (_, path, _) in ALL_OPERATIONS.items()
        if path.startswith(("/projects/{projectId}/generations", "/projects/{projectId}/cases"))} - M04
 STORY = {"title": "Reset a password", "kind": "requirement", "priority": "medium",
@@ -26,6 +28,7 @@ def test_m02_operations_validate_against_contract_on_both_channels(client, db, u
                    "decideRuleMapping", "decideRequirement"}
     assert M03 == {"createGeneration", "getGeneration", "listCases", "getCase", "reviseCase", "archiveCase"}
     assert M04 == {"createValidation", "listValidations", "getValidation"}
+    assert M05 == {"submitCaseReview", "listCaseReviews", "getCaseReview", "assessCaseFinding", "decideCaseReview"}
     session = call(client, "signInWeb", expected=201, body=LOGIN, headers=browser_headers(client))
     policy, = session.json()["governancePolicyIds"]
     web = browser_headers(client)

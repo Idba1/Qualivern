@@ -49,7 +49,7 @@ def _rules(db, source_version_id):
 
 
 def _context(db, case, head):
-    """Everything an attempt depends on, and its hash."""
+    """The approved source and rules for this head. Baseline identity is checked separately."""
     approved = _approved(db, case.requirement_id)
     rules = _rules(db, head.source_version_id)
     stale = approved is None or approved.id != head.source_version_id
@@ -91,14 +91,15 @@ def _assertions(db, head, approved):
     return steps
 
 
-def _summary(db, record, current_hash, head_id, names):
+def _summary(db, record, current_hash, head_id, names, baseline_id):
     version = db.get(CaseVersion, record.case_version_id)
     return {
         "id": str(record.id), "caseId": str(record.case_id), "caseVersionId": str(record.case_version_id),
         "attempt": record.attempt, "caseRevision": version.revision, "sourceVersionId": str(version.source_version_id),
         "baselineId": str(record.baseline_id), "method": record.method, "origin": "deterministic",
         "outcome": record.outcome, "inputHash": record.input_hash,
-        "current": record.case_version_id == head_id and record.input_hash == current_hash,
+        "current": (record.case_version_id == head_id and record.input_hash == current_hash
+                    and record.baseline_id == baseline_id),
         "requestedByName": names.get(record.requested_by), "createdAt": record.created_at.isoformat(),
     }
 
@@ -110,10 +111,21 @@ def _names(db, membership_ids):
                            .where(Membership.id.in_(membership_ids))).all())
 
 
+def current_baseline(db, project_id):
+    return db.scalar(select(Baseline.id).where(Baseline.project_id == project_id, Baseline.superseded_at.is_(None)))
+
+
+def lock_baseline(db, project_id):
+    # M02 activation takes the exclusive lock with the same key.
+    db.execute(select(func.pg_advisory_xact_lock_shared(
+        int.from_bytes(bytes.fromhex(digest("baseline", project_id))[:8], signed=True))))
+
+
 def _body(db, record, case):
     head = _head(db, case.id)
     _, _, _, current_hash = _context(db, case, head)
-    body = _summary(db, record, current_hash, head.id, _names(db, [record.requested_by]))
+    body = _summary(db, record, current_hash, head.id, _names(db, [record.requested_by]),
+                    current_baseline(db, case.project_id))
     findings = db.scalars(select(ValidationFinding).where(ValidationFinding.validation_id == record.id)
                           .order_by(ValidationFinding.ordinal)).all()
     body["caseCode"] = case.code
@@ -135,7 +147,8 @@ def latest(db, case, head):
     if record is None:
         return None
     _, _, _, current_hash = _context(db, case, head)
-    return _summary(db, record, current_hash, head.id, _names(db, [record.requested_by]))
+    return _summary(db, record, current_hash, head.id, _names(db, [record.requested_by]),
+                    current_baseline(db, case.project_id))
 
 
 @router.post("/cases/{caseId}/validations", status_code=201, operation_id="createValidation")
@@ -153,13 +166,10 @@ def create_validation(projectId: UUID, caseId: UUID, payload: ValidationInput, r
     if head.id != payload.caseVersionId:
         raise Problem(409, "case_version_not_current",
                       errors=[{"pointer": "/caseVersionId", "code": "not_head"}])
-    # Share the baseline lock with other checks, excluding M02 activation until the attempt is stored.
-    db.execute(select(func.pg_advisory_xact_lock_shared(
-        int.from_bytes(bytes.fromhex(digest("baseline", projectId))[:8], signed=True))))
+    lock_baseline(db, projectId)
     approved, rules, stale, hash_ = _context(db, case, head)
     outcome, findings = verifier.evaluate(_assertions(db, head, approved), rules, stale)
-    baseline = db.scalar(select(Baseline.id).where(Baseline.project_id == projectId,
-                                                   Baseline.superseded_at.is_(None)))
+    baseline = current_baseline(db, projectId)
     attempt = (db.scalar(select(func.max(Validation.attempt)).where(Validation.case_id == case.id)) or 0) + 1
     record = Validation(id=uuid4(), project_id=projectId, case_id=case.id, case_version_id=head.id, attempt=attempt,
                         baseline_id=baseline, requested_by=membership.id, method=verifier.METHOD,
@@ -189,7 +199,8 @@ def list_validations(projectId: UUID, caseId: UUID, db: Db, actor: Actor):
     records = db.scalars(select(Validation).where(Validation.case_id == case.id)
                          .order_by(Validation.attempt.desc())).all()
     names = _names(db, list({item.requested_by for item in records}))
-    return {"items": [_summary(db, item, current_hash, head.id, names) for item in records]}
+    baseline_id = current_baseline(db, projectId)
+    return {"items": [_summary(db, item, current_hash, head.id, names, baseline_id) for item in records]}
 
 
 @router.get("/validations/{validationId}", operation_id="getValidation")

@@ -101,13 +101,17 @@ class Page(BaseModel):
     q: str | None = Field(default=None, pattern=r"\S", max_length=160)
     sort: Literal["created_at", "-created_at"] = "created_at"
 
-    def rows(self, db, statement, resource, label, scope):
+    def rows(self, db, statement, resource, label, scope, *, include_total=False):
         descending = self.sort.startswith("-")
         binding = digest("page-v1", scope, self.q, self.sort, self.limit)
         if self.q:
             if "\0" in self.q:
                 raise Problem(400, "invalid_search")
             statement = statement.where(label.icontains(self.q, autoescape=True))
+        if include_total:
+            # The same statement supplies the filtered total before applying the keyset boundary.
+            count = select(func.count()).select_from(statement.subquery())
+            statement = statement.add_columns(count.scalar_subquery().label("total"))
         if self.cursor is not None:
             payload, _, signature = self.cursor.partition(".")
             if not self.cursor.isascii() or not compare_digest(signature, sign(binding, payload)):
@@ -130,4 +134,7 @@ class Page(BaseModel):
             raw = json.dumps([last.created_at.isoformat(), str(last.id)]).encode()
             payload = urlsafe_b64encode(raw).decode()
             cursor = payload + "." + sign(binding, payload)
+        if include_total:
+            total = rows[0].total if rows else (db.scalar(count) if self.cursor else 0)
+            return [row[:-1] for row in rows], cursor, total
         return rows, cursor

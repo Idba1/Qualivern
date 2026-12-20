@@ -95,6 +95,7 @@ class CasePage(Page):
     requirementId: UUID | None = None
     category: Category | None = None
     archived: bool = False
+    approvedOnly: bool = False
 
 
 def _content_hash(title, category, priority, preconditions, steps, *, legacy=False):
@@ -158,18 +159,19 @@ def _version(db, version, *, full=True):
 
 
 def _case(db, case):
-    from app import validations  # M04 reads cases, so the import is local.
+    from app import reviews, validations  # Both modules also read cases.
     head = _head(db, case.id)
     requirement = db.get(Requirement, case.requirement_id)
     origin = db.get(Generation, head.generation_id)
+    reviews_for_case = reviews.history(db, case)
     history = db.scalars(select(CaseVersion).where(CaseVersion.case_id == case.id)
                          .order_by(CaseVersion.revision.desc()))
     return {
         "id": str(case.id), "code": case.code, "projectId": str(case.project_id),
         "requirementId": str(requirement.id), "requirementCode": requirement.code,
         "archivedAt": case.archived_at.isoformat() if case.archived_at else None,
-        # Review starts in M05. Generation never implies execution or approval.
-        "reviewState": "draft",
+        "reviewState": next((item["state"] for item in reviews_for_case if item["current"]), "draft"),
+        "reviews": reviews_for_case,
         "generation": {"id": str(origin.id), "route": origin.route, "method": origin.method,
                        "createdAt": origin.created_at.isoformat()},
         "head": _version(db, head), "revisions": [_version(db, item, full=False) for item in history],
@@ -344,8 +346,11 @@ def list_cases(projectId: UUID, db: Db, actor: Actor, page: Annotated[CasePage, 
         statement = statement.where(TestCase.requirement_id == page.requirementId)
     if page.category:
         statement = statement.where(CaseVersion.category == page.category)
+    if page.approvedOnly:
+        from app.reviews import approved_versions
+        statement = statement.where(CaseVersion.id.in_(approved_versions(projectId)))
     rows, cursor = page.rows(db, statement, TestCase, TestCase.code + " " + CaseVersion.title,
-                             [str(projectId), str(page.requirementId), page.category, page.archived])
+                             [str(projectId), str(page.requirementId), page.category, page.archived, page.approvedOnly])
     return {"items": [_summary(case, version, code) for case, version, code in rows], "nextCursor": cursor}
 
 
