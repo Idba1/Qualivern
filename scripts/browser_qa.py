@@ -1,0 +1,228 @@
+"""Independent Chrome exercise of the built web client over loopback TLS.
+
+Run with the API venv. The browser driver runs in a separate interpreter with
+Playwright installed. Only synthetic identities in qualivern_test are used.
+"""
+
+import json
+import os
+from pathlib import Path
+import secrets
+import socket
+import subprocess
+import sys
+import time
+from uuid import uuid4
+
+ROOT = Path(__file__).resolve().parents[1]
+ORIGIN = "https://localhost:8443"
+OUT = ROOT / ".local/evidence"
+SIZES = [(360, 800), (390, 844), (768, 1024), (1024, 768), (1440, 950)]
+
+
+def exercise():
+    from playwright.sync_api import sync_playwright
+
+    inputs = json.load(sys.stdin)
+    OUT.mkdir(parents=True, exist_ok=True)
+    results = []
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel="chrome", headless=True)
+        print("Chrome", browser.version, flush=True)
+        # Local certificate only. The isolated test context blocks all external requests.
+        context = browser.new_context(ignore_https_errors=True, has_touch=True, color_scheme="light")
+        context.route("**/*", lambda route: route.continue_() if
+                      route.request.url.startswith(ORIGIN + "/") else route.abort())
+        page = context.new_page()
+        page.set_default_timeout(6500)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(type(e).__name__))
+
+        def button(name):
+            return page.get_by_role("button", name=name, exact=True).first
+
+        def link(name):
+            return page.get_by_role("link", name=name, exact=True).first
+
+        def visible(text):
+            page.get_by_text(text, exact=True).first.wait_for()
+
+        def snapshot(screen, sizes=SIZES):
+            for width, height in sizes:
+                page.set_viewport_size(dict(width=width, height=height))
+                page.evaluate("document.fonts.ready")
+                page.wait_for_timeout(180)
+                page.evaluate("window.scrollTo(0, 0)")
+                actual = page.evaluate("document.documentElement.scrollWidth")
+                assert actual <= width, (screen, width, actual)
+                page.screenshot(path=OUT / f"{screen}-{width}.png", full_page=True,
+                                animations="disabled")
+                results.append({"screen": screen, "width": width, "height": height,
+                                "scrollWidth": actual})
+            print("Checked", screen, [w for w, _ in sizes], flush=True)
+
+        def login(password):
+            page.locator("#email").fill(inputs["email"])
+            page.locator("#password").fill(password)
+            button("Sign in").tap()
+
+        try:
+            page.goto(ORIGIN + "/", wait_until="networkidle")
+            visible("Sign in to Qualivern")
+            for name in ("Google", "GitHub"):
+                assert button("Continue with " + name).is_disabled()
+            snapshot("login")
+            page.set_viewport_size(dict(width=360, height=800))
+            login("synthetic wrong password")
+            visible("Sign-in failed. Check your email address and password.")
+            assert page.locator("#password").input_value() == ""
+            login(inputs["password"])
+            visible("Review workspace")
+            snapshot("projects")
+            page.get_by_text("Review workspace", exact=True).first.click()
+            link("Members").click()
+            button("Edit access for Jamie").click()
+            page.locator("#role").select_option("author")
+            button("Save access").click()
+            page.locator("#role").wait_for(state="hidden")
+            button("Edit access for Jamie").wait_for()
+            snapshot("members", [SIZES[1], SIZES[-1]])
+            link("Projects").click()
+            link("New project").click()
+            page.locator("#project-name").fill("Mobile checkout")
+            page.locator("#description").fill("Review mobile checkout across browsers and devices.")
+            snapshot("create", [SIZES[0], SIZES[-1]])
+            button("Create project").click()
+            visible("Mobile checkout")
+            snapshot("dashboard")
+            link("Project settings").click()
+            page.locator("#project-name").fill("Checkout QA")
+            button("Save changes").click()
+            visible("Project settings saved.")
+            page.reload()
+            page.locator("#project-name").wait_for()
+            assert page.locator("#project-name").input_value() == "Checkout QA"
+            snapshot("settings", [SIZES[0], SIZES[-1]])
+            link("Appearance settings").click()
+            for name, value in (("mode","dark"), ("accent","teal"), ("background","soft_tint")):
+                page.locator(f'label:has(input[name="{name}"][value="{value}"])').first.tap()
+            button("Save preferences").tap()
+            visible("Preferences saved.")
+            page.reload()
+            page.locator('input[name="mode"][value="dark"]:checked').wait_for(state="attached")
+            for value in ("teal","soft_tint"):
+                assert page.locator(f'input[value="{value}"]').is_checked()
+            snapshot("appearance")
+            link("Sign-in methods").click()
+            page.wait_for_load_state("networkidle")
+            snapshot("account", [SIZES[1], SIZES[-1]])
+            page.set_viewport_size(dict(width=390, height=844))
+            button("Open menu").tap()
+            link("Projects").tap()
+            visible("Checkout QA")
+            button("Sign out of workspace").tap()
+            visible("Sign in to Qualivern")
+            page.reload()
+            visible("Sign in to Qualivern")
+            assert "Checkout QA" not in page.locator("body").inner_text()
+            assert not errors, errors
+            (OUT / "viewports.json").write_text(json.dumps(
+                dict(browser=browser.version, screens=results), indent=2), encoding="utf-8")
+            print("Browser workflow passed.", flush=True)
+        except Exception:
+            page.screenshot(path=OUT / "failure.png", full_page=True)
+            print("Failed at", page.url.partition("#")[2].split("?")[0], errors, flush=True)
+            raise
+        finally:
+            browser.close()
+
+
+def run():
+    import m01
+    from sqlalchemy import create_engine, select, text
+    from sqlalchemy.orm import Session
+    sys.path.insert(0, str(m01.API))
+    from app import models as m
+    from app.core import INDEPENDENT, POLICY
+    from app.security import hash_password
+
+    for key in list(os.environ):
+        if key.startswith("PG") or key in ("DATABASE_URL", "MIGRATION_DATABASE_URL"):
+            del os.environ[key]
+    with m01.cluster.connect() as admin:
+        m01.cluster.identify(admin)
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 8443))
+    engine = create_engine(m01.environment("test", migration=True)["MIGRATION_DATABASE_URL"],
+                           hide_parameters=True)
+    uid, peer, project_id = uuid4(), uuid4(), uuid4()
+    email = f"qa-{uid.hex}@example.com"
+    password = secrets.token_urlsafe(24)
+    with Session(engine) as db, db.begin():
+        assert db.scalar(text("SELECT current_database()")) == "qualivern_test"
+        db.add_all([m.User(id=uid, display_name="Morgan"), m.User(id=peer, display_name="Jamie")])
+        db.flush()
+        db.add_all([m.AuthIdentity(user_id=uid, email_normalized=email, password_hash=hash_password(password)),
+                    m.AccountGrant(user_id=uid, capability="create_project", policy_version=POLICY),
+                    m.Appearance(user_id=uid), m.Appearance(user_id=peer),
+                    m.Project(id=project_id, name="Review workspace", creator_id=uid,
+                              description="Check role assignments and workspace permissions.",
+                              governance_policy_id=INDEPENDENT, policy_version=POLICY)])
+        db.flush()
+        for user, roles in ((uid, ["member", "administrator"]), (peer, ["member"])):
+            member = m.Membership(user_id=user, project_id=project_id)
+            db.add(member)
+            db.flush()
+            for role in roles:
+                db.add(m.MembershipRole(membership_id=member.id, project_id=project_id,
+                                        role=role, policy_version=POLICY))
+
+    tls = ROOT / ".local/tls"
+    process = None
+    try:
+        process = subprocess.Popen([
+            sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1",
+            "--port", "8443", "--no-access-log", "--no-proxy-headers",
+            "--ssl-keyfile", tls / "localhost.key", "--ssl-certfile", tls / "localhost.crt",
+        ], env=m01.environment("test"), cwd=m01.API)
+        for _ in range(80):
+            if process.poll() is not None:
+                raise RuntimeError("QA server exited")
+            with socket.socket() as probe:
+                if not probe.connect_ex(("127.0.0.1", 8443)):
+                    break
+            time.sleep(.15)
+        else:
+            raise RuntimeError("QA server did not start")
+        subprocess.run(["py", "-3.13", str(Path(__file__).resolve()), "--driver"],
+                       input=json.dumps(dict(email=email, password=password)), text=True, check=True)
+        with Session(engine) as db:
+            assert db.scalar(select(m.Project.name).where(m.Project.creator_id == uid,
+                                                          m.Project.id != project_id)) == "Checkout QA"
+            assert db.scalar(select(m.Appearance.accent).where(m.Appearance.user_id == uid)) == "teal"
+            assert db.scalar(select(m.MembershipRole.id).where(
+                m.MembershipRole.project_id == project_id, m.MembershipRole.role == "author"))
+            assert not db.scalar(select(m.LoginSession.id).where(
+                m.LoginSession.user_id == uid, m.LoginSession.revoked_at.is_(None)))
+        print("Commit visibility and logout verified from a separate database connection.")
+    finally:
+        if process and process.poll() is None:
+            process.terminate()
+            process.wait(timeout=15)
+        # Only remove the test records belonging to the random IDs created above.
+        with Session(engine) as db, db.begin():
+            assert db.scalar(text("SELECT current_database()")) == "qualivern_test"
+            projects = select(m.Project.id).where(m.Project.creator_id == uid)
+            for model in (m.MembershipRole, m.Membership, m.AuditEvent, m.Receipt):
+                db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
+            db.query(m.AuditEvent).filter_by(actor_id=uid).delete()
+            db.query(m.Receipt).filter_by(actor_id=uid).delete()
+            db.query(m.Project).filter_by(creator_id=uid).delete()
+            for model in (m.LoginSession, m.AccountGrant, m.Appearance, m.AuthIdentity):
+                db.query(model).filter(model.user_id.in_([uid, peer])).delete()
+            db.query(m.User).filter(m.User.id.in_([uid, peer])).delete()
+        engine.dispose()
+
+
+if __name__ == "__main__":
+    exercise() if "--driver" in sys.argv else run()

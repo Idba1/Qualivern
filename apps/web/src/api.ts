@@ -81,7 +81,7 @@ export function makeClient(csrfToken?: string) {
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     })
     if (!response.ok) {
-      if (response.status === 401 && csrfToken && !path.startsWith('/auth/')) {
+      if (response.status === 401 && csrfToken && (!path.startsWith('/auth/') || path === '/auth/oauth/links')) {
         window.dispatchEvent(new Event(sessionEnded))
       }
       const problem = await response.json().catch(() => ({}))

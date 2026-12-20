@@ -74,7 +74,7 @@ function EditMember({original, path, finish}: {
           <option value="author">Member and author</option>
         </select>
       </div>
-      <p>Authors can prepare requirements and test cases. This role grants no review rights.</p>
+      <p>The author role grants no review or administration rights.</p>
       {changed ? <div role="alert" className="conflict stack">
         <strong>Access changed while you were editing</strong>
         <p>Current access is {changed.value.state === 'revoked' ? 'revoked' : changed.value.roles.map(label).join(', ')}.</p>

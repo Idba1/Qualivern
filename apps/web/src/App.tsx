@@ -5,6 +5,7 @@ import { browserClient, defaults, failure, guest, sessionEnded, type Appearance,
 import { AccountContext, Brand, Busy, InputError, Notice } from './ui'
 import { Workspace, ProjectEditor, Projects, ProjectArea } from './Projects'
 import { AppearanceSettings, theme } from './Appearance'
+import { callbackError, ProviderLogin, SignInMethods } from './Providers'
 
 type Login = { session: Session; api: Client }
 const logoutKey = 'qv:pending-logout'
@@ -28,7 +29,17 @@ export function App() {
   const [message, setMessage] = useState('')
   const [cycle, setCycle] = useState(0)
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const [callback] = useState(() => new URLSearchParams(search).get('oauth'))
+
+  useEffect(() => {
+    // The fragment is an untrusted navigation hint. The API decides who is signed in or linked.
+    if (callback !== null) {
+      void navigate(callback === 'signed_in' ? '/projects' : '/account', {
+        replace: true, state: { oauth: callback === 'linked' ? null : callback },
+      })
+    }
+  }, [callback, navigate])
 
   function clearAccount() {
     setLogin(undefined)
@@ -41,9 +52,11 @@ export function App() {
   }
 
   useEffect(() => {
-    const { signal } = new AbortController()
+    const controller = new AbortController()
+    const { signal } = controller
     function end() {
       clearAccount()
+      document.title = 'Sign in · Qualivern'
       setStage('guest')
       setMessage('Your session ended. Sign in again.')
     }
@@ -65,13 +78,7 @@ export function App() {
     window.addEventListener('online', update, { signal })
     window.addEventListener('offline', update, { signal })
     window.addEventListener('pageshow', restore, { signal })
-    return () => {
-      window.removeEventListener(sessionEnded, end)
-      window.removeEventListener('storage', accountChanged)
-      window.removeEventListener('online', update)
-      window.removeEventListener('offline', update)
-      window.removeEventListener('pageshow', restore)
-    }
+    return () => controller.abort()
   }, [])
 
   useEffect(() => {
@@ -85,14 +92,20 @@ export function App() {
       try {
         const { value: session } = await guest<Session>('/auth/session', undefined, signal)
         const api = await browserClient(signal)
-        if (!signal.aborted) setLogin({ session, api })
+        if (!signal.aborted) {
+          if (callback === 'signed_in') localStorage.setItem(accountChange, crypto.randomUUID())
+          setLogin({ session, api })
+        }
       } catch (e) {
-        if (!signal.aborted) setStage(failure(e).status === 401 ? 'guest' : 'error')
+        if (!signal.aborted) {
+          if (callback !== null) setMessage(callbackError(callback))
+          setStage(failure(e).status === 401 ? 'guest' : 'error')
+        }
       }
     }
     void restore()
     return () => controller.abort()
-  }, [cycle])
+  }, [cycle, callback])
 
   useEffect(() => {
     if (!login) return
@@ -115,6 +128,7 @@ export function App() {
   async function signOut() {
     const api = login?.api
     clearAccount()
+    document.title = 'Sign in · Qualivern'
     setMessage('')
     setStage('loading')
     localStorage.setItem(logoutKey, 'pending')
@@ -133,6 +147,7 @@ export function App() {
       { path: '/projects/:projectId/settings', element: <ProjectArea page="settings" key={pathname} /> },
       { path: '/projects/:projectId/members', element: <ProjectArea page="members" key={pathname} /> },
       { path: '/appearance', element: <Workspace title="Appearance"><AppearanceSettings /></Workspace> },
+      { path: '/account', element: <Workspace title="Sign-in methods"><SignInMethods /></Workspace> },
       { path: '*', element: <Workspace title="Projects"><Projects/></Workspace> },
   ])
 
@@ -150,6 +165,7 @@ export function App() {
           setStage('loading')
           setMessage('')
           setLogin(user)
+          if (callback !== null) void navigate('/projects', {replace: true})
         }} /> : stage === 'loading' ? <Busy>Checking your session…</Busy>
           : stage === 'pending' ? <div className="stack">
             <h1>Signed out on this device</h1>
@@ -205,7 +221,7 @@ function SignIn({onLogin, offline, message}: { onLogin: (login: Login) => void; 
   return <>
     <div className="login-copy">
       <h1>Sign in to Qualivern</h1>
-      <p>Enter your work email and password to continue.</p>
+      <p>Use your work email or a linked account.</p>
     </div>
     {(error || offline) && <Notice>{offline ? 'You’re offline. Reconnect to sign in.' : error}</Notice>}
     <form className="stack" onSubmit={submit} noValidate>
@@ -230,6 +246,7 @@ function SignIn({onLogin, offline, message}: { onLogin: (login: Login) => void; 
         {busy ? 'Signing in…' : <>Sign in <ArrowRight/></>}
       </button>
     </form>
+    <ProviderLogin locked={busy || offline} setBusy={setBusy}/>
     <div className="help"><LifeBuoy/><div><strong>Need access?</strong>
       <p>Contact your workspace administrator to request an account or reset your password.</p>
     </div></div>

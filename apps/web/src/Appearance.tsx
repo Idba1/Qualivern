@@ -61,7 +61,7 @@ export function AppearanceSettings() {
     <PageTitle title="Appearance" intro="Personal settings apply to your account across all projects."/>
     <section className="appearance-layout">
       <aside className="panel preview">
-        <h2>Preview</h2>
+        <h2>Live preview</h2>
         <div className="preview-board" {...theme(draft)}>
           <div className="panel preview-card">
             <span className="preview-label">Project overview</span>
@@ -71,26 +71,31 @@ export function AppearanceSettings() {
           </div>
         </div>
         <p aria-live="polite" aria-atomic="true">{summarize(draft)}</p>
+        {conflict && <Conflict review={() => resolve(true)} discard={() => resolve(false)}>
+          <strong>{summarize(conflict.value)}</strong>
+        </Conflict>}
+        {!conflict && save.error && <Notice>{save.error.message} Your draft is still here.</Notice>}
+        {!appearance.tag && <Notice>Refresh to retrieve a current settings version before saving.</Notice>}
+        {saved && <Notice ok>Preferences saved.</Notice>}
+        <div className="stack preview-actions">
+          <button className="primary" disabled={!dirty || !!conflict || save.busy || !appearance.tag || offline}
+            onClick={submit}>{save.busy ? 'Saving…' : 'Save preferences'}</button>
+          <button type="button" className="secondary" disabled={save.busy} onClick={() => edit(defaults)}><RotateCcw/>Reset to default</button>
+          <button className="ghost" disabled={save.busy} onClick={() => navigate(from)}>Back</button>
+        </div>
       </aside>
       <div className="panel">
         <fieldset disabled={save.busy} className="personalization">
           <legend className="sr-only">Personal appearance</legend>
           <fieldset>
-            <legend>Color mode</legend>
+            <legend>Theme mode</legend>
             <div className="choices">
               {modes.map(mode => <Choice key={mode} value={mode} selected={draft.mode} name="mode" set={() => edit({mode})}>
                 {mode === 'light' ? <Sun/> : mode === 'dark' ? <Moon/> : <Monitor/>}{label(mode)}
               </Choice>)}
             </div>
+            <p className="hint">System follows this device’s light or dark setting.</p>
           </fieldset>
-          <fieldset>
-            <legend>Accent color</legend>
-            <div className="choices swatches">
-              {accents.map(accent => <Choice key={accent} value={accent} selected={draft.accent}
-                name="accent" set={() => edit({accent})}>
-                <span className="swatch" data-accent={accent}/>{label(accent)}
-              </Choice>)}
-            </div>
             <div className="device">
               <div><strong id="device-color-title">Use device color</strong>
                 <p id="device-color-note">Unavailable on the web. {draft.deviceColor
@@ -98,6 +103,14 @@ export function AppearanceSettings() {
               </div>
               <input type="checkbox" role="switch" disabled checked={draft.deviceColor}
                 aria-labelledby="device-color-title" aria-describedby="device-color-note"/>
+            </div>
+          <fieldset>
+            <legend>Accent color</legend>
+            <div className="choices swatches">
+              {accents.map(accent => <Choice key={accent} value={accent} selected={draft.accent}
+                name="accent" set={() => edit({accent})}>
+                <span className="swatch" data-accent={accent}/>{label(accent)}
+              </Choice>)}
             </div>
           </fieldset>
           <fieldset>
@@ -110,20 +123,6 @@ export function AppearanceSettings() {
             </div>
           </fieldset>
         </fieldset>
-        {conflict && <Conflict review={() => resolve(true)} discard={() => resolve(false)}>
-          <strong>{summarize(conflict.value)}</strong>
-        </Conflict>}
-        {!conflict && save.error && <Notice>{save.error.message} Your draft is still here.</Notice>}
-        {!appearance.tag && <Notice>Refresh to retrieve a current settings version before saving.</Notice>}
-        {saved && <Notice ok>Preferences saved.</Notice>}
-        <div className="form-actions">
-          <button type="button" className="ghost" disabled={save.busy} onClick={() => edit(defaults)}><RotateCcw/>Reset</button>
-          <div className="actions">
-            <button className="secondary" disabled={save.busy} onClick={() => navigate(from)}>Back</button>
-            <button className="primary" disabled={!dirty || !!conflict || save.busy || !appearance.tag || offline}
-              onClick={submit}>{save.busy ? 'Saving…' : 'Save preferences'}</button>
-          </div>
-        </div>
       </div>
     </section>
   </>

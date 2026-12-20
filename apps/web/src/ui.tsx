@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { useBlocker } from 'react-router'
 import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, LoaderCircle, RotateCw } from 'lucide-react'
 import { failure, newIntent, RequestError, type Appearance, type Client, type Page, type Resource, type Session } from './api'
+import brand from './assets/brand.svg'
 
 export type Account = {
   session: Session
@@ -19,11 +20,8 @@ export function useAccount() {
 }
 
 export function Brand() {
-  return <div className="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
-    <rect width="36" height="36" rx="9" fill="#3730A3"/>
-    <circle cx="17.5" cy="17" r="10" stroke="white" strokeWidth="2.6" fill="none"/>
-    <path d="M13 17l3.3 3.3L23 13.4M23 24l5 5" stroke="white" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg><span>Qualivern</span></div>
+  return <div className="brand"><span className="brand-mark"><img src={brand} alt=""/></span>
+    <span>Qualivern<small>Enterprise QE</small></span></div>
 }
 
 export function Avatar({ name }: { name: string }) {

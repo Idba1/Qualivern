@@ -2,12 +2,15 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { Link, NavLink, useLocation, useNavigate, useParams } from 'react-router'
 import {
   ArrowLeft, ArrowUpRight, ChevronRight, CircleDashed, ClipboardList, FileText, Folder,
-  FolderOpen, FolderPlus, LayoutDashboard, LockKeyhole, LogOut, Menu, Palette, PanelLeft,
+  Fingerprint, FolderPlus, LayoutDashboard, LockKeyhole, LogOut, Menu, Palette, PanelLeft,
   Plus, RotateCw, Search, Settings2, ShieldCheck, Users, X,
 } from 'lucide-react'
 import { independentPolicy, type Dashboard, type Project, type Resource, type Settings } from './api'
 import { Avatar, Brand, Conflict, InputError, label, Notice, PageTitle, useAccount, useDraft, useList, useResource, useWrite } from './ui'
 import { Members } from './Members'
+import projectsIcon from './assets/projects.svg'
+import settingsIcon from './assets/project-settings.svg'
+import signOutIcon from './assets/sign-out.svg'
 
 function policyName(id: string) {
   return id === independentPolicy ? 'Independent review' : 'Policy ' + id
@@ -26,27 +29,30 @@ export function Workspace({title, project, children}: {
   const url = '/projects/' + project?.id
   const main = useRef<HTMLElement>(null)
   const nav = <>
-    <nav aria-label="Workspace">
+    <nav aria-label="Workspace" onClick={event => {
+      if (drawer.current?.open && (event.target as Element).closest('a')) drawer.current.close()
+    }}>
       <span className="nav-label">Workspace</span>
       <NavLink to="/projects" end aria-current={pathname === '/' ? 'page' : undefined}
-        className={pathname === '/' ? 'active' : undefined}><FolderOpen/>Projects</NavLink>
+        className={pathname === '/' ? 'active' : undefined}><span className="nav-icon"><img src={projectsIcon} alt=""/></span>Projects</NavLink>
       {project && <>
         <span className="nav-label">Current project</span>
         <NavLink to={url} end><LayoutDashboard/>Dashboard</NavLink>
-        <NavLink to={url+'/settings'}><Settings2/>Project settings</NavLink>
+        <NavLink to={url+'/settings'}><span className="nav-icon"><img src={settingsIcon} alt=""/></span>Project settings</NavLink>
         {canAdminister(project) && <NavLink to={url+'/members'}><Users/>Members</NavLink>}
       </>}
       <span className="nav-label">Personal</span>
       <NavLink to="/appearance" state={{ from: pathname }}><Palette/>Appearance</NavLink>
+      <NavLink to="/account"><Fingerprint/>Sign-in methods</NavLink>
     </nav>
     <div className="account">
       <Avatar name={session.displayName}/><strong>{session.displayName}</strong>
-      <button type="button" aria-label="Sign out" title="Sign out" className="icon-button" onClick={signOut}><LogOut/></button>
+      <button type="button" className="secondary" onClick={signOut}><span className="nav-icon"><img src={signOutIcon} alt=""/></span>Sign out</button>
     </div>
   </>
   useEffect(() => {
     document.title = title+' · Qualivern'
-    drawer.current?.close()
+    if (drawer.current?.open) drawer.current.close()
     main.current?.focus({preventScroll: true})
     window.scrollTo({top: 0})
   }, [pathname, title])
@@ -95,7 +101,7 @@ export function Projects() {
   if (search) params.set('q', search)
   const path = '/projects?' + params.toString()
   return <>
-    <PageTitle title="Project workspaces" intro="Open a project to view its requirements, test coverage and access settings.">
+    <PageTitle title="Project workspaces" intro="Open a project to view its dashboard, settings and your access.">
       {session.canCreateProject && session.governancePolicyIds.length > 0 &&
         <Link to="/projects/new" className="primary"><Plus/>New project</Link>}
     </PageTitle>
@@ -261,7 +267,7 @@ export function ProjectEditor({project, existing, onSave}: {
   return <div className="editor stack">
     <Link className="back" to={back}><ArrowLeft/>{project?'Back to dashboard':'Back to projects'}</Link>
     <PageTitle title={project?'Project settings':'New project'}
-      intro={project ? 'Manage workspace details and view the review policy.' : 'Create a workspace for your requirements and tests.'}/>
+      intro={project ? 'View project details and the review policy.' : 'Name your workspace and choose a review policy.'}/>
     <form className="panel" onSubmit={submit} noValidate onChange={() => {setSaved(false); save.clear()}}>
       <fieldset disabled={save.busy || !editable} className="stack">
         <div className="field">
