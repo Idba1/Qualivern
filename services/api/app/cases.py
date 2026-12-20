@@ -97,9 +97,14 @@ class CasePage(Page):
     archived: bool = False
 
 
-def _content_hash(title, category, priority, preconditions, steps):
-    return digest("case-v1", title, category, priority, preconditions,
-                  [[s["action"], s["data"], s["expected"], sorted(s["sources"])] for s in steps])
+def _content_hash(title, category, priority, preconditions, steps, *, legacy=False):
+    content = [[s["action"], s["data"], s["expected"], sorted(s["sources"])] for s in steps]
+    # Only the authored claim matters, not derived fields such as "holds".
+    claims = [[s["input"], s["predicate"]["expects"]] if (s.get("predicate") or {}).get("expects")
+              else None for s in steps]
+    if legacy or not any(claims):
+        return digest("case-v1", title, category, priority, preconditions, content)
+    return digest("case-v2", title, category, priority, preconditions, content, claims)
 
 
 def _head(db, case_id):
@@ -288,11 +293,14 @@ def create_generation(projectId: UUID, payload: GenerationInput, request: Reques
     for draft in result.cases:
         steps_ = [{"action": s.action, "data": s.data, "expected": s.expected, "sources": s.sources,
                    "input": s.input, "predicate": s.predicate} for s in draft.steps]
-        hash_ = _content_hash(draft.title, draft.category, None, None,
-                              [{**s, "sources": [str(item.clause_id) for item in s["sources"]]} for s in steps_])
-        if hash_ in existing:
+        content = [{**s, "sources": [item.clause_id for item in s["sources"]]} for s in steps_]
+        hash_ = _content_hash(draft.title, draft.category, None, None, content)
+        # Do not regenerate identical examples stored before claims were included in case hashes.
+        duplicate = existing.get(hash_) or existing.get(
+            _content_hash(draft.title, draft.category, None, None, content, legacy=True))
+        if duplicate:
             record.skipped = [*record.skipped, {"category": draft.category, "clauseId": draft.clause_id,
-                                                "reason": "duplicate", "caseCode": existing[hash_]}]
+                                                "reason": "duplicate", "caseCode": duplicate}]
             continue
         count += 1
         case = TestCase(id=uuid4(), project_id=projectId, requirement_id=requirement.id, code=f"TC-{count}",
@@ -384,8 +392,9 @@ def revise_case(projectId: UUID, caseId: UUID, payload: CaseInput, request: Requ
     for ordinal, step in enumerate(payload.steps, 1):
         before = previous.get(ordinal)
         # Structured rule input survives only while the step's data and expectation are unchanged.
-        same = before and before["testData"] == [item.model_dump() for item in step.testData] \
-            and before["assertion"]["expected"] == step.expected
+        same = (before and before["testData"] == [item.model_dump() for item in step.testData]
+                and before["assertion"]["expected"] == step.expected
+                and {s["clauseId"] for s in before["assertion"]["sources"]} == set(map(str, step.sourceClauseIds)))
         sources = []
         for key in dict.fromkeys(step.sourceClauseIds):
             clause = clauses[key]
@@ -405,7 +414,10 @@ def revise_case(projectId: UUID, caseId: UUID, payload: CaseInput, request: Requ
     preconditions = (payload.preconditions or "").strip() or None
     hash_ = _content_hash(payload.title, head.category, payload.priority, preconditions,
                           [{**s, "sources": [str(item.clause_id) for item in s["sources"]]} for s in steps])
-    if hash_ == head.content_hash:
+    # Recompute the prior revision using the same format, including for immutable v1 records.
+    prior = [{"action": s["action"], "data": s["testData"], **s["assertion"],
+              "sources": [item["clauseId"] for item in s["assertion"]["sources"]]} for s in previous.values()]
+    if hash_ == _content_hash(head.title, head.category, head.priority, head.preconditions, prior):
         raise Problem(422, "no_change", errors=[{"pointer": "/steps", "code": "unchanged"}])
     # The successor keeps the generation and source revision. The original stays intact.
     _store(db, case, head, membership, head.generation_id, head.source_version_id, "edited", head.category,

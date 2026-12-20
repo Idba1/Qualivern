@@ -18,7 +18,7 @@ from hashlib import sha256
 
 from app.generation import HOLDS
 
-METHOD = "rules-v1"
+METHOD = "rules-v2"
 BLOCKING = ("structural", "unsupported", "contradicted")
 NUMBER = re.compile(r"(?<![\w.])-?\d[\d,]*(?:\.\d+)?(?![\w])")
 
@@ -36,6 +36,14 @@ def _numbers(text):
 
 def _same_text(left, right):
     return " ".join(left.split()) == " ".join(right.split())
+
+
+def _matches_input(data, value, unit):
+    """Only a single explicit measurement can be bound to the claim without guessing."""
+    if len(data) != 1:
+        return False
+    measurement = re.fullmatch(r"(-?[0-9]+(?:\.[0-9]+)?)\s+(.+)", data[0]["value"].strip())
+    return bool(measurement and measurement[2] == unit and Decimal(measurement[1]) == value)
 
 
 def _verdict(rule, value, expects):
@@ -61,17 +69,18 @@ def _rule_evidence(rule):
             ("id", "clauseId", "condition", "comparator", "threshold", "unit", "consequence", "otherwise")}
 
 
-def _check(step, rules):
+def _check(step, rules, stale):
     expected = step["expected"]
     sources = step["sources"]
-    cited = [{"clauseId": item["clause_id"], "kind": item["kind"], "text": item["text"]} for item in sources]
+    cited = [{"clauseId": item["clause_id"], "kind": item["kind"], "text": item["text"],
+              "start": item.get("start"), "end": item.get("end")} for item in sources]
     evidence = {"expected": expected, "claim": None, "sources": cited}
     if not expected or not expected.strip():
         return "structural", "missing_expected", None, evidence
     if not sources:
         return "structural", "missing_source", None, evidence
     for item in sources:
-        if sha256(item["text"].encode()).hexdigest() != item["fragment_hash"]:
+        if not item.get("span_matches", True) or sha256(item["text"].encode()).hexdigest() != item["fragment_hash"]:
             return "unsupported", "citation_mismatch", item["clause_id"], evidence
 
     claim = None
@@ -79,6 +88,10 @@ def _check(step, rules):
         claim = {"value": step["input"].get("value"), "unit": step["input"].get("unit"),
                  "expects": step["predicate"]["expects"]}
         evidence["claim"] = claim
+    if stale:
+        # Preserve the original citations for inspection without evaluating superseded rules.
+        evidence.update(sourceVersionId=step.get("source_version_id"), approvedVersionId=step.get("approved_version_id"))
+        return "held", "stale_source", None, evidence
     cited_rules = [rules[item["clause_id"]] for item in sources if item["clause_id"] in rules]
 
     # Every number in the expectation must come from a cited clause, a cited confirmed rule or the claim.
@@ -107,6 +120,9 @@ def _check(step, rules):
             return "held", "unit_mismatch", None, evidence
         # Text without a confirmed rule ("refunds normally allowed") defers to a person.
         return "held", "rule_not_confirmed", None, evidence
+    if step.get("test_data") and not _matches_input(step["test_data"], value, claim["unit"]):
+        evidence["testData"] = step["test_data"]
+        return "held", "input_mismatch", None, evidence
     verdicts = [(rule, *_verdict(rule, value, claim["expects"])) for rule in relevant]
     evidence["rules"] = [dict(_rule_evidence(rule), holds=holds, verdict=klass)
                          for rule, klass, _, holds in verdicts]
@@ -128,13 +144,7 @@ def evaluate(steps, rules, stale):
         findings.append({"step": None, "assertion_id": None, "clause_id": None, "class": "structural",
                          "reason": "step_order", "evidence": {"ordinals": [step["ordinal"] for step in steps]}})
     for step in steps:
-        if stale:
-            # The wrong revision goes on hold. Its old rules are not evaluated (FR-M04.02).
-            klass, reason, clause_id = "held", "stale_source", None
-            evidence = {"expected": step["expected"], "sourceVersionId": step.get("source_version_id"),
-                        "approvedVersionId": step.get("approved_version_id")}
-        else:
-            klass, reason, clause_id, evidence = _check(step, rules)
+        klass, reason, clause_id, evidence = _check(step, rules, stale)
         findings.append({"step": step["ordinal"], "assertion_id": step["assertion_id"], "clause_id": clause_id,
                          "class": klass, "reason": reason, "evidence": evidence})
     classes = {item["class"] for item in findings}

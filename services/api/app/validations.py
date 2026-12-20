@@ -62,18 +62,31 @@ def _assertions(db, head, approved):
     source = db.get(RequirementVersion, head.source_version_id)
     clauses = {item.id: item for item in db.scalars(select(RequirementClause).where(
         RequirementClause.requirement_version_id == source.id))}
+
+    def citation(item):
+        clause = clauses.get(item.clause_id)
+        return {
+            "clause_id": str(item.clause_id), "kind": item.support_kind,
+            "start": item.span_start, "end": item.span_end,
+            "text": _clause_text(db, source, clause) if clause else "",
+            "span_matches": clause is not None and (item.span_start, item.span_end) ==
+                            (clause.span_start, clause.span_end),
+            "fragment_hash": item.fragment_hash,
+        }
+
     steps = []
     for step in db.scalars(select(TestStep).where(TestStep.case_version_id == head.id).order_by(TestStep.ordinal)):
         assertion = db.scalar(select(Assertion).where(Assertion.step_id == step.id))
+        if assertion is None:
+            steps.append({"ordinal": step.ordinal, "assertion_id": None, "expected": None, "sources": []})
+            continue
         citations = db.scalars(select(AssertionSource).where(AssertionSource.assertion_id == assertion.id)
                                .order_by(AssertionSource.span_start)).all()
         steps.append({
             "ordinal": step.ordinal, "assertion_id": str(assertion.id), "expected": assertion.expected,
-            "input": assertion.input, "predicate": assertion.predicate,
+            "input": assertion.input, "predicate": assertion.predicate, "test_data": step.test_data,
             "source_version_id": str(source.id), "approved_version_id": str(approved.id) if approved else None,
-            "sources": [{"clause_id": str(item.clause_id), "kind": item.support_kind,
-                         "text": _clause_text(db, source, clauses[item.clause_id]),
-                         "fragment_hash": item.fragment_hash} for item in citations],
+            "sources": [citation(item) for item in citations],
         })
     return steps
 
@@ -130,7 +143,8 @@ def create_validation(projectId: UUID, caseId: UUID, payload: ValidationInput, r
                       response: Response, db: Db, actor: Actor):
     write = Write(db, request, actor, payload)
     if (replayed := _replay(write, response, db, actor, projectId)) is not None:
-        return replayed
+        # The immutable findings replay, but freshness must reflect intervening edits.
+        return get_validation(projectId, UUID(replayed["id"]), db, actor)
     _, membership = _author(db, actor, projectId)
     case = _load_case(db, projectId, caseId, lock=True)
     if case.archived_at:
@@ -139,6 +153,9 @@ def create_validation(projectId: UUID, caseId: UUID, payload: ValidationInput, r
     if head.id != payload.caseVersionId:
         raise Problem(409, "case_version_not_current",
                       errors=[{"pointer": "/caseVersionId", "code": "not_head"}])
+    # Share the baseline lock with other checks, excluding M02 activation until the attempt is stored.
+    db.execute(select(func.pg_advisory_xact_lock_shared(
+        int.from_bytes(bytes.fromhex(digest("baseline", projectId))[:8], signed=True))))
     approved, rules, stale, hash_ = _context(db, case, head)
     outcome, findings = verifier.evaluate(_assertions(db, head, approved), rules, stale)
     baseline = db.scalar(select(Baseline.id).where(Baseline.project_id == projectId,

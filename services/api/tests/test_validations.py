@@ -86,13 +86,70 @@ def test_structure_and_citations_are_checked_first():
     tampered = step("Approve the refund of 5000 BDT", "5000", "consequence")
     tampered["sources"][0]["fragment_hash"] = "0" * 64
     assert classes([tampered], {"c1": V1}) == ("blocked", [("unsupported", "citation_mismatch")])
+    shifted = step("Approve the refund of 5000 BDT", "5000", "consequence")
+    shifted["sources"][0]["span_matches"] = False
+    assert classes([shifted], {"c1": V1}) == ("blocked", [("unsupported", "citation_mismatch")])
+    assert classes([step(" ", text=None)], {}, stale=True) == ("blocked", [("structural", "missing_expected")])
     gap = [step("Approve the refund of 5000 BDT", "5000", "consequence", ordinal=2)]
     assert classes(gap, {"c1": V1})[1][0] == ("structural", "step_order")
+
+
+def test_a_claim_cannot_replace_the_actual_input_or_select_one_of_several_values():
+    claim = step("Approve the refund", "5000", "consequence")
+    claim["test_data"] = [{"name": "Refund", "value": "5000.00 BDT"}]
+    assert classes([claim], {"c1": V1}) == ("clear", [("supported", "rule_agrees")])
+    for values in (["6000 BDT"], ["5000 USD"], ["5000 BDT", "6000 BDT"]):
+        claim["test_data"] = [{"name": "Refund", "value": value} for value in values]
+        assert classes([claim], {"c1": V1}) == ("held", [("held", "input_mismatch")])
 
 
 def validate(client, project, headers, case_id, version_id):
     return client.post(url(project, "cases", case_id, "validations"), headers=write(headers),
                        json={"caseVersionId": version_id})
+
+
+def test_claim_only_change_invalidates_attempt_even_on_retry(client, db, make_user):
+    project, _, author, _, _, requirement, rule = approved(client, db, make_user)
+    cases = generate(client, project, author, requirement, ["functional"], {rule: "1"}).json()["cases"]
+    case_id = next(item["id"] for item in cases if item["origin"] == "rule_example")
+    path = url(project, "cases", case_id)
+    opened = client.get(path, headers=author)
+    head = opened.json()["head"]
+    payload, headers = {"caseVersionId": head["id"]}, write(author)
+    attempt = client.post(path + "/validations", headers=headers, json=payload).json()
+    assert attempt["outcome"] == "clear"
+    step, = head["steps"]
+    evidence = attempt["findings"][0]["evidence"]
+    assert evidence["sources"] == step["assertion"]["sources"]
+    edit = {"title": head["title"], "steps": [{"action": step["action"], "testData": step["testData"],
+            "expected": step["assertion"]["expected"], "sourceClauseIds": [rule],
+            "claim": {"value": "1", "unit": "seconds", "expects": "not_consequence"}}]}
+    saved = client.post(path + "/versions", headers=write(author, opened.headers["etag"]), json=edit)
+    assert saved.status_code == 200, saved.text
+    revised = saved.json()["head"]
+    assert revised["contentHash"] != head["contentHash"]
+    assert client.post(path + "/versions", headers=write(author, saved.headers["etag"]),
+                       json=edit).json()["code"] == "no_change"
+    retry = client.post(path + "/validations", headers=headers, json=payload).json()
+    assert retry == {**attempt, "current": False}
+    checked = validate(client, project, author, case_id, revised["id"]).json()
+    assert checked["attempt"] == 2 and checked["findings"][0]["class"] == "contradicted"
+
+
+def test_verifier_upgrade_requires_a_fresh_attempt_without_rewriting_history(client, db, make_user, monkeypatch):
+    project, _, author, reader, _, requirement, rule = approved(client, db, make_user)
+    case_id = generate(client, project, author, requirement, ["boundary"], {rule: "1"}).json()["cases"][0]["id"]
+    path = url(project, "cases", case_id)
+    version_id = client.get(path, headers=reader).json()["head"]["id"]
+    with monkeypatch.context() as old:
+        old.setattr(verifier, "METHOD", "rules-v1")
+        first = validate(client, project, author, case_id, version_id).json()
+    assert first["current"] and first["method"] == "rules-v1"
+    assert not client.get(path, headers=reader).json()["latestValidation"]["current"]
+    second = validate(client, project, author, case_id, version_id).json()
+    assert second["current"] and second["method"] == "rules-v2"
+    assert second["inputHash"] != first["inputHash"]
+    assert client.get(url(project, "validations", first["id"]), headers=reader).json() == {**first, "current": False}
 
 
 def test_generated_cases_validate_and_attempts_are_immutable(client, db, make_user):
@@ -140,7 +197,8 @@ def test_generated_cases_validate_and_attempts_are_immutable(client, db, make_us
     second = validate(client, project, author, by_code["TC-2"], revised.json()["head"]["id"]).json()
     assert second["outcome"] == "blocked"
     assert [(f["class"], f["reasonCode"]) for f in second["findings"]] == [
-        ("unsupported", "value_not_in_source"), ("held", "one_way_rule"), ("held", "one_way_rule")]
+        ("unsupported", "value_not_in_source"), ("held", "input_mismatch"), ("held", "one_way_rule")]
+    assert second["findings"][1]["evidence"]["testData"] == steps[1]["testData"]
     listed = client.get(url(project, "cases", by_code["TC-2"], "validations"), headers=reader).json()["items"]
     assert [(item["id"], item["current"], item["caseRevision"]) for item in listed] == [
         (second["id"], True, 2), (result["id"], False, 1)]
@@ -191,6 +249,7 @@ def test_a_two_way_rule_contradicts_and_a_new_baseline_puts_old_cases_on_hold(cl
     held = validate(client, project, author, case_id, revised.json()["head"]["id"]).json()
     assert held["outcome"] == "held"
     assert {f["reasonCode"] for f in held["findings"]} == {"stale_source"}
+    assert held["findings"][0]["evidence"]["sources"] == steps[0]["assertion"]["sources"]
     assert client.get(url(project, "validations", blocked["id"]), headers=reader).json()["current"] is False
 
 

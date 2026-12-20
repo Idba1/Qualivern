@@ -6362,7 +6362,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Replaces any earlier claim. Without it, an unchanged expectation keeps its claim and a changed one loses it."
+                  "description": "Replaces any earlier claim. Omission or null retains the existing claim only if the test data, expectation and cited clauses are unchanged. When test data is present the verifier requires one matching number and unit."
                 }
               },
               "required": [
@@ -6450,7 +6450,7 @@
           },
           "method": {
             "type": "string",
-            "const": "rules-v1"
+            "enum": ["rules-v1", "rules-v2"]
           },
           "origin": {
             "type": "string",
@@ -6552,6 +6552,7 @@
               "one_way_rule",
               "rule_not_confirmed",
               "unit_mismatch",
+              "input_mismatch",
               "conflicting_sources",
               "not_representable",
               "rule_agrees",
@@ -6610,7 +6611,7 @@
           },
           "method": {
             "type": "string",
-            "const": "rules-v1"
+            "enum": ["rules-v1", "rules-v2"]
           },
           "origin": {
             "type": "string",
