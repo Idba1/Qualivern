@@ -71,3 +71,14 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 | Queue and handover | Recorded blockers D2 and D3 for all later modules. | Pending | Resolve with `git log -1 --format=%h --grep="M02 Record the implementation queue"` |
 | M02 review (FR-M02.06–07) after owner D2 direction "Authors can't approve; administrators assign independent reviewers" | Migration 0004 with round trip, 2 operations, 87 API tests, 12 web tests, 17 Android unit tests, Chrome run with a separate reviewer. No device. | Pending | bb60732, 27ddd01, a08e391 |
 | M03 rule-based generation after owner instruction "proceed with M03 rule-based generation" | Migration 0005 with round trip, 6 operations, 91 API tests, 14 web tests, 20 Android unit tests, Chrome run through generation. No model, no device. | Pending | a21e513, 54d5e60, bc2960a |
+
+## M04 • Autonomous workflow resumed
+
+21 December 2026 (UTC+06). The project owner requested resuming the first eligible unfinished task without repeating completed work. Codex (GPT-6 family) reviewed main at `511424a`, continued five in-progress M04 web files and completed the deterministic client work. See [progress](PROGRESS.md) for commands and coverage. Human review and acceptance remain pending. This session made no push or product model call.
+
+| Work | Evidence and limitations | Human review | Commit |
+|---|---|---|---|
+| M04 API | Existing validation endpoints and migration at 511424a. Added claim-aware hashes, span and input checks, versioned freshness and retry regression tests. 100 API tests passed. | Pending | 11faa58 |
+| M04 web and Chrome | Fixed an incomplete rule fixture caught by type checking. Changed the Chrome check from a single-step case number to the boundary case title after a timeout. Build, 18 tests and five viewport checks passed. | Pending | 9213094 |
+| M04 Android | Added validation, history and claim editing. The sandbox could not read the debug certificate. The authorized offline build, 23 unit tests and lint passed with one existing lint warning. No device run. | Pending | d3f62da |
+| Handover | Recorded evidence and M05 as next, including the outstanding FR-M04.06 submission step. | Pending | Resolve with `git log -1 --format=%h -- docs/project/PROGRESS.md` |

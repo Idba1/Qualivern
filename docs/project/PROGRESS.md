@@ -1,3 +1,21 @@
+# M04 • Deterministic validation • 21 December 2026
+
+**Authors can validate a draft and inspect per-assertion evidence on web and Android.** A clear attempt grants no approval. [M05 is next](implementation-queue.md), starting with submission of a fixed snapshot under FR-M04.06. Human acceptance is pending.
+
+## Resumed work
+
+The checkout started on main at `511424a` with the three [validation operations](../api/openapi.json) and migration 0006 already present. Five web files contained unfinished M04 changes. They were reviewed and continued. No database migration was needed.
+
+- **API `11faa58`.** The verifier now checks the cited span and digest, retains the original expectation and text for historical inspection, and checks claims against supplied test data. With test data present, a claim needs one matching measured value and unit. Mismatches are held for a person. A claim-only change creates a new revision. A retried validation returns its original findings with current freshness. Baseline activation cannot split one validation across two snapshots.
+- **Web `9213094` and Android `d3f62da`.** Reviewers can specify an alternative outcome when confirming a two-way rule. Authors can specify the claimed outcome for a measured input, validate an active case and revalidate after changes. Project members can inspect evidence and older attempts. The service rejects a request for a superseded head. Earlier `rules-v1` validations remain visible and require a fresh `rules-v2` check. Analysis and generation retain their original versions.
+
+## Verification and limits
+
+- The [local tools](../setup/local-development.md) verified the private PostgreSQL 18.7 cluster and role separation. Both databases were already at 0006. `python scripts/m01.py test` passed 100 tests on `qualivern_test`, including OpenAPI checks, the refund fixture, claim changes, verifier version changes, retries, stale sources and authorization. No migration downgrade was run.
+- In `apps/web`, `npm.cmd run build` (including type check) and `npm.cmd test` passed with 18 tests. `python scripts/browser_qa.py` passed at 360, 390, 768, 1024 and 1440 px. Reviewed the narrow and wide validation screenshots. A separate database connection confirmed three supported findings on revision 1 and an unsupported value, a hold and a contradiction on revision 2. The first attempt stayed readable and out of date. The script removes its synthetic fixtures.
+- In `apps/android`, offline `assembleDebug`, `testDebugUnitTest` (23 passed) and `lintDebug` passed. Lint retained one `OldTargetApi` warning. The SDK XML version warning also remains. No emulator or physical device run.
+- Coverage addresses the deterministic paths of FR-M04.01–05, W-M04.01–05, A-M04.01–05 and QR-06.01. The verifier checks explicit claims and exact criteria. It cannot infer arbitrary prose. It runs inline. Failed requests can be retried, with no persistent pending job for a validator outage. Model advice stays disabled under D3. No case review, execution or acceptance occurred.
+
 # M03 • Rule-based generation implemented • 21 December 2026
 
 **M01, M02 and the rule-based part of M03 run on the API, web and native clients. Nothing is accepted.** Model generation (FR-M03.02) and edge cases stay disabled until D3. The [implementation queue](implementation-queue.md) names the deterministic part of M04 as next.
