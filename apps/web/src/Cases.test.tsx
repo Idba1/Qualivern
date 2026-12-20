@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 import {
-  defaults, independentPolicy, type FrozenClause, type Generation, type Requirement, type Revision, type TestCase, type Validation,
+  defaults, independentPolicy, type CaseReviewDetail, type FrozenClause, type Generation, type Requirement, type Revision, type TestCase, type Validation,
 } from './api'
 
 const session = {
@@ -79,7 +79,7 @@ const testCase: TestCase = { id: 'k1', code: 'TC-1', projectId: project.id, requ
     steps: [{ ordinal: 1, action: 'Enter Page requested', testData: [{ name: 'Page requested', value: '3 seconds' }],
       assertion: { expected: 'Page usable does not happen', input: { value: '3' }, predicate: { holds: false },
         sources: [{ clauseId: 'c1', kind: 'rule', start: 0, end: 36, text: 'The page must load within 2 seconds.' }] } }] },
-  revisions: [], latestValidation: null }
+  revisions: [], latestValidation: null, reviews: [] }
 
 test('an author generates rule examples from the approved revision and sees skipped categories', async () => {
   const user = userEvent.setup()
@@ -133,9 +133,7 @@ test('editing a case saves a successor with the current tag and keeps citations'
   await screen.findByRole('heading', { name: /TC-1 · Slow page/ })
 })
 
-test('an author validates the head revision and sees findings by step without any AI advice', async () => {
-  const user = userEvent.setup()
-  const validation: Validation = { id: 'val1', caseId: 'k1', caseVersionId: 'cv1', attempt: 1, caseRevision: 1,
+const validation: Validation = { id: 'val1', caseId: 'k1', caseVersionId: 'cv1', attempt: 1, caseRevision: 1,
     sourceVersionId: 'v1', baselineId: 'b1', method: 'rules-v2', origin: 'deterministic', outcome: 'held',
     inputHash: 'd'.repeat(64), current: true, requestedByName: 'Avery Author', createdAt: '2026-12-20T12:00:00Z',
     caseCode: 'TC-1', advice: { status: 'disabled', reason: 'model_route_required', items: [] },
@@ -143,6 +141,9 @@ test('an author validates the head revision and sees findings by step without an
       reasonCode: 'one_way_rule', blocking: false, evidence: { claim: { value: '3', unit: 'seconds', expects: 'not_consequence' },
         rules: [{ condition: 'Page requested', comparator: '<=', threshold: '2', unit: 'seconds', consequence: 'Page usable',
           otherwise: null, holds: false }] } }] }
+
+test('an author validates the head revision and sees findings by step without any AI advice', async () => {
+  const user = userEvent.setup()
   mount('/projects/' + project.id + '/cases/k1', (url, init) => {
     if (url === P + '/cases/k1') return Response.json(testCase, { headers: { ETag: '"c1"' } })
     if (url === P + '/cases/k1/validations' && init?.method === 'POST') {
@@ -214,4 +215,89 @@ test('a concurrent edit prompts the author to reload before validating the new r
   await user.click(await screen.findByRole('button', { name: 'Reload case' }))
   await screen.findByRole('heading', { name: 'TC-1 · Page timing 2' })
   screen.getByText('Not validated yet.')
+})
+
+const review: CaseReviewDetail = {
+  review: { id: 'review1', caseId: 'k1', caseCode: 'TC-1', caseVersionId: 'cv1', caseRevision: 1, validationId: 'val1',
+    validationOutcome: 'held', submittedAt: validation.createdAt, submittedByName: session.displayName, current: true,
+    contentHash: testCase.head.contentHash, baselineId: 'b1', snapshotHash: 'e'.repeat(64), title: summary.title,
+    state: 'awaiting_review', decision: null },
+  proposed: testCase.head, previous: null, generationMethod: 'rules-v1', validation, evidenceComplete: true,
+  canReview: true, canApprove: false, assessments: [],
+}
+const reviewerRoles = ['member', 'independent_reviewer']
+const queue = '/projects/' + project.id + '/reviews'
+const tagged = (value: unknown) => Response.json(value, { headers: { ETag: '"review-tag"' } })
+
+test('an author can submit a held snapshot for assessment and read it without decision controls', async () => {
+  const user = userEvent.setup()
+  const submitted = { ...review, canReview: false }
+  mount('/projects/' + project.id + '/cases/k1', (url, init) => {
+    if (url === P + '/cases/k1') return tagged({ ...testCase, latestValidation: validation })
+    if (url === P + '/validations/val1') return Response.json(validation)
+    if (url === P + '/validations/val1/submissions') {
+      expect(JSON.parse(String(init?.body))).toEqual({ caseVersionId: 'cv1' })
+      expect(new Headers(init?.headers).get('Idempotency-Key')).toBeTruthy()
+      return tagged(submitted)
+    }
+    if (url === P + '/reviews/review1') return tagged(submitted)
+  })
+  await user.click(await screen.findByRole('button', { name: 'Submit for assessment' }))
+  await screen.findByText('This is the first revision.')
+  expect(screen.queryByLabelText('Decision reason')).toBeNull()
+})
+
+test('queue uses the filtered total and records human evidence without enabling approval', async () => {
+  const user = userEvent.setup()
+  mount(queue, (url, init) => {
+    if (url === P + '/reviews') return Response.json({ total: 31, items: [review.review], nextCursor: 'next' })
+    if (url === P + '/reviews?outcome=held') return Response.json({ total: 1, items: [review.review], nextCursor: null })
+    if (url === P + '/reviews/review1') return tagged(review)
+    if (url === P + '/reviews/review1/assessments') {
+      expect(new Headers(init?.headers).get('If-Match')).toBe('"review-tag"')
+      const note = JSON.parse(String(init?.body))
+      expect(note).toEqual({ findingOrdinal: 1, interpretation: 'Ambiguous', evidence: 'Rule one', reason: 'No fallback' })
+      return Response.json({ ...review, assessments: [{ ...note, createdAt: validation.createdAt, reviewerName: 'Jamie' }] },
+        { headers: { ETag: '"updated"' } })
+    }
+  }, reviewerRoles)
+  await screen.findByText('31 pending reviews')
+  await user.selectOptions(screen.getByLabelText('Validation'), 'held')
+  await screen.findByText('1 pending review')
+  await user.click(screen.getByRole('link', { name: /TC-1/ }))
+  await user.type(await screen.findByLabelText('Interpretation'), 'Ambiguous')
+  await user.type(screen.getByLabelText('Evidence'), 'Rule one')
+  await user.type(screen.getByLabelText('Assessment reason'), 'No fallback')
+  await user.click(screen.getByRole('button', { name: 'Record assessment' }))
+  await screen.findByText('Human assessment · finding 1')
+  await user.type(screen.getByLabelText('Decision reason'), 'Clarify')
+  expect((screen.getByRole('button', { name: 'Approve' }) as HTMLButtonElement).disabled).toBe(true)
+  expect((screen.getByRole('button', { name: 'Request changes' }) as HTMLButtonElement).disabled).toBe(false)
+})
+
+test('approval requires fresh confirmation after a reason edit and locks a stale review', async () => {
+  const user = userEvent.setup()
+  const write = vi.fn()
+  mount(queue + '/review1', (url, init) => {
+    if (url === P + '/reviews/review1') return tagged({ ...review, canApprove: true,
+      review: { ...review.review, validationOutcome: 'clear' }, validation: { ...validation, outcome: 'clear', findings: [] } })
+    if (url === P + '/reviews/review1/decisions') {
+      write(JSON.parse(String(init?.body)), new Headers(init?.headers).get('If-Match'))
+      return Response.json({ code: 'stale' }, { status: 412 })
+    }
+  }, reviewerRoles)
+  const input = await screen.findByLabelText('Decision reason')
+  const click = (name: string) => user.click(screen.getByRole('button', { name }))
+  await user.type(input, 'Checked')
+  await click('Reject')
+  await click('Cancel')
+  await click('Approve')
+  await user.type(input, ' span')
+  expect(screen.queryByRole('button', { name: 'Confirm approval' })).toBeNull()
+  expect(write).not.toHaveBeenCalled()
+  await click('Approve')
+  await click('Confirm approval')
+  await screen.findByText('Reload snapshot')
+  expect(write).toHaveBeenCalledWith({ outcome: 'approved', reason: 'Checked span', confirmedReason: 'Checked span' }, '"review-tag"')
+  expect((screen.getByRole('button', { name: 'Confirm approval' }) as HTMLButtonElement).disabled).toBe(true)
 })

@@ -167,7 +167,8 @@ export type CaseRevisionSummary = { id: string; revision: number; previousId: st
   sourceRevision: number; sourceVersionId: string; createdAt: string }
 export type CaseRevision = CaseRevisionSummary & { preconditions: string | null; steps: CaseStep[] }
 export type TestCase = { id: string; code: string; projectId: string; requirementId: string; requirementCode: string
-  archivedAt: string | null; reviewState: 'draft'; generation: { id: string; route: string; method: string; createdAt: string }
+  archivedAt: string | null; reviewState: 'draft' | CaseReview['state']; reviews: CaseReview[]
+  generation: { id: string; route: string; method: string; createdAt: string }
   head: CaseRevision; revisions: CaseRevisionSummary[]; latestValidation: ValidationSummary | null }
 export type Claim = { value: string; unit: string; expects: 'consequence' | 'otherwise' | 'not_consequence' }
 export type CaseInput = { title: string; priority: typeof priorities[number] | null; preconditions: string | null
@@ -184,6 +185,20 @@ export type ValidationFinding = { ordinal: number; step: number | null; assertio
     testData?: DataItem[]; values?: string[] } }
 export type Validation = ValidationSummary & { caseCode: string; findings: ValidationFinding[]
   advice: { status: 'disabled'; reason: string; items: never[] } }
+
+export type CaseDisposition = 'approved' | 'returned' | 'rejected'
+export type CaseReview = {
+  id: string; caseId: string; caseCode: string; title: string; caseVersionId: string; caseRevision: number
+  contentHash: string; validationId: string; baselineId: string; validationOutcome: 'clear' | 'held'
+  snapshotHash: string; current: boolean; submittedByName: string; submittedAt: string
+  state: 'awaiting_review' | CaseDisposition
+  decision: { outcome: CaseDisposition; reviewerName: string; reason: string; decidedAt: string } | null
+}
+export type Assessment = { findingOrdinal: number; interpretation: string; evidence: string; reason: string
+  reviewerName: string; createdAt: string }
+export type CaseReviewDetail = { review: CaseReview; proposed: CaseRevision; previous: CaseRevision | null
+  generationMethod: string; validation: Validation; evidenceComplete: boolean; canReview: boolean
+  canApprove: boolean; assessments: Assessment[] }
 
 export const ruleText = (rule: { condition: string | null; comparator: string | null; threshold: string | null
   unit: string | null; consequence: string | null; otherwise: string | null }) =>

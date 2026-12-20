@@ -72,14 +72,14 @@ export function useList<T>(path: string) {
   const [cursors, setCursors] = useState<string[]>([])
   const cursor = cursors.at(-1)
   const query = path + (cursor ? (path.includes('?') ? '&' : '?') + 'cursor=' + encodeURIComponent(cursor) : '')
-  const { resource, fallback, refresh } = useResource<Page<T>>(query)
+  const { resource, fallback, refresh } = useResource<Page<T> & { total?: number }>(query)
   const next = resource?.value.nextCursor
   const controls = (next || cursor) && <div className="pager">
     <button className="secondary" disabled={!cursor} onClick={() => setCursors(cursors.slice(0,-1))}><ArrowLeft/> Previous</button>
     <span>Page {cursors.length + 1}</span>
     <button className="secondary" disabled={!next} onClick={() => next && setCursors([...cursors, next])}>Next <ArrowRight/></button>
   </div>
-  return { items: resource?.value.items, fallback, controls, reload: () => { setCursors([]); refresh() } }
+  return { items: resource?.value.items, total: resource?.value.total, fallback, controls, reload: () => { setCursors([]); refresh() } }
 }
 
 export function useWrite<T>(path: string, method?: 'POST') {

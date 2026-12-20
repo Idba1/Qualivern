@@ -245,6 +245,7 @@ input::placeholder { color: var(--muted); opacity: .9 }
 .record-code { display: flex; flex-direction: column; font-weight: 600 }
 .record-code small, .history small, .answer small { color: var(--muted); font-weight: 400 }
 .record-title { font-weight: 500; overflow-wrap: anywhere }
+.record-title small { display: block; color: var(--muted); font-weight: 400 }
 .record .open { color: var(--muted) }
 .tags { display: flex; flex-wrap: wrap; gap: .375rem }
 .tag { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: .125rem .625rem; font-size: .8125rem; color: var(--muted); background: var(--subtle); white-space: nowrap }

@@ -100,13 +100,14 @@ def exercise():
             button("Analyze").click()
             page.get_by_text("Required", exact=False).first.wait_for()
             assert button("Submit for review").is_disabled()
-            questions = page.locator("li.question")
-            for index in range(questions.count()):
-                item = questions.nth(index)
-                if "required" in item.inner_text():
-                    item.get_by_label("Clarification", exact=True).fill("Under 2 seconds on a 4G connection.")
-                    item.get_by_role("button", name="Answer", exact=True).click()
-                    item.get_by_text("Under 2 seconds on a 4G connection.").wait_for()
+            # Saving an answer creates a new revision. Locate each prompt again by its text.
+            for term in ("quickly", "fast"):
+                item = page.locator("li.question").filter(has_text=f'"{term}" has no measurable limit')
+                item.get_by_text("Open · required", exact=True).wait_for()
+                item.get_by_label("Clarification", exact=True).fill("Under 2 seconds on a 4G connection.")
+                item.get_by_role("button", name="Answer", exact=True).click()
+                item.get_by_text("Answered · required", exact=True).wait_for()
+                item.locator(".answer").filter(has_text="Under 2 seconds on a 4G connection.").wait_for()
             button("Analyze again").click()
             page.wait_for_load_state("networkidle")
             button("Submit for review").click()
@@ -219,9 +220,48 @@ def exercise():
             page.reload()
             visible("Blocked")
             visible("Draft")
+            assert not button("Submit for review").count() and not button("Submit for assessment").count()
             link("Test cases").click()
             page.get_by_text("REQ-1 criterion 1", exact=False).first.wait_for()
             snapshot("cases", [SIZES[0], SIZES[-1]])
+            # M05: compare an edited revision, cancel once, then approve as the independent reviewer.
+            page.get_by_role("link", name="REQ-1 valid partition", exact=False).click()
+            button("Edit").click()
+            page.locator("#case-title").fill("Timely confirmation")
+            button("Save revision").click()
+            page.get_by_role("heading", name="Timely confirmation", exact=False).wait_for()
+            button("Validate").click()
+            visible("No blocking findings")
+            button("Submit for review").click()
+            visible("Submitted · revision 2")
+            assert not button("Approve").count()
+            button("Sign out").click()
+            visible("Sign in to Qualivern")
+            login(inputs["reviewer_password"], inputs["reviewer_email"])
+            page.get_by_text("Review workspace", exact=True).first.click()
+            link("Case reviews").click()
+            page.locator("#queue-outcome").select_option("clear")
+            visible("1 pending review")
+            snapshot("review-queue", [SIZES[0], SIZES[-1]])
+            page.get_by_role("link", name="Timely confirmation", exact=False).click()
+            visible("Previous · revision 1")
+            visible("Submitted · revision 2")
+            assert button("Approve").is_disabled()
+            page.locator("#review-reason").fill("Rule and expected confirmation match.")
+            button("Approve").click()
+            button("Cancel").click()
+            button("Approve").click()
+            button("Confirm approval").wait_for()
+            snapshot("case-review")
+            button("Confirm approval").click()
+            visible("Approved by Jamie")
+            link("Test cases").click()
+            page.get_by_label("Filter by status").select_option("approved")
+            page.get_by_role("link", name="Timely confirmation", exact=False).wait_for()
+            assert page.locator(".record-list .record").count() == 1
+            page.get_by_role("link", name="Timely confirmation", exact=False).click()
+            visible("Review history")
+            page.get_by_role("link", name="Revision 2 · Approved", exact=False).wait_for()
             button("Sign out").click()
             visible("Sign in to Qualivern")
             assert not errors, errors
@@ -319,10 +359,17 @@ def run():
             findings = db.execute(select(m.Validation.attempt, m.CaseVersion.revision, m.Validation.outcome,
                                          m.ValidationFinding.class_).join_from(
                 m.Validation, m.CaseVersion, m.CaseVersion.id == m.Validation.case_version_id).join_from(
-                m.Validation, m.ValidationFinding).where(m.Validation.project_id == project_id)
+                m.Validation, m.ValidationFinding).where(m.Validation.project_id == project_id,
+                                                        m.CaseVersion.category == "boundary")
                 .order_by(m.Validation.attempt, m.ValidationFinding.ordinal)).all()
             assert findings == [(1, 1, "clear", "supported")] * 3 + [
                 (2, 2, "blocked", kind) for kind in ("unsupported", "held", "contradicted")], findings
+            decision = db.execute(select(m.CaseDecision.outcome, m.CaseDecision.snapshot_hash,
+                                         m.CaseReview.snapshot_hash, m.Membership.user_id).join_from(
+                m.CaseDecision, m.CaseReview).join_from(
+                m.CaseDecision, m.Membership, m.Membership.id == m.CaseDecision.reviewer_id).where(
+                m.CaseDecision.project_id == project_id)).one()
+            assert decision[0] == "approved" and decision[1] == decision[2] and decision[3] == peer
             assert db.scalar(select(m.BaselineItem.requirement_version_id).join(m.Baseline).where(
                 m.Baseline.project_id == project_id, m.Baseline.superseded_at.is_(None))) is not None
             assert db.scalar(select(m.Clarification.id).where(m.Clarification.project_id == project_id))
@@ -340,6 +387,8 @@ def run():
             versions = select(m.RequirementVersion.id).where(m.RequirementVersion.project_id.in_(projects))
             cases = select(m.CaseVersion.id).where(m.CaseVersion.project_id.in_(projects))
             attempts = select(m.Validation.id).where(m.Validation.project_id.in_(projects))
+            for model in (m.CaseAssessment, m.CaseDecision, m.CaseReview):
+                db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
             db.query(m.ValidationFinding).filter(m.ValidationFinding.validation_id.in_(attempts)).delete(
                 synchronize_session=False)
             db.query(m.Validation).filter(m.Validation.project_id.in_(projects)).delete(synchronize_session=False)

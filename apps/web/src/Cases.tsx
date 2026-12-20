@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import {
   Archive, ArrowLeft, ChevronRight, ClipboardList, FlaskConical, History, Pencil, Plus, Quote, ShieldCheck, Trash2, X,
 } from 'lucide-react'
 import {
   caseCategories, priorities, ruleText, type CaseCategory, type CaseInput, type CaseSummary, type Claim, type FindingClass,
   type FrozenClause, type Generation, type Project, type Requirement, type Resource, type TestCase, type Validation,
-  type ValidationSummary,
+  type ValidationSummary, type CaseReviewDetail,
 } from './api'
 import { label, Notice, PageTitle, useAccount, useDraft, useList, useResource, useWrite } from './ui'
 
@@ -89,15 +89,16 @@ export function CaseList({ project }: { project: Project }) {
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
-  const [archived, setArchived] = useState(false)
+  const [status, setStatus] = useState('active')
   const params = new URLSearchParams({ sort: '-created_at' })
   if (search) params.set('q', search)
   if (category) params.set('category', category)
-  if (archived) params.set('archived', 'true')
+  if (status === 'archived') params.set('archived', 'true')
+  if (status === 'approved') params.set('approvedOnly', 'true')
   const path = base(project) + '/cases?' + params.toString()
-  const filtered = !!(search || category || archived)
+  const filtered = !!(search || category || status !== 'active')
   return <>
-    <PageTitle title="Test cases" intro="Draft cases generated from approved requirements. Generation never counts as execution or approval."/>
+    <PageTitle title="Test cases" intro="Filter by Approved to see only current, independently approved case revisions."/>
     <div className="tools wrap">
       <form role="search" onSubmit={e => { e.preventDefault(); setSearch(query.trim()) }}>
         <div className="adorned">
@@ -110,12 +111,13 @@ export function CaseList({ project }: { project: Project }) {
         <option value="">All categories</option>
         {caseCategories.map(item => <option key={item} value={item}>{label(item)}</option>)}
       </select>
-      <select aria-label="Filter by status" value={archived ? 'archived' : 'active'} onChange={e => setArchived(e.target.value === 'archived')}>
+      <select aria-label="Filter by status" value={status} onChange={e => setStatus(e.target.value)}>
         <option value="active">Active</option>
+        <option value="approved">Approved</option>
         <option value="archived">Archived</option>
       </select>
     </div>
-    {filtered && <button className="ghost fit" onClick={() => { setQuery(''); setSearch(''); setCategory(''); setArchived(false) }}>
+    {filtered && <button className="ghost fit" onClick={() => { setQuery(''); setSearch(''); setCategory(''); setStatus('active') }}>
       <X/> Clear filters</button>}
     <CaseRows project={project} path={path} filtered={filtered} key={path}/>
   </>
@@ -169,9 +171,9 @@ export function CaseDetail({ project, caseId }: { project: Project; caseId: stri
     </PageTitle>
     <section className="panel info" aria-label="Case status">
       <p className="status">{value.archivedAt ? <Archive/> : <ClipboardList/>}
-        {value.archivedAt ? 'Archived ' + new Date(value.archivedAt).toLocaleString() : 'Draft'}</p>
+        {value.archivedAt ? 'Archived ' + new Date(value.archivedAt).toLocaleString() : label(value.reviewState)}</p>
       <p className="help">Generated {new Date(value.generation.createdAt).toLocaleString()} by {value.generation.method} without a model.
-        Not executed or approved.</p>
+        No execution has been recorded.</p>
     </section>
     {editing
       ? <CaseEditor project={project} existing={current} onSaved={saved} onCancel={() => setEditing(false)}/>
@@ -179,6 +181,15 @@ export function CaseDetail({ project, caseId }: { project: Project; caseId: stri
     {!editing && <ValidationPanel project={project} value={value} key={head.id}
       onValidated={latestValidation => setLocal({ ...current, value: { ...value, latestValidation } })}
       reload={() => { setLocal(undefined); refresh() }}/>}
+    {!editing && value.reviews.length > 0 && <section className="panel stack">
+      <h2>Review history</h2>
+      <ol className="history">{value.reviews.map(item => <li key={item.id}>
+        <Link to={base(project) + '/reviews/' + item.id}>
+          Revision {item.caseRevision} · {label(item.state)}{!item.current && ' · historical'}
+        </Link>
+        {item.decision && <p>{item.decision.reviewerName} · {item.decision.reason}</p>}
+      </li>)}</ol>
+    </section>}
     {!editing && writable && <ArchiveCase project={project} existing={current} onArchived={saved} reload={refresh}/>}
     <section className="panel stack" aria-labelledby="case-history">
       <h2 id="case-history"><History className="inline"/>Revision history</h2>
@@ -397,6 +408,8 @@ function ValidationPanel({ project, value, onValidated, reload }: {
         <History/>{showHistory ? 'Hide attempts' : 'All attempts'}</button>}
     </div>
     {canRun && current && <small className="help-text">The latest attempt already covers this revision and its sources.</small>}
+    {canRun && current && value.reviewState === 'draft' && shown && shown.current && shown.id === newest?.id &&
+      <SubmitReview project={project} validation={shown} reload={reload}/>}
     {showHistory && (history.resource ? <ol className="history" aria-label="Validation attempts">
       {history.resource.value.items.map(item => <li key={item.id}>
         <button className="ghost" aria-current={item.id === shownId} onClick={() => setSelected(item.id)}>
@@ -406,7 +419,31 @@ function ValidationPanel({ project, value, onValidated, reload }: {
   </section>
 }
 
-function ValidationResult({ validation }: { validation: Validation }) {
+function SubmitReview({ project, validation, reload }: { project: Project; validation: Validation; reload: () => void }) {
+  const { offline } = useAccount()
+  const navigate = useNavigate()
+  const submit = useWrite<CaseReviewDetail>(base(project) + '/validations/' + validation.id + '/submissions', 'POST')
+  if (validation.outcome === 'blocked') return <p>Correct the blockers and validate a new revision before submitting.</p>
+  if (validation.findings.some(item => item.reasonCode === 'stale_source')) return <p>Generate a case from the approved source before submitting.</p>
+  const held = validation.outcome === 'held'
+  async function send() {
+    const result = await submit.send({ caseVersionId: validation.caseVersionId })
+    if (result) await navigate(base(project) + '/reviews/' + result.value.review.id)
+  }
+  return <div className="stack">
+    <p>{held ? 'A reviewer can assess held findings and request changes. This revision cannot be approved.'
+      : 'Send this revision and its validation evidence for independent review.'}</p>
+    {submit.error && <Notice>{submit.error.status === 409 ? 'The case or its review status changed. Reload to check eligibility.'
+      : submit.error.message}</Notice>}
+    <div className="actions">
+      <button className="primary" disabled={offline || submit.busy} onClick={send}>
+        {held ? 'Submit for assessment' : 'Submit for review'}</button>
+      {submit.error && <button className="secondary" onClick={reload}>Reload case</button>}
+    </div>
+  </div>
+}
+
+export function ValidationResult({ validation }: { validation: Validation }) {
   return <div className="stack" aria-live="polite">
     <p className="answer"><span className={'tag outcome-' + validation.outcome}>{outcomeLabel[validation.outcome]}</span>
       Attempt {validation.attempt} on revision {validation.caseRevision} · {validation.method}
