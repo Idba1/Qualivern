@@ -20,7 +20,7 @@ import org.junit.Test
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 
-/** M03 rule-based generation and case editing against loopback fixtures. */
+/** M03–M05 case generation, validation and review against loopback fixtures. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CasesTest {
     private lateinit var server: MockWebServer
@@ -107,11 +107,12 @@ class CasesTest {
     private fun request() = checkNotNull(server.takeRequest(3L, TimeUnit.SECONDS))
     private fun drain(count: Int) = repeat(count) { request() }
 
-    private suspend fun signIn() {
+    private val reviewer = project.replace("author", "independent_reviewer")
+    private suspend fun signIn(workspace: String = project) {
         reply(login, 201); reply(appearance, tag = "pref"); reply(empty)
         model.login("test@example.com", "synthetic")
         idle()
-        reply(project); reply(dashboard)
+        reply(workspace); reply(dashboard)
         model.open("one")
         idle()
         drain(5)
@@ -228,6 +229,8 @@ class CasesTest {
         assertEquals("contradicted", finding.classification)
         assertEquals("Show timeout", finding.evidence.rules.single().otherwise)
         assertEquals(36, finding.evidence.sources.single().end)
+        assertFalse(checked.canSubmitReview)
+        model.submitReview()
         model.validateCase()
         assertNull(server.takeRequest(300L, TimeUnit.MILLISECONDS))
     }
@@ -269,5 +272,128 @@ class CasesTest {
         assertTrue(conflict.error!!.contains("Refresh"))
         assertFalse(conflict.validation!!.current)
         assertFalse(conflict.uncertain)
+    }
+
+    private fun checked(outcome: String) = attempt(1, true, true).replace("blocked", outcome)
+        .replace("contradicted", if (outcome == "clear") "supported" else "held")
+        .replace("rule_contradicts", if (outcome == "clear") "rule_agrees" else "one_way_rule")
+        .replace(""""blocking":true""", """"blocking":false""")
+
+    private fun review(outcome: String, state: String = "awaiting_review"): String {
+        val decision = if (state == "awaiting_review") "null" else """{"outcome":"$state","reason":"Checked",
+            "reviewerName":"Jamie","decidedAt":"2026-12-21T01:12:00Z"}"""
+        return """{"id":"rv","caseId":"k1","caseCode":"TC-1","title":"Fast page","caseRevision":1,
+            "caseVersionId":"cv1","validationId":"a1","contentHash":"x","baselineId":"b1","validationOutcome":"$outcome",
+            "snapshotHash":"hash","current":true,"submittedByName":"Morgan","submittedAt":"2026-12-21T01:10:00Z",
+            "state":"$state","decision":$decision}"""
+    }
+
+    private fun detail(outcome: String, state: String = "awaiting_review", notes: String = "[]",
+                       writable: Boolean = state == "awaiting_review") = """{"review":${review(outcome, state)},
+        "proposed":${Json.parseToJsonElement(case()).jsonObject["head"]},"previous":null,"generationMethod":"rules-v1",
+        "validation":${checked(outcome)},"evidenceComplete":true,"canReview":$writable,
+        "canApprove":${writable && outcome == "clear"},"assessments":$notes}"""
+
+    @Test fun authorSubmitsExactAttemptAndSeesReadOnlyHistory() = runBlocking {
+        signIn()
+        reply(project); reply(case(latest = checked("held")), tag = "c1"); reply(checked("held"))
+        model.openCase("k1")
+        assertTrue(idle().canSubmitReview)
+        drain(3)
+        reply(detail("held", writable = false), 201, "rev1")
+        model.submitReview()
+        val saved = idle()
+        val sent = request()
+        assertEquals("/api/v1/projects/one/validations/a1/submissions", sent.path)
+        assertEquals("""{"caseVersionId":"cv1"}""", sent.body.readUtf8())
+        assertNotNull(sent.getHeader("Idempotency-Key"))
+        assertEquals(Screen.Review, saved.screen)
+        assertFalse(saved.canReview)
+        model.decideCase(CaseDecisionInput("returned", "Needs detail"))
+        model.reviews()
+        assertNull(server.takeRequest(200L, TimeUnit.MILLISECONDS))
+        reply(project); reply(case().dropLast(1) + ""","reviews":[${review("held")}]}""", tag = "c1")
+        model.back()
+        assertEquals("rv", idle().testCase!!.value.reviews.single().id)
+    }
+
+    @Test fun filteredQueueKeepsHumanAssessmentSeparateAndCannotApproveAHold() = runBlocking {
+        signIn(reviewer)
+        reply(reviewer); reply("""{"items":[${review("held")}],"total":3,"nextCursor":"cursor"}""")
+        model.reviews("held")
+        assertEquals(3, idle().queue!!.total)
+        drain(1)
+        assertEquals("/api/v1/projects/one/reviews?outcome=held", request().path)
+        reply(reviewer); reply(detail("held"), tag = "rev1")
+        model.openReview("rv")
+        assertTrue(idle().canReview)
+        drain(2)
+        model.decideCase(CaseDecisionInput("approved", "OK", "OK"))
+        model.assess(AssessmentInput(1, "Interpret", " ", "Explain"))
+        assertNull(server.takeRequest(200L, TimeUnit.MILLISECONDS))
+        val notes = """[{"findingOrdinal":1,"interpretation":"Interpret","evidence":"Rule","reason":"Explain",
+            "createdAt":"2026-12-21T01:12:00Z","reviewerName":"Jamie"}]"""
+        reply(detail("held", notes = notes), tag = "rev2")
+        model.assess(AssessmentInput(1, "Interpret", "Rule", "Explain"))
+        val assessed = idle().review!!.value
+        val sent = request()
+        assertEquals("/api/v1/projects/one/reviews/rv/assessments", sent.path)
+        assertEquals("\"rev1\"", sent.getHeader("If-Match"))
+        assertEquals("Jamie", assessed.assessments.single().reviewerName)
+        assertTrue(assessed.remaining.isEmpty())
+        assertFalse(assessed.eligible)
+        reply(detail("held", "returned", notes), tag = "rev3")
+        model.decideCase(CaseDecisionInput("returned", "Checked"))
+        assertEquals("returned", idle().review!!.value.review.state)
+        assertEquals("\"rev2\"", request().getHeader("If-Match"))
+    }
+
+    @Test fun approvalNeedsMatchingConfirmationAndRetainsItsTagOnRetry() = runBlocking {
+        signIn(reviewer)
+        reply(reviewer); reply(detail("clear"), tag = "rev1")
+        model.openReview("rv")
+        assertTrue(idle().canReview)
+        drain(2)
+        model.decideCase(CaseDecisionInput("approved", "Checked"))
+        model.decideCase(CaseDecisionInput("approved", "Checked", "Old"))
+        model.decideCase(CaseDecisionInput("rejected", " "))
+        assertNull(server.takeRequest(200L, TimeUnit.MILLISECONDS))
+        reply("{}", 503)
+        model.decideCase(CaseDecisionInput("approved", "Checked", "Checked"))
+        assertTrue(idle().uncertain)
+        val sent = request()
+        assertEquals("/api/v1/projects/one/reviews/rv/decisions", sent.path)
+        assertEquals("\"rev1\"", sent.getHeader("If-Match"))
+        assertNotNull(sent.getHeader("Idempotency-Key"))
+        reply(detail("clear", "approved"), tag = "rev2")
+        model.save()
+        val saved = idle()
+        assertFalse(saved.canReview)
+        val retry = request()
+        assertEquals(sent.getHeader("Idempotency-Key"), retry.getHeader("Idempotency-Key"))
+        assertEquals(sent.getHeader("If-Match"), retry.getHeader("If-Match"))
+        assertEquals(sent.body.readUtf8(), retry.body.readUtf8())
+        reply(reviewer); reply(empty)
+        model.cases()
+        idle()
+        drain(2)
+        reply(reviewer); reply(empty)
+        model.filterCases(CaseFilter(approvedOnly = true))
+        idle()
+        drain(1)
+        assertTrue(request().path!!.contains("approvedOnly=true"))
+    }
+
+    @Test fun concurrentDecisionReloadsClosedSnapshot() = runBlocking {
+        signIn(reviewer)
+        reply(reviewer); reply(detail("clear"), tag = "rev1")
+        model.openReview("rv")
+        assertTrue(idle().canReview)
+        reply("{}", 412); reply(reviewer); reply(detail("clear", "rejected"), tag = "rev2")
+        model.decideCase(CaseDecisionInput("approved", "Checked", "Checked"))
+        val saved = idle()
+        assertFalse(saved.canReview)
+        assertEquals("rejected", saved.review!!.value.review.decision!!.outcome)
+        assertFalse(saved.uncertain)
     }
 }

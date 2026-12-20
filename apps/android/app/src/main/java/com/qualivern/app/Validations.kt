@@ -118,7 +118,7 @@ private fun Finding.reason() = when (reasonCode) {
 }
 
 @Composable
-private fun FindingDetails(item: Finding) {
+internal fun FindingDetails(item: Finding) {
     val step = item.step?.let { "Step $it" } ?: "Case structure"
     val evidence = item.evidence
     HorizontalDivider()
@@ -159,6 +159,18 @@ internal fun ValidationPanel(state: WorkspaceState, model: WorkspaceModel, case:
         if (state.author && case.archivedAt == null) {
             Action(if (latest == null) "Validate" else "Validate again", state.canValidate, model::validateCase)
             if (latest?.current == true) Secondary("The latest attempt already covers this revision and its sources.")
+            if (latest?.current == true && case.reviewState == "draft" && state.validation?.id == latest.id) {
+                when {
+                    latest.outcome == "blocked" -> Secondary("Correct the blockers and validate a new revision before submitting.")
+                    state.validation.findings.orEmpty().any { it.reasonCode == "stale_source" } ->
+                        Secondary("Generate a case from the approved source before submitting.")
+                    latest.outcome == "held" -> {
+                        Secondary("A reviewer can assess held findings. This revision cannot be approved.")
+                        Action("Submit for assessment", state.canSubmitReview, model::submitReview)
+                    }
+                    else -> Action("Submit for review", state.canSubmitReview, model::submitReview)
+                }
+            }
         }
         if (latest != null) {
             Action(if (state.attempts == null) "All attempts" else "Hide attempts", state.mayEdit,

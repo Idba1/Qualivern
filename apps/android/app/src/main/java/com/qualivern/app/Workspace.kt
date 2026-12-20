@@ -99,6 +99,8 @@ internal fun Workspace(state: WorkspaceState, model: WorkspaceModel) {
                         state.screen == Screen.Cases -> caseList(state, model)
                         state.screen == Screen.Case -> item { CaseDetails(state, model) }
                         state.screen == Screen.CaseEdit -> item { CaseEditor(state, model) }
+                        state.screen == Screen.Reviews -> reviewList(state, model)
+                        state.screen == Screen.Review -> item { ReviewDetails(state, model) }
                     }
                     if (!pinned && signedIn) item { ScreenActions(state, model, back, leave) }
                 }
@@ -153,6 +155,7 @@ private fun Title(state: WorkspaceState) {
         Text(when {
             state.screen.requirementArea -> "M02   /   Requirement Intelligence"
             state.screen.caseArea -> "M03   /   Hybrid Test Generator"
+            state.screen == Screen.Reviews || state.screen == Screen.Review -> "M05   /   Independent Review"
             else -> "M01   /   Project Workspace"
         }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
@@ -162,6 +165,7 @@ private fun Title(state: WorkspaceState) {
             state.screen == Screen.Create -> "New workspace"
             state.screen == Screen.Account -> state.session.displayName
             (state.screen.requirementArea || state.screen.caseArea) && state.author -> "Author"
+            state.reviewer -> "Independent reviewer"
             state.project?.administrator == true -> "Project administrator"
             state.project != null -> "Project member"
             else -> null

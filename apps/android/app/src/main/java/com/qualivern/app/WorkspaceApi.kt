@@ -272,7 +272,7 @@ data class TestCase(
     val id: String, val code: String, val projectId: String, val requirementId: String,
     val requirementCode: String, val archivedAt: String?, val reviewState: String,
     val generation: CaseGeneration, val head: CaseRevision, val revisions: List<CaseRevisionSummary>,
-    val latestValidation: Validation? = null,
+    val latestValidation: Validation? = null, val reviews: List<CaseReview> = emptyList(),
 ) {
     val input get() = CaseInput(head.title, head.priority, head.preconditions, head.steps.map { step ->
         CaseStepInput(step.action, step.testData, step.assertion.expected,
@@ -293,7 +293,7 @@ data class CaseInput(val title: String, val priority: String?, val preconditions
         steps = steps.map { it.copy(action = it.action.trim(), expected = it.expected.trim()) })
 }
 
-data class CaseFilter(val category: String? = null, val archived: Boolean = false)
+data class CaseFilter(val category: String? = null, val archived: Boolean = false, val approvedOnly: Boolean = false)
 
 data class RequirementFilter(
     val query: String? = null, val kind: String? = null, val priority: String? = null, val state: String? = null,
@@ -458,6 +458,7 @@ interface WorkspaceApi {
     suspend fun cases(
         @Header("Authorization") auth: String, @Path("projectId") id: String,
         @Query("category") category: String?, @Query("archived") archived: Boolean?,
+        @Query("approvedOnly") approvedOnly: Boolean?,
         @Query("sort") sort: String, @Query("cursor") cursor: String?,
     ): Response<Page<CaseSummary>>
 
@@ -493,6 +494,35 @@ interface WorkspaceApi {
     suspend fun validation(
         @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("validationId") validationId: String,
     ): Response<Validation>
+
+    @GET("projects/{projectId}/reviews")
+    suspend fun reviews(
+        @Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Query("outcome") outcome: String?, @Query("cursor") cursor: String?,
+    ): Response<ReviewQueue>
+
+    @GET("projects/{projectId}/reviews/{reviewId}")
+    suspend fun review(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("reviewId") reviewId: String,
+    ): Response<CaseReviewDetail>
+
+    @POST("projects/{projectId}/validations/{validationId}/submissions")
+    suspend fun submitReview(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("validationId") validationId: String,
+        @Header("Idempotency-Key") key: String, @Body body: ValidationInput,
+    ): Response<CaseReviewDetail>
+
+    @POST("projects/{projectId}/reviews/{reviewId}/assessments")
+    suspend fun assess(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("reviewId") reviewId: String,
+        @Header("Idempotency-Key") key: String, @Header("If-Match") tag: String, @Body body: AssessmentInput,
+    ): Response<CaseReviewDetail>
+
+    @POST("projects/{projectId}/reviews/{reviewId}/decisions")
+    suspend fun decideCase(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("reviewId") reviewId: String,
+        @Header("Idempotency-Key") key: String, @Header("If-Match") tag: String, @Body body: CaseDecisionInput,
+    ): Response<CaseReviewDetail>
 
     @POST("projects/{projectId}/requirement-clauses/{clauseId}/rule-decisions")
     suspend fun decideRule(
@@ -652,7 +682,8 @@ class WorkspaceRepository(private val api: WorkspaceApi) {
         api.generate(auth, id, intent.key, value).read().also { if (it.projectId != id) throw ApiError(403) }
 
     suspend fun cases(id: String, filter: CaseFilter, cursor: String?) =
-        api.cases(auth, id, filter.category, filter.archived.takeIf { it }, "-created_at", cursor).read()
+        api.cases(auth, id, filter.category, filter.archived.takeIf { it }, filter.approvedOnly.takeIf { it },
+            "-created_at", cursor).read()
 
     private fun Version<TestCase>.caseIn(id: String, caseId: String) = also {
         if (it.value.projectId != id || it.value.id != caseId) throw ApiError(403)
@@ -682,6 +713,33 @@ class WorkspaceRepository(private val api: WorkspaceApi) {
             if (it.caseId != caseId || it.id != validationId) throw ApiError(403)
             it.requireDetail()
         }
+
+    suspend fun reviews(id: String, outcome: String?, cursor: String?) = api.reviews(auth, id, outcome, cursor).read()
+
+    private fun Response<CaseReviewDetail>.snapshot(reviewId: String?) = versioned().also {
+        val review = it.value.review
+        val proposed = it.value.proposed
+        val validation = it.value.validation
+        if ((reviewId != null && review.id != reviewId) || review.caseVersionId != proposed.id ||
+            review.contentHash != proposed.contentHash || validation.id != review.validationId ||
+            validation.caseId != review.caseId || validation.caseVersionId != proposed.id ||
+            validation.baselineId != review.baselineId || validation.outcome != review.validationOutcome) throw ApiError(502)
+        validation.requireDetail()
+    }
+
+    suspend fun review(id: String, reviewId: String) = api.review(auth, id, reviewId).snapshot(reviewId)
+
+    suspend fun reviewCommand(id: String, intent: WriteIntent, command: ReviewCommand) = when (command) {
+        is ReviewCommand.Submit -> api.submitReview(auth, id, command.validationId, intent.key,
+            ValidationInput(command.caseVersionId)).snapshot(null).also {
+            if (it.value.review.validationId != command.validationId ||
+                it.value.review.caseVersionId != command.caseVersionId) throw ApiError(502)
+        }
+        is ReviewCommand.Assess -> api.assess(auth, id, command.reviewId, intent.key,
+            checkNotNull(intent.tag), command.input).snapshot(command.reviewId)
+        is ReviewCommand.Decide -> api.decideCase(auth, id, command.reviewId, intent.key,
+            checkNotNull(intent.tag), command.input).snapshot(command.reviewId)
+    }
 
     suspend fun requirementCommand(id: String, requirementId: String, intent: WriteIntent) =
         when (val command = intent.payload) {

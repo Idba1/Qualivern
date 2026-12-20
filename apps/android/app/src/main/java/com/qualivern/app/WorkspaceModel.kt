@@ -18,6 +18,7 @@ enum class Screen(val title: String) {
     Appearance("Appearance"), Account("Sign-in methods"),
     Requirements("Requirements"), Requirement("Requirement"), RequirementEdit("Edit requirement"),
     Cases("Test cases"), Case("Test case"), CaseEdit("Edit test case"),
+    Reviews("Case reviews"), Review("Case review"),
 }
 
 val Screen.caseArea get() = this in setOf(Screen.Cases, Screen.Case, Screen.CaseEdit)
@@ -72,8 +73,22 @@ data class WorkspaceState(
     val caseDraft: CaseInput? = null,
     val validation: Validation? = null,
     val attempts: List<Validation>? = null,
+    val reviewFilter: String? = null,
+    val queue: ReviewQueue? = null,
+    val reviewId: String? = null,
+    val review: Version<CaseReviewDetail>? = null,
+    val fromQueue: Boolean = false,
 ) {
     val author get() = project?.roles?.contains("author") == true
+    val reviewer get() = !author && project?.roles?.contains("independent_reviewer") == true
+    val canSubmitReview get() = screen == Screen.Case && author && mayEdit && !offline &&
+        testCase?.value?.let { case ->
+            case.archivedAt == null && case.reviewState == "draft" && validation != null &&
+                validation.id == case.latestValidation?.id && validation.current && validation.caseVersionId == case.head.id &&
+                validation.outcome in listOf("clear", "held") && validation.findings?.none { it.reasonCode == "stale_source" } == true
+        } == true
+    val canReview get() = screen == Screen.Review && reviewer && mayEdit && !offline && !conflict &&
+        review?.value?.let { it.canReview && it.review.current && it.review.state == "awaiting_review" } == true
     val canValidate get() = screen == Screen.Case && author && mayEdit && !offline &&
         testCase?.value?.let { it.archivedAt == null && it.latestValidation?.current != true } == true
     val dirty: Boolean get() = when (screen) {
@@ -112,6 +127,11 @@ private val conflictMessages = mapOf(
     "source_not_approved" to "This revision is no longer approved. Refresh before generating.",
     "case_archived" to "This test case is archived.",
     "case_version_not_current" to "A newer case revision exists. Refresh before validating.",
+    "validation_not_current" to "Refresh and validate the current case before submitting.",
+    "validation_blocked" to "Correct the blockers and validate a new revision.",
+    "already_submitted" to "This snapshot was already submitted. Refresh to open its review.",
+    "review_closed" to "This review closed or became historical. Refresh to see its history.",
+    "approval_held" to "This review needs a corrected revision before approval.",
 )
 private fun String?.searchText() = this?.trim()?.takeIf { it.isNotEmpty() }
 
@@ -409,6 +429,8 @@ class WorkspaceModel(
                             if (approved != null && approved != incoming.value.head.revision)
                                 repository.requirementVersion(id, incoming.value.id, approved) else null)
                     }
+                    Screen.Reviews -> ui = ui.copy(queue = repository.reviews(id, ui.reviewFilter, null))
+                    Screen.Review -> ui = ui.copy(review = repository.review(id, checkNotNull(ui.reviewId)), conflict = false)
                     Screen.Cases -> ui = ui.copy(cases = repository.cases(id, ui.caseFilter, null))
                     Screen.Case -> showCase(repository.testCase(id, checkNotNull(ui.caseId)))
                     Screen.CaseEdit -> {
@@ -463,6 +485,34 @@ class WorkspaceModel(
         validation = null, attempts = null))
     fun openCase(id: String) = go(ui.copy(screen = Screen.Case, caseId = id, testCase = null,
         validation = null, attempts = null))
+
+    fun reviews(outcome: String? = null) {
+        if (ui.reviewer) go(ui.copy(screen = Screen.Reviews, queue = null, reviewFilter = outcome, reviewId = null, review = null))
+    }
+
+    fun openReview(id: String) = go(ui.copy(screen = Screen.Review, reviewId = id, review = null,
+        fromQueue = ui.screen == Screen.Reviews))
+
+    fun submitReview() {
+        val validation = ui.validation ?: return
+        if (!ui.canSubmitReview) return
+        send(WriteIntent(ReviewCommand.Submit(validation.id, validation.caseVersionId),
+            "projects/${ui.projectId}/validations/${validation.id}/submissions", null))
+    }
+
+    fun assess(input: AssessmentInput) {
+        val current = ui.review ?: return
+        if (!ui.canReview || !input.valid || current.value.remaining.none { it.ordinal == input.findingOrdinal }) return
+        val id = current.value.review.id
+        send(WriteIntent(ReviewCommand.Assess(id, input), "projects/${ui.projectId}/reviews/$id/assessments", current.tag))
+    }
+
+    fun decideCase(input: CaseDecisionInput) {
+        val current = ui.review ?: return
+        if (!ui.canReview || !input.validFor(current.value)) return
+        val id = current.value.review.id
+        send(WriteIntent(ReviewCommand.Decide(id, input), "projects/${ui.projectId}/reviews/$id/decisions", current.tag))
+    }
 
     private suspend fun showCase(saved: Version<TestCase>) {
         ui = ui.copy(screen = Screen.Case, testCase = saved, caseDraft = null, validation = null, attempts = null)
@@ -533,7 +583,9 @@ class WorkspaceModel(
             Screen.Settings, Screen.Members, Screen.Requirements -> open(checkNotNull(ui.projectId))
             Screen.Access -> members()
             Screen.Requirement -> requirements()
-            Screen.Cases -> open(checkNotNull(ui.projectId))
+            Screen.Cases, Screen.Reviews -> open(checkNotNull(ui.projectId))
+            Screen.Review -> if (ui.fromQueue && ui.reviewer) reviews(ui.reviewFilter)
+                else (ui.review?.value?.review?.caseId ?: ui.caseId)?.let(::openCase) ?: cases()
             Screen.Case -> cases()
             Screen.CaseEdit -> openCase(checkNotNull(ui.caseId))
             Screen.RequirementEdit -> ui.requirementId?.let(::openRequirement) ?: requirements()
@@ -546,7 +598,11 @@ class WorkspaceModel(
     }
 
     fun more() = runRequest {
-        if (ui.screen == Screen.Cases) {
+        if (ui.screen == Screen.Reviews) {
+            val current = checkNotNull(ui.queue)
+            val page = repository.reviews(checkNotNull(ui.projectId), ui.reviewFilter, checkNotNull(current.nextCursor))
+            ui = ui.copy(queue = page.copy(items = (current.items + page.items).distinctBy { it.id }))
+        } else if (ui.screen == Screen.Cases) {
             val current = checkNotNull(ui.cases)
             val page = repository.cases(checkNotNull(ui.projectId), ui.caseFilter, checkNotNull(current.nextCursor))
             ui = ui.copy(cases = page.copy(items = (current.items + page.items).distinctBy { it.id }))
@@ -704,6 +760,16 @@ class WorkspaceModel(
                     val result = repository.validateCase(checkNotNull(id), saved.value.id, intent, value)
                     ui = ui.copy(testCase = saved.copy(value = saved.value.copy(latestValidation = result)),
                         validation = result, attempts = null, notice = "Validation complete. ${result.label}.")
+                }
+                is ReviewCommand -> {
+                    val saved = repository.reviewCommand(checkNotNull(id), intent, value)
+                    ui = ui.copy(screen = Screen.Review, reviewId = saved.value.review.id, review = saved,
+                        fromQueue = value !is ReviewCommand.Submit && ui.fromQueue, caseId = saved.value.review.caseId,
+                        queue = null, cases = null, testCase = null, notice = when (value) {
+                            is ReviewCommand.Submit -> "Snapshot submitted for independent review."
+                            is ReviewCommand.Assess -> "Assessment recorded. The validation evidence is unchanged."
+                            is ReviewCommand.Decide -> "Decision recorded."
+                        })
                 }
                 is RequirementCommand -> {
                     val saved = repository.requirementCommand(checkNotNull(id), checkNotNull(ui.requirementId), intent)
