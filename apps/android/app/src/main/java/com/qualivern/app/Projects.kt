@@ -225,7 +225,7 @@ internal fun ProjectDetails(state: WorkspaceState, model: WorkspaceModel, leave:
             }
         } else {
             if (state.project?.administrator == true) {
-                Entry("Project members", "Manage access and authorship", state.mayEdit) { leave(model::members) }
+                Entry("Project members", "Manage access, authorship and review", state.mayEdit) { leave(model::members) }
             }
             Text("Personal preferences", style = MaterialTheme.typography.titleSmall)
             Entry("Appearance", state.saved.summary(), state.mayEdit) { leave(model::appearance) }
@@ -255,6 +255,7 @@ internal fun LazyListScope.memberList(state: WorkspaceState, model: WorkspaceMod
 internal fun GrantChange.label(): String = when (this) {
     GrantChange.member -> "Member"
     GrantChange.author -> "Member and author"
+    GrantChange.reviewer -> "Member and independent reviewer"
     GrantChange.revoked -> "Revoke access"
     else -> "Unavailable"
 }
@@ -280,7 +281,7 @@ internal fun AccessChoices(state: WorkspaceState, model: WorkspaceModel) {
             Secondary("Access revoked. Reassignment requires an operator.")
         } else {
             Column(Modifier.selectableGroup()) {
-                listOf(GrantChange.member, GrantChange.author, GrantChange.revoked).forEach { choice ->
+                listOf(GrantChange.member, GrantChange.author, GrantChange.reviewer, GrantChange.revoked).forEach { choice ->
                     Option(choice.label(), state.access == choice, state.mayEdit) { model.changeAccess(choice) }
                 }
             }

@@ -90,6 +90,9 @@ private val conflictMessages = mapOf(
     "revision_submitted" to "This revision is already submitted.",
     "question_answered" to "This question is already answered.",
     "question_deferred" to "This question is already deferred.",
+    "revision_not_submitted" to "This revision is not awaiting review.",
+    "rule_decided" to "This clause already has a rule decision.",
+    "rule_decisions_required" to "Decide every proposed rule before approving.",
 )
 private fun String?.searchText() = this?.trim()?.takeIf { it.isNotEmpty() }
 
@@ -211,6 +214,11 @@ class WorkspaceModel(
                     "/title" -> "Enter a requirement title."
                     "/body" -> "Enter the requirement text."
                     "/response" -> "Enter a clarification before answering."
+                    "/threshold" -> if (e.code == "threshold_not_in_source")
+                        "The threshold and unit must appear in this clause or a recorded answer about it."
+                        else "Enter a numeric threshold."
+                    "/condition", "/comparator", "/unit", "/consequence" -> "Complete every rule field before confirming."
+                    "/reason" -> "Enter a reason for the decision."
                     else -> "Check your input or refresh the current list."
                 },
                 field = e.pointer,
@@ -494,7 +502,10 @@ class WorkspaceModel(
 
     // Requirement commands change server state without an editable draft.
     private fun command(command: RequirementCommand, tag: String?) {
-        if (ui.busy || ui.uncertain || ui.offline || !ui.author) return
+        val review = command is RequirementCommand.Rule || command is RequirementCommand.Decide
+        // Authors run text commands. Only an independent reviewer of this requirement decides.
+        if (ui.busy || ui.uncertain || ui.offline) return
+        if (if (review) ui.requirement?.value?.decidable != true else !ui.author) return
         val id = ui.projectId ?: return
         send(WriteIntent(command, "projects/$id/requirements/${ui.requirementId}", tag))
     }
@@ -505,6 +516,12 @@ class WorkspaceModel(
         val current = ui.requirement ?: return
         command(RequirementCommand.Clarify(questionId, ClarificationInput("answer", response.trim(),
             source.trim().ifEmpty { null })), current.tag)
+    }
+    fun decideRule(clauseId: String, input: RuleDecisionInput) = command(RequirementCommand.Rule(clauseId, input), null)
+    fun decide(outcome: String, reason: String) {
+        val current = ui.requirement ?: return
+        if (reason.isBlank() || (outcome == "approve" && current.value.undecidedRules > 0)) return
+        command(RequirementCommand.Decide(current.value.head.id, DecisionInput(outcome, reason.trim())), current.tag)
     }
     fun defer(questionId: String) = command(RequirementCommand.Clarify(questionId, ClarificationInput("defer")), null)
 
@@ -552,6 +569,13 @@ class WorkspaceModel(
                             if (value.input.action == "answer") "Answer saved as revision ${saved.value.head.revision}."
                             else "Question deferred. It still blocks submission if required."
                         is RequirementCommand.Submit -> "Revision ${saved.value.head.revision} submitted. Its clauses are frozen."
+                        is RequirementCommand.Rule ->
+                            if (value.input.decision == "confirmed") "Rule confirmed." else "Clause classified as informal."
+                        is RequirementCommand.Decide -> when (value.input.outcome) {
+                            "approve" -> "Revision ${saved.value.head.revision} approved and pinned in the baseline."
+                            "return" -> "Revision returned to the author."
+                            else -> "Revision rejected."
+                        }
                     })
                 }
             }

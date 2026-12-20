@@ -46,13 +46,26 @@ class RequirementsTest {
         "method":"rules-v1","actors":[],"conditions":[],"inputs":[],"expectedBehavior":["load fast"],
         "clauses":[{"ordinal":1,"source":"body","start":0,"end":24,"text":"The page must load fast.",
         "mode":"informal","proposal":null}],"insufficientSource":false,"clarifications":[],"questions":[${question(status)}]}"""
-    private fun requirement(revision: Int = 1, state: String = "draft", analysis: String? = null) =
-        """{"id":"r1","code":"REQ-1","projectId":"one","reviewState":"${if (state == "submitted") "awaiting_review" else "draft"}",
-        "approvedRevision":null,"generationEligible":false,"head":{"id":"v$revision","revision":$revision,
+    private val formal = """[{"id":"c1","lineageId":"l1","ordinal":1,"source":"body","start":0,"end":24,
+        "textHash":"h","mode":"formal_candidate","proposal":{"comparator":"<=","bound":"2","unit":"seconds",
+        "phrase":"within 2 seconds"},"ruleDecision":RULE}]"""
+    private val confirmedRule = """{"id":"d1","decision":"confirmed","condition":"Page requested","comparator":"<=",
+        "threshold":"2","unit":"seconds","consequence":"Page usable","reason":null,"reviewerName":"Jamie",
+        "decidedAt":"2026-12-20T10:06:00Z"}"""
+    private fun requirement(
+        revision: Int = 1, state: String = "draft", analysis: String? = null,
+        viewer: String = """{"author":true,"reviewer":false,"independent":false}""", clauses: String = "[]",
+        approved: Int? = null,
+    ) =
+        """{"id":"r1","code":"REQ-1","projectId":"one","reviewState":"${mapOf("submitted" to "awaiting_review").getOrDefault(state, state)}",
+        "approvedRevision":$approved,"generationEligible":${approved != null},"viewer":$viewer,
+        "head":{"id":"v$revision","revision":$revision,
         "previousId":${if (revision > 1) "\"v${revision - 1}\"" else "null"},"title":"Fast page","kind":"requirement",
         "priority":"medium","state":"$state","contentHash":"abc","createdAt":"2026-12-20T10:00:00Z",
-        "submittedAt":${if (state == "submitted") "\"2026-12-20T10:05:00Z\"" else "null"},
-        "body":"The page must load fast.","sourceRef":null,"criteria":[],"frozenClauses":[]},
+        "submittedAt":${if (state != "draft") "\"2026-12-20T10:05:00Z\"" else "null"},
+        "body":"The page must load within 2 seconds.","sourceRef":null,"criteria":[],"frozenClauses":$clauses,
+        "decision":${if (state == "approved") """{"outcome":"approved","reason":"Matches","reviewerName":"Jamie",
+        "decidedAt":"2026-12-20T10:07:00Z","contentHash":"abc","replacedRevision":null}""" else "null"}},
         "analysis":${analysis ?: "null"},"revisions":[]}"""
     private val summary = """{"items":[{"id":"r1","code":"REQ-1","revision":1,"title":"Fast page","kind":"requirement",
         "priority":"medium","reviewState":"draft","updatedAt":"2026-12-20T10:00:00Z"}],"nextCursor":null}"""
@@ -160,13 +173,13 @@ class RequirementsTest {
         model.editRequirement()
         idle()
         drain(2)
-        model.editDraft(idle().draft.copy(body = "The page must load within 2 seconds."))
+        model.editDraft(idle().draft.copy(body = "The page must load within 3 seconds."))
         assertTrue(idle().dirty)
         reply("""{"code":"stale_version"}""", 412)
         reply(project("member", "author")); reply(requirement(2), tag = "t9")
         model.save()
         val stale = idle()
-        assertEquals("The page must load within 2 seconds.", stale.draft.body)
+        assertEquals("The page must load within 3 seconds.", stale.draft.body)
         assertTrue(stale.conflict)
 
         model.resolve(false)
@@ -176,6 +189,68 @@ class RequirementsTest {
         assertFalse(idle().dirty)
         model.save()
         assertNull(server.takeRequest(300L, TimeUnit.MILLISECONDS))
+    }
+
+    private suspend fun openAsReviewer(independent: Boolean) {
+        reply(login, 201); reply(appearance, tag = "pref"); reply(empty)
+        model.login("test@example.com", "synthetic")
+        idle()
+        reply(project("member", "independent_reviewer")); reply(dashboard)
+        model.open("one")
+        idle()
+        reply(project("member", "independent_reviewer")); reply(summary)
+        model.requirements()
+        idle()
+        reply(project("member", "independent_reviewer"))
+        reply(requirement(state = "submitted", clauses = formal.replace("RULE", "null"),
+            viewer = """{"author":false,"reviewer":true,"independent":$independent}"""), tag = "t1")
+        model.openRequirement("r1")
+        idle()
+        drain(9)
+    }
+
+    @Test fun independentReviewerConfirmsRuleThenApprovesWithCurrentTag() = runBlocking {
+        openAsReviewer(true)
+        val viewer = """{"author":false,"reviewer":true,"independent":true}"""
+        // Approval waits for every proposed rule. Nothing leaves the client.
+        model.decide("approve", "Matches")
+        assertNull(server.takeRequest(300L, TimeUnit.MILLISECONDS))
+
+        reply(requirement(state = "submitted", clauses = formal.replace("RULE", confirmedRule), viewer = viewer), 201, "t1")
+        model.decideRule("c1", RuleDecisionInput("confirmed", "Page requested", "<=", "2", "seconds", "Page usable"))
+        val ruled = idle()
+        val rule = request()
+        assertEquals("/api/v1/projects/one/requirement-clauses/c1/rule-decisions", rule.path)
+        assertNull(rule.getHeader("If-Match"))
+        val body = Json.parseToJsonElement(rule.body.readUtf8()).jsonObject
+        assertEquals("2", body["threshold"]!!.jsonPrimitive.content)
+        assertEquals(0, ruled.requirement!!.value.undecidedRules)
+
+        reply(requirement(state = "approved", clauses = formal.replace("RULE", confirmedRule), viewer = viewer,
+            approved = 1), tag = "t2")
+        model.decide("approve", "  Matches  ")
+        val approved = idle()
+        val decision = request()
+        assertEquals("/api/v1/projects/one/requirement-versions/v1/decisions", decision.path)
+        assertEquals("\"t1\"", decision.getHeader("If-Match"))
+        assertEquals("""{"outcome":"approve","reason":"Matches"}""", decision.body.readUtf8())
+        assertEquals(1, approved.requirement!!.value.approvedRevision)
+        assertEquals("Revision 1 approved and pinned in the baseline.", approved.notice)
+    }
+
+    @Test fun reviewerWhoWorkedOnRequirementCannotDecide() = runBlocking {
+        openAsReviewer(false)
+        model.decideRule("c1", RuleDecisionInput("informal"))
+        model.decide("reject", "No")
+        assertNull(server.takeRequest(300L, TimeUnit.MILLISECONDS))
+    }
+
+    @Test fun reviewerGrantNeverCombinesWithAuthor() {
+        assertEquals(listOf("member", "independent_reviewer"), GrantChange.reviewer.roles)
+        val project = Project("one", "First", null, "policy", listOf("member", "administrator"))
+        val member = { roles: List<String> -> Membership("m", "one", "u", "Riley", roles, "active") }
+        assertTrue(member(GrantChange.reviewer.roles).editableBy(project, "actor"))
+        assertFalse(member(listOf("member", "author", "independent_reviewer")).editableBy(project, "actor"))
     }
 
     @Test fun normalizedDraftMatchesServerTrimming() {

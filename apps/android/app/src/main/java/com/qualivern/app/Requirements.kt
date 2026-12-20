@@ -18,10 +18,14 @@ import androidx.compose.ui.unit.dp
 // actions that would be denied and never shows an approval or generation control (D2, D3).
 
 internal fun String.reviewLabel() = when (this) {
-    "awaiting_review" -> "Awaiting review"
-    "submitted" -> "Submitted"
+    "awaiting_review", "submitted" -> "Awaiting review"
+    "approved" -> "Approved"
+    "returned" -> "Returned to author"
+    "rejected" -> "Rejected"
     else -> "Draft"
 }
+
+private val revisionStates = listOf("draft", "submitted", "approved", "returned", "rejected")
 
 private fun Question.statusLabel() = when (status) {
     "answered" -> "Answered"
@@ -42,7 +46,7 @@ private fun Choices(label: String, values: List<String>, selected: String?, enab
     }
 }
 
-private fun String.reviewLabelOr() = if (this == "submitted" || this == "draft") reviewLabel() else display()
+private fun String.reviewLabelOr() = if (this in revisionStates) reviewLabel() else display()
 
 @Composable
 private fun RequirementSearch(state: WorkspaceState, model: WorkspaceModel) {
@@ -62,7 +66,7 @@ private fun RequirementSearch(state: WorkspaceState, model: WorkspaceModel) {
         )
         Choices("Type", RequirementInput.kinds, filter.kind, state.mayEdit, true) { apply(filter.copy(kind = it)) }
         Choices("Priority", RequirementInput.priorities, filter.priority, state.mayEdit, true) { apply(filter.copy(priority = it)) }
-        Choices("State", listOf("draft", "submitted"), filter.state, state.mayEdit, true) { apply(filter.copy(state = it)) }
+        Choices("State", revisionStates, filter.state, state.mayEdit, true) { apply(filter.copy(state = it)) }
         Action("Search", state.mayEdit, { apply(filter) })
     }
 }
@@ -96,7 +100,18 @@ internal fun RequirementDetails(state: WorkspaceState, model: WorkspaceModel) {
         Panel("${value.code} • ${head.title}") {
             Secondary("Revision ${head.revision} • ${head.kind.display()} • ${head.priority.display()} priority")
             Text(value.reviewState.reviewLabel(), style = MaterialTheme.typography.titleSmall)
-            Secondary("No approved revision. Approval needs an eligible independent reviewer under an approved review policy. Test generation stays unavailable until then.")
+            Secondary(value.approvedRevision?.let { approved ->
+                "Revision $approved is approved and pinned in the current baseline." +
+                    if (approved != head.revision) " Later revisions do not replace it until they are approved." else ""
+            } ?: "No approved revision. An independent reviewer who did not write this requirement must approve a submitted revision. Test generation stays unavailable until then.")
+            head.decision?.let { decision ->
+                Text("${decision.outcome.reviewLabel()} by ${decision.reviewerName}: ${decision.reason}")
+                decision.replacedRevision?.let { Secondary("Replaced revision $it. Impact review follows in M06.") }
+            }
+            if (head.state != "submitted") head.frozenClauses.mapNotNull { it.ruleDecision }
+                .filter { it.decision == "confirmed" }.forEach {
+                    Secondary("Confirmed rule: ${it.condition}: ${it.comparator} ${it.threshold} ${it.unit}, then ${it.consequence}")
+                }
         }
         Panel("Requirement text") {
             Text(head.body)
@@ -109,6 +124,7 @@ internal fun RequirementDetails(state: WorkspaceState, model: WorkspaceModel) {
                 fontFamily = FontFamily.Monospace)
         }
         AnalysisPanel(state, model, value)
+        if (head.state == "submitted" && value.viewer.reviewer) ReviewPanel(state, model, value)
         Panel("Revision history") {
             value.revisions.forEach { item ->
                 Text("Revision ${item.revision} • ${item.title}")
@@ -214,5 +230,68 @@ internal fun RequirementEditor(state: WorkspaceState, model: WorkspaceModel) {
                 Modifier.fillMaxWidth(), enabled = enabled, singleLine = true,
                 label = { Text("Meeting, document or ticket (optional)") })
         }
+    }
+}
+
+@Composable
+private fun ReviewPanel(state: WorkspaceState, model: WorkspaceModel, value: Requirement) {
+    val head = value.head
+    if (!value.viewer.independent) {
+        Panel("Independent review") {
+            Secondary("You created, edited, clarified or submitted this requirement, so you cannot review it.")
+        }
+        return
+    }
+    val writable = state.mayEdit && !state.offline
+    var reason by remember(head.id) { mutableStateOf("") }
+    Panel("Independent review") {
+        Secondary("Confirm a rule only when the clause or a recorded answer states the limit and unit. Classify everything else as informal. Only confirmed rules enter deterministic checks.")
+    }
+    head.frozenClauses.forEach { clause -> RuleCard(head, clause, writable, model) }
+    Panel("Decision") {
+        OutlinedTextField(reason, { reason = it }, Modifier.fillMaxWidth(), enabled = writable,
+            label = { Text("Decision reason") }, minLines = 2, isError = state.field == "/reason")
+        if (value.undecidedRules > 0) Secondary("Decide ${value.undecidedRules} proposed rule(s) before approving.")
+        Action("Approve revision ${head.revision}", writable && reason.isNotBlank() && value.undecidedRules == 0,
+            { model.decide("approve", reason) })
+        Action("Return to author", writable && reason.isNotBlank(), { model.decide("return", reason) }, secondary = true)
+        Action("Reject", writable && reason.isNotBlank(), { model.decide("reject", reason) }, secondary = true)
+    }
+}
+
+@Composable
+private fun RuleCard(head: Revision, clause: FrozenClause, writable: Boolean, model: WorkspaceModel) {
+    val decided = clause.ruleDecision
+    var condition by remember(clause.id) { mutableStateOf("") }
+    var consequence by remember(clause.id) { mutableStateOf("") }
+    var comparator by remember(clause.id) { mutableStateOf(clause.proposal?.comparator ?: "<=") }
+    var threshold by remember(clause.id) { mutableStateOf(clause.proposal?.bound.orEmpty()) }
+    var unit by remember(clause.id) { mutableStateOf(clause.proposal?.unit.orEmpty()) }
+    Panel(head.clauseText(clause)) {
+        when {
+            decided?.decision == "confirmed" -> Text(
+                "Rule confirmed: ${decided.condition}: ${decided.comparator} ${decided.threshold} ${decided.unit}, then ${decided.consequence}")
+            decided != null -> Text("Classified as informal")
+            else -> {
+                Secondary(if (clause.mode == "formal_candidate") "Proposed rule, decision needed" else "Informal unless confirmed")
+                OutlinedTextField(condition, { condition = it }, Modifier.fillMaxWidth(), enabled = writable,
+                    label = { Text("Condition") }, singleLine = true)
+                Choices("Comparator", RuleDecisionInput.comparators, comparator, writable, false) { comparator = it ?: comparator }
+                OutlinedTextField(threshold, { threshold = it }, Modifier.fillMaxWidth(), enabled = writable,
+                    label = { Text("Threshold") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
+                OutlinedTextField(unit, { unit = it }, Modifier.fillMaxWidth(), enabled = writable,
+                    label = { Text("Unit") }, singleLine = true)
+                OutlinedTextField(consequence, { consequence = it }, Modifier.fillMaxWidth(), enabled = writable,
+                    label = { Text("Consequence") }, singleLine = true)
+                Action("Confirm rule", writable && listOf(condition, threshold, unit, consequence).all { it.isNotBlank() }, {
+                    model.decideRule(clause.id, RuleDecisionInput("confirmed", condition.trim(), comparator,
+                        threshold.trim(), unit.trim(), consequence.trim()))
+                })
+                Action("Classify as informal", writable, { model.decideRule(clause.id, RuleDecisionInput("informal")) },
+                    secondary = true)
+            }
+        }
+        decided?.let { Secondary("${it.reviewerName} • ${it.decidedAt.take(16).replace('T', ' ')} UTC") }
     }
 }

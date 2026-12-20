@@ -62,7 +62,8 @@ data class Membership(
 ) {
     fun editableBy(project: Project, actorId: String): Boolean =
         project.id == projectId && project.administrator && userId != actorId &&
-            state == "active" && roles.toSet() in listOf(setOf("member"), setOf("member", "author"))
+            state == "active" && roles.toSet() in listOf(
+                setOf("member"), setOf("member", "author"), setOf("member", "independent_reviewer"))
 }
 
 @Serializable
@@ -70,6 +71,8 @@ data class GrantChange(val roles: List<String>, val state: String) {
     companion object {
         val member = GrantChange(listOf("member"), "active")
         val author = GrantChange(listOf("member", "author"), "active")
+        // D2: authors cannot approve, so the reviewer grant never includes author.
+        val reviewer = GrantChange(listOf("member", "independent_reviewer"), "active")
         val revoked = GrantChange(emptyList(), "revoked")
     }
 }
@@ -106,10 +109,39 @@ data class AnalysisClause(
 )
 
 @Serializable
+data class RuleDecision(
+    val id: String, val decision: String, val condition: String?, val comparator: String?,
+    val threshold: String?, val unit: String?, val consequence: String?, val reason: String?,
+    val reviewerName: String, val decidedAt: String,
+)
+
+@Serializable
+data class ReviewDecision(
+    val outcome: String, val reason: String, val reviewerName: String, val decidedAt: String,
+    val contentHash: String, val replacedRevision: Int?,
+)
+
+@Serializable
+data class Viewer(val author: Boolean, val reviewer: Boolean, val independent: Boolean)
+
+@Serializable
 data class FrozenClause(
     val id: String, val lineageId: String, val ordinal: Int, val source: String, val start: Int,
     val end: Int, val textHash: String, val mode: String, val proposal: RuleProposal?,
+    val ruleDecision: RuleDecision?,
 )
+
+@Serializable
+data class RuleDecisionInput(
+    val decision: String, val condition: String? = null, val comparator: String? = null,
+    val threshold: String? = null, val unit: String? = null, val consequence: String? = null,
+    val reason: String? = null,
+) {
+    companion object { val comparators = listOf("<", "<=", ">", ">=", "=") }
+}
+
+@Serializable
+data class DecisionInput(val outcome: String, val reason: String)
 
 @Serializable
 data class Question(
@@ -144,19 +176,27 @@ data class Revision(
     val id: String, val revision: Int, val previousId: String?, val title: String, val kind: String,
     val priority: String, val state: String, val contentHash: String, val createdAt: String,
     val submittedAt: String?, val body: String, val sourceRef: String?, val criteria: List<String>,
-    val frozenClauses: List<FrozenClause>,
+    val frozenClauses: List<FrozenClause>, val decision: ReviewDecision?,
 ) {
+    fun clauseText(clause: FrozenClause): String {
+        val source = if (clause.source == "body") body
+            else criteria.getOrNull(clause.source.substringAfter(':').toInt() - 1).orEmpty()
+        return source.substring(clause.start.coerceAtMost(source.length), clause.end.coerceAtMost(source.length))
+    }
+
     val input get() = RequirementInput(title, kind, priority, body, sourceRef, criteria)
 }
 
 @Serializable
 data class Requirement(
     val id: String, val code: String, val projectId: String, val reviewState: String,
-    val approvedRevision: Nothing?, val generationEligible: Boolean, val head: Revision,
+    val approvedRevision: Int?, val generationEligible: Boolean, val viewer: Viewer, val head: Revision,
     val analysis: Analysis?, val revisions: List<RevisionSummary>,
 ) {
     // Submission needs a current analysis and no required question left unanswered.
     val submittable get() = head.state == "draft" && analysis != null && analysis.questions.none { it.blocking }
+    val undecidedRules get() = head.frozenClauses.count { it.mode == "formal_candidate" && it.ruleDecision == null }
+    val decidable get() = head.state == "submitted" && viewer.independent
 }
 
 @Serializable
@@ -312,6 +352,20 @@ interface WorkspaceApi {
         @Header("If-Match") tag: String?, @Body body: ClarificationInput,
     ): Response<Requirement>
 
+    @POST("projects/{projectId}/requirement-clauses/{clauseId}/rule-decisions")
+    suspend fun decideRule(
+        @Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Path("clauseId") clauseId: String, @Header("Idempotency-Key") key: String,
+        @Body body: RuleDecisionInput,
+    ): Response<Requirement>
+
+    @POST("projects/{projectId}/requirement-versions/{versionId}/decisions")
+    suspend fun decideRequirement(
+        @Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Path("versionId") versionId: String, @Header("Idempotency-Key") key: String,
+        @Header("If-Match") tag: String, @Body body: DecisionInput,
+    ): Response<Requirement>
+
     @POST("projects/{projectId}/requirement-versions/{versionId}/submissions")
     suspend fun submitRequirement(
         @Header("Authorization") auth: String, @Path("projectId") id: String,
@@ -456,6 +510,9 @@ class WorkspaceRepository(private val api: WorkspaceApi) {
                 api.clarifyRequirement(auth, id, command.questionId, intent.key, intent.tag, command.input)
             is RequirementCommand.Submit ->
                 api.submitRequirement(auth, id, command.versionId, intent.key, checkNotNull(intent.tag), EmptyCommand())
+            is RequirementCommand.Rule -> api.decideRule(auth, id, command.clauseId, intent.key, command.input)
+            is RequirementCommand.Decide ->
+                api.decideRequirement(auth, id, command.versionId, intent.key, checkNotNull(intent.tag), command.input)
             else -> throw IllegalArgumentException("Not a requirement command")
         }.versioned().inProject(id, requirementId)
 }
@@ -464,6 +521,8 @@ sealed interface RequirementCommand {
     data class Analyze(val versionId: String) : RequirementCommand
     data class Clarify(val questionId: String, val input: ClarificationInput) : RequirementCommand
     data class Submit(val versionId: String) : RequirementCommand
+    data class Rule(val clauseId: String, val input: RuleDecisionInput) : RequirementCommand
+    data class Decide(val versionId: String, val input: DecisionInput) : RequirementCommand
 }
 
 data class Filter(val text: String = "", val newest: Boolean = true) {
