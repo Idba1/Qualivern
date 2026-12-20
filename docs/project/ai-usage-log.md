@@ -69,3 +69,4 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 | M02 web | Inventory, editor, analysis, clarification, submission. 10 Vitest tests, build, Chrome run with screenshots reviewed at 360 and 1440 px. | Pending | cd7d8fa |
 | M02 Android | Same flows in Compose. 14 unit tests, build and lint. No emulator or device. | Pending | 9f511c4 |
 | Queue and handover | Recorded blockers D2 and D3 for all later modules. | Pending | Resolve with `git log -1 --format=%h --grep="M02 Record the implementation queue"` |
+| M02 review (FR-M02.06–07) after owner D2 direction "Authors can't approve; administrators assign independent reviewers" | Migration 0004 with round trip, 2 operations, 87 API tests, 12 web tests, 17 Android unit tests, Chrome run with a separate reviewer. No device. | Pending | bb60732, 27ddd01, a08e391 |

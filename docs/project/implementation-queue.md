@@ -25,12 +25,12 @@ Later modules also carry their own gates (D4 execution workers, D5 QRS and overr
 
 | # | Module | Status | Evidence | Blocker or next step |
 |---|---|---|---|---|
-| 1 | M01 Authentication and Project Workspace | Implemented. Tested. Partially verified. | 81 API tests (shared suite), 10 web tests, 14 Android unit tests, Chrome run at 5 viewports. Commits 1cd93b3, b2c746c, 56e0e26, cd50006, 3cdb051, 96b5220, 3499536. | Real Google and GitHub sign-in needs owner OAuth client credentials (none configured, providers report disabled). No emulator or device run. Open: minimum password length, revoked-member reassignment rule. |
+| 1 | M01 Authentication and Project Workspace | Implemented. Tested. Partially verified. | 87 API tests (shared suite), 12 web tests, 17 Android unit tests, Chrome run at 5 viewports. Commits 1cd93b3, b2c746c, 56e0e26, cd50006, 3cdb051, 96b5220, 3499536. | Real Google and GitHub sign-in needs owner OAuth client credentials (none configured, providers report disabled). No emulator or device run. Open: minimum password length, revoked-member reassignment rule. |
 | 2 | M02 Requirement Intelligence, author side (FR-M02.01–05) | Implemented. Tested. Partially verified. | API: `test_requirements.py` (6) and `test_m02_contract.py` (1). Web: `Requirements.test.tsx` (3). Android: `RequirementsTest` (5). Chrome run covers create, analyze, answer, reanalyze and submit. Commits b3edc53, 6d12b50, cd7d8fa, 9f511c4. | No emulator or device run. Analysis is deterministic `rules-v1`, not a model (D3). |
-| 2b | M02 reviewer side (FR-M02.06 rule confirmation, FR-M02.07 baseline decision) | **Blocked** | — | D2: no independent reviewer role can be assigned. Needs an owner/supervisor decision naming who may review and how independence is checked. |
-| 3 | M03 Hybrid Test Generator | **Blocked** | — | Needs an approved baseline (D2). Model generation also needs D3. |
+| 2b | M02 reviewer side (FR-M02.06 rule confirmation, FR-M02.07 baseline decision) | Implemented. Tested. Partially verified. | 87 API tests incl. self-review, stale tag, incomplete and unsourced rules, atomic baseline replacement and migration 0004 round trip. 12 web tests. 17 Android unit tests. Chrome run: separate reviewer confirms the rule and approves. Commits bb60732, 27ddd01, a08e391. | No emulator or device run. D2 partial decision recorded in open-decisions. |
+| 3 | M03 Hybrid Test Generator | **Next** | — | Approved baselines now exist. Model generation still needs D3. A deterministic path from confirmed rules (boundary cases) can start without D3. |
 | 4 | M04 AI Validation Engine | **Blocked** | — | Reads M03 output. D2, D3. |
-| 5 | M05 Human-in-the-Loop Review | **Blocked** | — | Independent reviewer grant (D2). |
+| 5 | M05 Human-in-the-Loop Review | **Pending** | — | Reviewer role now assignable. Needs M03/M04 cases to review. |
 | 6 | M06 Traceability | **Blocked** | — | Derives impact from approved M02–M05 records. |
 | 7 | M07 Manual Testing | **Blocked** | — | Needs approved cases from M03/M05. |
 | 8 | M09 Bug Reporter | **Blocked** | — | Confirmed defects come from M07 results. |
@@ -46,7 +46,7 @@ Later modules also carry their own gates (D4 execution workers, D5 QRS and overr
 
 ## Next task
 
-**Next:** obtain the D2 decision for independent review (who may hold `independent_reviewer`, how self-review is detected across combined roles, and whether a one-person workspace may approve). With it, implement FR-M02.06 and FR-M02.07 and then M05.
+**Next:** M03 Hybrid Test Generator. Start with the deterministic part: read the current baseline, derive cases from confirmed rules only (boundary values at, below and above each threshold) and from acceptance criteria, with cited clause IDs. Keep model generation disabled until D3. Review the FR-M03 rows in the SRS first.
 
 Work that needs no decision and may run meanwhile:
 

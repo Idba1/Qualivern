@@ -66,3 +66,14 @@ The owner authorized local repository, environment and database setup with the r
 - D9 uses provisional API 26 minimum and API 36 target for the debug build. The application ID and minimum support level remain subject to owner review. Device testing remains outstanding.
 
 No product access, reviewer, release, participant, distribution, execution or billing policy changed.
+
+## D2 partial owner direction • 20 December 2026
+
+Source: owner instruction in the Claude Code session of 20 December 2026. Decision-maker: project owner. Effective from commit bb60732.
+
+- Authors cannot approve. The `author` and `independent_reviewer` roles never combine on one membership.
+- Project administrators assign `independent_reviewer` to other active members under local policy `m01-local-v1`. Administrators still cannot change their own membership.
+- The server also refuses a reviewer who created, edited, clarified or submitted any revision of the requirement, even after a role change (`self_review`).
+- Effect: FR-M02.06 and FR-M02.07 are enabled. A one-person workspace cannot approve, because its only member cannot hold both roles and cannot assign roles to themselves.
+- Still open under D2: delegation, independence exceptions, the other proposed roles (analyst, tester, operator, integrator, release reviewer) and session-expiry policy.
+- Rollback: remove the reviewer grant from the local policy. Recorded decisions and baselines stay as history.

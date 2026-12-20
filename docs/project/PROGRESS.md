@@ -1,4 +1,16 @@
-# M02 • Requirement authoring implemented, review blocked by D2 • 20 December 2026
+# M02 • Requirement intelligence implemented • 21 December 2026
+
+**M01 and M02 are implemented on the API, web and native clients. Nothing is accepted.** The owner settled part of D2 on 20 December 2026: authors cannot approve and administrators assign independent reviewers (see [decisions](../requirements/open-decisions.md)). The [implementation queue](implementation-queue.md) names M03 as next.
+
+## M02 review update
+
+- API (migration `0004_m02_review_baselines`, operations `decideRuleMapping` and `decideRequirement`): an independent reviewer confirms or classifies each frozen clause and approves, returns or rejects the submitted head revision with a reason and a current `If-Match`. A confirmed rule needs condition, comparator, threshold, unit and consequence, and its threshold and unit must appear in the clause or a recorded answer to a question about it. Approval needs a decision on every formal-candidate clause and supersedes the project baseline with one that pins the revision, in one transaction. A later draft never replaces the approved revision. `replacedRevision` records what M06 impact review must start from.
+- Authority: `author` and `independent_reviewer` never combine. Anyone who created, edited, clarified or submitted any revision of a requirement gets `self_review`, even after a role change. Rule decisions, review decisions and baseline items are append-only for the runtime role.
+- Clients: web and Android administrators can assign "Member and independent reviewer". Reviewers get a review panel. Reviewers who worked on the requirement see a notice and no controls. The status panel shows the approved revision and its confirmed rules.
+- Verified on 21 December 2026: 87 API tests passed, including the contract inventory and schema validation of both new operations. Migration 0004 downgraded to 0003 and upgraded again on the test database. Web type check, 12 Vitest tests and build passed. Android `assembleDebug`, 17 unit tests and `lintDebug` passed offline (existing `OldTargetApi` warning only). The Chrome run passed: Morgan assigns Jamie as reviewer, writes and submits, then Jamie confirms the rule and approves. The approved state and current baseline were checked from a separate database connection.
+- Not verified: no emulator or device. No real OAuth sign-in.
+
+# M02 authoring • 20 December 2026
 
 **M01 and the author side of M02 are implemented on the API, web and native clients. Nothing is accepted.** The [implementation queue](implementation-queue.md) holds the module order, status terms and blockers. Every module after M02 needs an approved requirement revision, and approval needs an independent reviewer that D2 has not authorized. Work stopped there.
 
@@ -14,13 +26,13 @@
 
 ## Open decisions affecting the queue
 
-- **D2 independent review.** Needed for FR-M02.06, FR-M02.07, M05 and everything that consumes approved requirements. Decide who may hold `independent_reviewer`, how self-review is detected across combined roles and whether a one-person workspace may approve.
+- **D2 independent review.** Partly settled on 20 December 2026. Delegation, exceptions and the other proposed roles remain open.
 - **D3 model route.** Needed before any model call in M02, M03 or M04. M02 uses rules only.
 - M01 items below remain open.
 
-## Next boundary
+## Authoring boundary (superseded by the review update above)
 
-Wait for D2. Then implement FR-M02.06 and FR-M02.07, followed by M05. Device runs and real provider sign-in may proceed whenever an emulator or OAuth credentials are available.
+D2 was partly settled on 20 December 2026 and FR-M02.06 and FR-M02.07 are implemented.
 
 # M01 • Historical record • 19 December 2026
 

@@ -2,9 +2,9 @@
 
 Daffodil International University final-year Software Engineering project, SQA and Testing. March 2026 idea selection per owner. Historical name TestPilot. QV-001 through QV-002 covered documentation and read-only investigation. QV-003 authorized only local repository scaffolding, environment configuration and database setup. The SRS remains a candidate. Codex, Claude Code and Gemini should start with [progress](PROGRESS.md), inspect Git status and preserve unrelated changes.
 
-## Current state • 20 December 2026
+## Current state • 21 December 2026
 
-M01 and the author side of M02 run locally on the API, web and native clients. See [progress](PROGRESS.md) and the [implementation queue](implementation-queue.md). Further modules wait for D2 (independent review) and D3 (model route). Keep approval, QRS, export and execution disabled until their decisions exist.
+M01 and M02 run locally on the API, web and native clients, including independent rule confirmation and baseline approval. Owner direction on D2: authors cannot approve and administrators assign independent reviewers. See [progress](PROGRESS.md) and the [implementation queue](implementation-queue.md). M03 is next. Model calls stay disabled until D3. Keep QRS, export and execution disabled until their decisions exist.
 
 ## QV-003 • local setup verified
 
