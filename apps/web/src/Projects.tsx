@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate, useParams } from 'react-router'
 import {
-  ArrowLeft, ArrowUpRight, ChevronRight, CircleDashed, ClipboardList, FileText, Folder,
+  ArrowLeft, ArrowUpRight, ChevronRight, CircleDashed, ClipboardList, FileText, Folder, GitBranch,
   Fingerprint, FolderPlus, LayoutDashboard, LockKeyhole, LogOut, Menu, Palette, PanelLeft,
   Plus, RotateCw, Search, Settings2, ShieldCheck, Users, X,
 } from 'lucide-react'
@@ -11,6 +11,7 @@ import { Members } from './Members'
 import { NewRequirement, RequirementDetail, RequirementList } from './Requirements'
 import { CaseDetail, CaseList } from './Cases'
 import { ReviewDetail, ReviewQueue } from './Reviews'
+import { TraceMatrix } from './Trace'
 import projectsIcon from './assets/projects.svg'
 import settingsIcon from './assets/project-settings.svg'
 import signOutIcon from './assets/sign-out.svg'
@@ -43,6 +44,7 @@ export function Workspace({title, project, children}: {
         <NavLink to={url} end><LayoutDashboard/>Dashboard</NavLink>
         <NavLink to={url+'/requirements'}><FileText/>Requirements</NavLink>
         <NavLink to={url+'/cases'}><ClipboardList/>Test cases</NavLink>
+        <NavLink to={url+'/trace'}><GitBranch/>Traceability</NavLink>
         {project.roles.includes('independent_reviewer') && <NavLink to={url+'/reviews'}><ShieldCheck/>Case reviews</NavLink>}
         <NavLink to={url+'/settings'}><span className="nav-icon"><img src={settingsIcon} alt=""/></span>Project settings</NavLink>
         {canAdminister(project) && <NavLink to={url+'/members'}><Users/>Members</NavLink>}
@@ -152,7 +154,7 @@ function ProjectList({ path, filtered }: { path: string; filtered: boolean }) {
 }
 
 type Area = 'dashboard' | 'settings' | 'members' | 'requirements' | 'new-requirement' | 'requirement' | 'cases' | 'case'
-  | 'reviews' | 'review'
+  | 'reviews' | 'review' | 'trace'
 export function ProjectArea({page}: { page: Area }) {
   const { projectId, requirementId, caseId, reviewId } = useParams()
   const resourcePath = '/projects/' + encodeURIComponent(projectId ?? '')
@@ -161,7 +163,7 @@ export function ProjectArea({page}: { page: Area }) {
   const project = resource && { ...resource.value, ...updated }
   const title = {dashboard:'Dashboard', settings:'Project settings', members:'Members', requirements:'Requirements',
     'new-requirement':'New requirement', requirement:'Requirement', cases:'Test cases', case:'Test case',
-    reviews:'Case reviews', review:'Case review'}[page]
+    reviews:'Case reviews', review:'Case review', trace:'Traceability'}[page]
   return <Workspace title={title} project={project}>
     {!project ? fallback : project.id !== projectId
       ? <Notice>This project is unavailable.</Notice>
@@ -173,6 +175,7 @@ export function ProjectArea({page}: { page: Area }) {
       : page === 'cases' ? <CaseList project={project}/>
       : page === 'case' ? <CaseDetail project={project} caseId={caseId ?? ''}/>
       : page === 'reviews' ? <ReviewQueue project={project}/>
+      : page === 'trace' ? <TraceMatrix project={project}/>
       : page === 'review' ? <ReviewDetail key={reviewId} project={project} reviewId={reviewId ?? ''}/>
       : canAdminister(project) ? <Members projectId={project.id}/>
       : <Notice>Only a project administrator can manage members.</Notice>}

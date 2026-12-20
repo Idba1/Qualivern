@@ -204,3 +204,15 @@ export const ruleText = (rule: { condition: string | null; comparator: string | 
   unit: string | null; consequence: string | null; otherwise: string | null }) =>
   `${rule.condition}: ${rule.comparator} ${rule.threshold} ${rule.unit}, then ${rule.consequence}` +
   (rule.otherwise ? `. Otherwise ${rule.otherwise}` : '')
+
+export type TraceState = 'approved' | 'blocked' | 'stale' | 'pending'
+export type TraceBaseline = { id: string; sequence: number; current: boolean; createdAt: string }
+export type TraceCase = { id: string; code: string; title: string; category: string; revision: number; sourceRevision: number
+  state: TraceState; reason: string; validation: { id: string; outcome: 'blocked' | 'held' | 'clear'; current: boolean } | null }
+export type TraceClause = { id: string; ordinal: number; source: string; text: string; rule: 'confirmed' | 'informal' | null
+  covered: boolean; cases: { caseId: string; caseCode: string; state: TraceState; steps: number[] }[] }
+export type TraceRequirement = { requirementId: string; code: string; title: string; versionId: string; revision: number
+  clauses: TraceClause[]; cases: TraceCase[]; unresolved: { caseCode: string; step: number; clauseId: string }[] }
+export type Trace = { baseline: TraceBaseline | null; baselines: TraceBaseline[]
+  totals: Record<'requirements' | 'clauses' | 'uncovered' | 'cases' | 'unresolved' | TraceState, number>
+  requirements: TraceRequirement[]; export: { status: 'disabled'; reason: string } }

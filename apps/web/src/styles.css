@@ -341,3 +341,11 @@ a.metric { color: inherit; text-decoration: none }
 @media (prefers-reduced-motion: reduce) {
   .app *, .app *::before, .app *::after { animation: none; transition: none }
 }
+.trace-totals { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .75rem; margin: 0 }
+.trace-totals div { border: 1px solid var(--line); border-radius: .75rem; padding: .75rem; background: var(--card) }
+.trace-totals dt { color: var(--muted); font-size: .875rem }
+.trace-totals dd { margin: .25rem 0 0; font-size: 1.5rem; font-weight: 600; color: var(--ink) }
+.trace-cases { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem }
+.trace-cases li { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; gap: .5rem 1rem; border-top: 1px solid var(--line); padding-top: .75rem }
+.trace-cases p { margin: .25rem 0 0 }
+@media (max-width: 40rem) { .trace-cases li { grid-template-columns: minmax(0,1fr) } }
