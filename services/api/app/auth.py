@@ -200,10 +200,14 @@ def _authenticate(db: Session, request: Request, credentials: Credentials) -> Us
 
 
 def _sign_in(db: Session, request: Request, credentials: Credentials, channel: str):
+    user = _authenticate(db, request, credentials)
+    return issue_session(db, request, user, channel)
+
+
+def issue_session(db: Session, request: Request, user: User, channel: str):
     config = settings()
     if config.idle_seconds <= 0 or config.absolute_seconds <= 0:
         raise Problem(503, "auth_unavailable")
-    user = _authenticate(db, request, credentials)
     token = token_urlsafe(32)
     now = datetime.now(UTC)
     session = LoginSession(
@@ -220,8 +224,7 @@ def _sign_in(db: Session, request: Request, credentials: Credentials, channel: s
     return token, _session_data(db, user, session)
 
 
-@router.post("/web-sessions", status_code=201, operation_id="signInWeb")
-def web_login(credentials: Credentials, request: Request, response: Response, db: Db):
+def consume_challenge(request: Request, db: Db):
     _web(request)
     if SESSION in request.cookies:
         raise Problem(403, "mixed_credentials")
@@ -241,6 +244,11 @@ def web_login(credentials: Credentials, request: Request, response: Response, db
     )
     if consumed is None:
         raise Problem(403, "csrf_failed")
+
+
+@router.post("/web-sessions", status_code=201, operation_id="signInWeb")
+def web_login(credentials: Credentials, request: Request, response: Response, db: Db):
+    consume_challenge(request, db)
     token, data = _sign_in(db, request, credentials, "web")
     response.delete_cookie(PRE, **COOKIE_OPTIONS)
     response.set_cookie(SESSION, token, **COOKIE_OPTIONS)

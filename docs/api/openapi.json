@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Qualivern M01 foundation",
-    "version": "1.0.0-draft",
-    "description": "QV-002 proposed shared contract. D2/D4/D9 remain open. No live server. Browser operations require Origin and CSRF on unsafe requests. Reject mixed credentials."
+    "title": "Qualivern M01 accounts and workspaces",
+    "version": "1.1.0",
+    "description": "QV-005A. Browser sessions require secure cookies, CSRF and exact origin on mutations. Native sessions use bearer credentials. OAuth requires an explicit link to a provisioned account."
   },
   "servers": [
     {
@@ -1191,6 +1191,512 @@
           }
         }
       }
+    },
+    "/auth/oauth/providers": {
+      "get": {
+        "operationId": "getOAuthProviders",
+        "summary": "Read provider configuration flags",
+        "description": "True means credentials are configured. It is not a live connection check.",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Available options",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
+    },
+    "/auth/oauth/links": {
+      "get": {
+        "operationId": "getOAuthLinks",
+        "summary": "Read my linked providers",
+        "description": "Returns no provider identifiers.",
+        "security": [
+          {
+            "WebCookie": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Account links",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
+    },
+    "/auth/oauth/{provider}/start": {
+      "post": {
+        "operationId": "startOAuth",
+        "summary": "Start sign-in or password-confirmed linking",
+        "description": "Web login requires PreAuthCookie and CSRF. Web linking requires WebCookie and CSRF. Both require exact Origin. Native login is anonymous without cookies or Origin. Native linking requires a bearer. Follow the returned URL in an external browser. Flows expire in five minutes.",
+        "security": [
+          {},
+          {
+            "PreAuthCookie": [],
+            "Csrf": []
+          },
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google",
+                "github"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Redirect target and public flow identifier",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Set-Cookie": {
+                "$ref": "#/components/headers/Cookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthLaunch"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthStart"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/oauth/{provider}/browser": {
+      "get": {
+        "operationId": "openNativeOAuth",
+        "summary": "Open the native browser challenge",
+        "description": "One use. Sets a temporary browser cookie before redirecting to the fixed provider.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google",
+                "github"
+              ]
+            }
+          },
+          {
+            "name": "flowId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Provider authorization",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Location": {
+                "description": "Fixed destination. Never carries session credentials.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              },
+              "Set-Cookie": {
+                "$ref": "#/components/headers/Cookie"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
+    },
+    "/auth/oauth/{provider}/callback": {
+      "get": {
+        "operationId": "finishOAuthBrowser",
+        "summary": "Redeem the provider response",
+        "description": "Browser state and cookie must match. Exactly one outcome is expected. Web redirects carry only a status hint. Native HTML returns a short-lived handoff code on success. Never put application tokens in redirects.",
+        "security": [
+          {
+            "OAuthCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google",
+                "github"
+              ]
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Native browser instructions",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Set-Cookie": {
+                "$ref": "#/components/headers/Cookie"
+              }
+            },
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "303": {
+            "description": "Return to web app",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Location": {
+                "description": "Fixed destination. Never carries session credentials.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              },
+              "Set-Cookie": {
+                "$ref": "#/components/headers/Cookie"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
+    },
+    "/auth/oauth/{provider}/complete": {
+      "post": {
+        "operationId": "completeNativeOAuth",
+        "summary": "Confirm native handoff",
+        "description": "Present the app verifier and one-time code within two minutes. Linking requires the same bearer as start. Login returns a native session only for a previously linked user.",
+        "security": [
+          {},
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google",
+                "github"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Session or confirmed link",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthComplete"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1216,6 +1722,12 @@
         "in": "cookie",
         "name": "__Host-qv_pre",
         "description": "Short-lived signed pre-authentication browser nonce bound to the CSRF challenge."
+      },
+      "OAuthCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-qv_oauth",
+        "description": "Temporary browser binding, distinct from sessions."
       }
     },
     "headers": {
@@ -2068,6 +2580,178 @@
           "nextCursor"
         ],
         "additionalProperties": false
+      },
+      "ProviderStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "google": {
+            "type": "boolean"
+          },
+          "github": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "google",
+          "github"
+        ]
+      },
+      "OAuthStart": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "channel": {
+                "const": "web"
+              },
+              "intent": {
+                "const": "login"
+              }
+            },
+            "required": [
+              "channel",
+              "intent"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "channel": {
+                "const": "web"
+              },
+              "intent": {
+                "const": "link"
+              },
+              "password": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024,
+                "writeOnly": true
+              }
+            },
+            "required": [
+              "channel",
+              "intent",
+              "password"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "channel": {
+                "const": "native"
+              },
+              "intent": {
+                "const": "login"
+              },
+              "challenge": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{43}$",
+                "description": "Base64url SHA-256 of the app-held verifier, no padding."
+              }
+            },
+            "required": [
+              "channel",
+              "intent",
+              "challenge"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "channel": {
+                "const": "native"
+              },
+              "intent": {
+                "const": "link"
+              },
+              "challenge": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{43}$",
+                "description": "Base64url SHA-256 of the app-held verifier, no padding."
+              },
+              "password": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024,
+                "writeOnly": true
+              }
+            },
+            "required": [
+              "channel",
+              "intent",
+              "challenge",
+              "password"
+            ]
+          }
+        ]
+      },
+      "OAuthLaunch": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "flowId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authorizationUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "flowId",
+          "authorizationUrl"
+        ]
+      },
+      "OAuthComplete": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "flowId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z2-9]{12}$",
+            "writeOnly": true
+          },
+          "verifier": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43,128}$",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "flowId",
+          "code",
+          "verifier"
+        ]
+      },
+      "OAuthResult": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/NativeSession"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "linked": {
+                "const": true
+              }
+            },
+            "required": [
+              "linked"
+            ]
+          }
+        ]
       }
     }
   }

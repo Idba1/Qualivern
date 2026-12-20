@@ -48,6 +48,35 @@ class AuthIdentity(Base):
     __table_args__ = (CheckConstraint("password_hash LIKE '$argon2id$%'"),)
 
 
+class ProviderLink(Base):
+    __tablename__ = "provider_links"
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    provider: Mapped[str]
+    subject_digest: Mapped[str] = mapped_column(Digest())
+    __table_args__ = (
+        CheckConstraint("provider IN ('google','github') AND octet_length(subject_digest)=32"),
+        UniqueConstraint("provider", "subject_digest"), UniqueConstraint("user_id", "provider"),
+    )
+
+
+class OAuthFlow(Base):
+    __tablename__ = "oauth_flows"
+    provider: Mapped[str]
+    channel: Mapped[str]
+    # Null for sign-in. Linking is bound to the exact session which reauthenticated.
+    session_id: Mapped[UUID | None] = mapped_column(ForeignKey("sessions.id"))
+    app_challenge: Mapped[str | None]
+    browser_digest: Mapped[str | None] = mapped_column(Digest())
+    state_digest: Mapped[str | None] = mapped_column(Digest(), unique=True)
+    subject_digest: Mapped[str | None] = mapped_column(Digest())
+    handoff_digest: Mapped[str | None] = mapped_column(Digest())
+    expires_at: Mapped[datetime] = mapped_column(index=True)
+    __table_args__ = (
+        CheckConstraint("provider IN ('google','github')"),
+        CheckConstraint("channel IN ('web','native') AND (channel='native')=(app_challenge IS NOT NULL)"),
+    )
+
+
 class PreAuth(Base):
     __tablename__ = "pre_auth"
     token_digest: Mapped[str] = mapped_column(Digest(), unique=True)

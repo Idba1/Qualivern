@@ -13,6 +13,24 @@ import database as cluster
 
 ROOT = Path(__file__).resolve().parents[1]
 API = ROOT / "services/api"
+PROVIDER_KEYS = {f"QV_{name}_CLIENT_{part}" for name in ("GOOGLE", "GITHUB")
+                 for part in ("ID", "SECRET")}
+
+
+def configure_providers(env):
+    """Only the server receives provider credentials. Environment overrides the private file."""
+    path = ROOT / ".local/tls/oauth.json"
+    try:
+        values = json.loads(path.read_text(encoding="utf-8-sig")) if path.exists() else {}
+        if (not isinstance(values, dict) or set(values) - PROVIDER_KEYS
+                or not all(isinstance(v, str) for v in values.values())):
+            raise ValueError
+    except (ValueError, OSError):
+        sys.exit("Check the private OAuth settings file. Use only documented keys.")
+    for key in PROVIDER_KEYS:
+        value = os.environ.get(key, values.get(key, "")).strip()
+        if value:
+            env[key] = value
 
 
 def environment(target, *, migration=False):
@@ -22,6 +40,8 @@ def environment(target, *, migration=False):
     role = db + ("_migrator" if migration else "_runtime")
     secret = json.loads(cluster.KEYS.read_text(encoding="utf-8"))[role]
     env = os.environ.copy()
+    for key in PROVIDER_KEYS:
+        env.pop(key, None)
     variable = "MIGRATION_DATABASE_URL" if migration else "DATABASE_URL"
     env[variable] = f"postgresql+psycopg://{role}:{secret}@127.0.0.1:55432/{db}"
     env["QV_LOCAL_POLICY"] = "m01-local-v1"
@@ -66,6 +86,7 @@ def main():
         if not (identity / "localhost.key").is_file():
             sys.exit("Run scripts/local-tls.ps1 first.")
         env = environment("dev")
+        configure_providers(env)
         key = cluster.STATE / "m01-signing.key"
         if not key.exists():
             with key.open("x", encoding="ascii") as f:
