@@ -17,7 +17,10 @@ enum class Screen(val title: String) {
     Settings("Project settings"), Members("Project members"), Access("Member access"),
     Appearance("Appearance"), Account("Sign-in methods"),
     Requirements("Requirements"), Requirement("Requirement"), RequirementEdit("Edit requirement"),
+    Cases("Test cases"), Case("Test case"), CaseEdit("Edit test case"),
 }
+
+val Screen.caseArea get() = this in setOf(Screen.Cases, Screen.Case, Screen.CaseEdit)
 
 val Screen.requirementArea get() = this in setOf(Screen.Requirements, Screen.Requirement, Screen.RequirementEdit)
 
@@ -59,6 +62,14 @@ data class WorkspaceState(
     val requirementId: String? = null,
     val requirement: Version<Requirement>? = null,
     val draft: RequirementInput = RequirementInput.blank,
+    // The approved revision when the head is a later draft. Generation reads only this source.
+    val approvedSource: Revision? = null,
+    val generation: Generation? = null,
+    val caseFilter: CaseFilter = CaseFilter(),
+    val cases: Page<CaseSummary>? = null,
+    val caseId: String? = null,
+    val testCase: Version<TestCase>? = null,
+    val caseDraft: CaseInput? = null,
 ) {
     val author get() = project?.roles?.contains("author") == true
     val dirty: Boolean get() = when (screen) {
@@ -67,6 +78,7 @@ data class WorkspaceState(
         Screen.Appearance -> preview != saved
         Screen.Access -> member != null && access != member.value.grant
         Screen.RequirementEdit -> draft.normalized() != (requirement?.value?.head?.input ?: RequirementInput.blank)
+        Screen.CaseEdit -> testCase != null && caseDraft?.normalized() != testCase.value.input
         else -> false
     }
     val mayEdit get() = !busy && !uncertain
@@ -93,6 +105,8 @@ private val conflictMessages = mapOf(
     "revision_not_submitted" to "This revision is not awaiting review.",
     "rule_decided" to "This clause already has a rule decision.",
     "rule_decisions_required" to "Decide every proposed rule before approving.",
+    "source_not_approved" to "This revision is no longer approved. Refresh before generating.",
+    "case_archived" to "This test case is archived.",
 )
 private fun String?.searchText() = this?.trim()?.takeIf { it.isNotEmpty() }
 
@@ -219,6 +233,8 @@ class WorkspaceModel(
                         else "Enter a numeric threshold."
                     "/condition", "/comparator", "/unit", "/consequence" -> "Complete every rule field before confirming."
                     "/reason" -> "Enter a reason for the decision."
+                    "/steps" -> if (e.code == "step_without_rule") "A step size was given for a clause without a confirmed rule."
+                        else "Check every step: it needs an action, an expected result and a source."
                     else -> "Check your input or refresh the current list."
                 },
                 field = e.pointer,
@@ -356,7 +372,7 @@ class WorkspaceModel(
                 val id = checkNotNull(ui.projectId)
                 val project = repository.project(id)
                 if (!project.administrator && ui.screen in listOf(Screen.Members, Screen.Access)) throw ApiError(403)
-                if ("author" !in project.roles && ui.screen == Screen.RequirementEdit) throw ApiError(403)
+                if ("author" !in project.roles && ui.screen in listOf(Screen.RequirementEdit, Screen.CaseEdit)) throw ApiError(403)
                 val editing = ui.dirty || ui.conflict
                 ui = ui.copy(project = project)
                 when (ui.screen) {
@@ -381,8 +397,23 @@ class WorkspaceModel(
                     }
                     Screen.Requirements ->
                         ui = ui.copy(requirements = repository.requirements(id, ui.requirementFilter, null))
-                    Screen.Requirement ->
-                        ui = ui.copy(requirement = repository.requirement(id, checkNotNull(ui.requirementId)))
+                    Screen.Requirement -> {
+                        val incoming = repository.requirement(id, checkNotNull(ui.requirementId))
+                        val approved = incoming.value.approvedRevision
+                        ui = ui.copy(requirement = incoming, approvedSource =
+                            if (approved != null && approved != incoming.value.head.revision)
+                                repository.requirementVersion(id, incoming.value.id, approved) else null)
+                    }
+                    Screen.Cases -> ui = ui.copy(cases = repository.cases(id, ui.caseFilter, null))
+                    Screen.Case -> ui = ui.copy(testCase = repository.testCase(id, checkNotNull(ui.caseId)))
+                    Screen.CaseEdit -> {
+                        val incoming = repository.testCase(id, checkNotNull(ui.caseId))
+                        ui = ui.copy(
+                            caseDraft = if (editing && ui.caseDraft != null) ui.caseDraft else incoming.value.input,
+                            conflict = ui.conflict || (editing && incoming.tag != ui.testCase?.tag),
+                            testCase = incoming,
+                        )
+                    }
                     Screen.RequirementEdit -> ui.requirementId?.let { requirementId ->
                         val incoming = repository.requirement(id, requirementId)
                         ui = ui.copy(
@@ -421,7 +452,17 @@ class WorkspaceModel(
     fun access(id: String) = go(ui.copy(screen = Screen.Access, memberId = id, access = null, member = null))
     fun appearance() = go(ui.copy(screen = Screen.Appearance, returnTo = ui.screen, preview = ui.saved))
     fun requirements() = go(ui.copy(screen = Screen.Requirements, requirements = null, requirementId = null, requirement = null))
-    fun openRequirement(id: String) = go(ui.copy(screen = Screen.Requirement, requirementId = id, requirement = null))
+    fun openRequirement(id: String) = go(ui.copy(screen = Screen.Requirement, requirementId = id, requirement = null,
+        approvedSource = null, generation = null))
+    fun cases() = go(ui.copy(screen = Screen.Cases, cases = null, caseId = null, testCase = null))
+    fun openCase(id: String) = go(ui.copy(screen = Screen.Case, caseId = id, testCase = null))
+    fun editCase() {
+        val current = ui.testCase ?: return
+        if (current.value.archivedAt != null) return
+        go(ui.copy(screen = Screen.CaseEdit, caseDraft = current.value.input))
+    }
+    fun filterCases(filter: CaseFilter) = go(ui.copy(caseFilter = filter, cases = null))
+    fun editCaseDraft(value: CaseInput) { ui = ui.copy(caseDraft = value, field = null, error = null) }
     fun newRequirement() = go(ui.copy(screen = Screen.RequirementEdit, requirementId = null, requirement = null,
         draft = RequirementInput.blank))
     fun editRequirement() {
@@ -438,6 +479,9 @@ class WorkspaceModel(
             Screen.Settings, Screen.Members, Screen.Requirements -> open(checkNotNull(ui.projectId))
             Screen.Access -> members()
             Screen.Requirement -> requirements()
+            Screen.Cases -> open(checkNotNull(ui.projectId))
+            Screen.Case -> cases()
+            Screen.CaseEdit -> openCase(checkNotNull(ui.caseId))
             Screen.RequirementEdit -> ui.requirementId?.let(::openRequirement) ?: requirements()
         }
     }
@@ -448,7 +492,11 @@ class WorkspaceModel(
     }
 
     fun more() = runRequest {
-        if (ui.screen == Screen.Requirements) {
+        if (ui.screen == Screen.Cases) {
+            val current = checkNotNull(ui.cases)
+            val page = repository.cases(checkNotNull(ui.projectId), ui.caseFilter, checkNotNull(current.nextCursor))
+            ui = ui.copy(cases = page.copy(items = (current.items + page.items).distinctBy { it.id }))
+        } else if (ui.screen == Screen.Requirements) {
             val current = checkNotNull(ui.requirements)
             val page = repository.requirements(checkNotNull(ui.projectId), ui.requirementFilter, checkNotNull(current.nextCursor))
             ui = ui.copy(requirements = page.copy(items = (current.items + page.items).distinctBy { it.id }))
@@ -475,6 +523,7 @@ class WorkspaceModel(
                 Screen.Appearance -> preview(ui.saved)
                 Screen.Access -> changeAccess(checkNotNull(ui.member).value.grant)
                 Screen.RequirementEdit -> editDraft(ui.requirement?.value?.head?.input ?: RequirementInput.blank)
+                Screen.CaseEdit -> editCaseDraft(checkNotNull(ui.testCase).value.input)
                 else -> return
             }
         }
@@ -493,6 +542,8 @@ class WorkspaceModel(
             Screen.Appearance -> WriteIntent(ui.preview, "me/appearance", checkNotNull(ui.appearance).tag)
             Screen.RequirementEdit -> WriteIntent(ui.draft.normalized(), "projects/$id/requirements/${ui.requirementId}",
                 ui.requirement?.tag)
+            Screen.CaseEdit -> WriteIntent(checkNotNull(ui.caseDraft).normalized(), "projects/$id/cases/${ui.caseId}",
+                checkNotNull(ui.testCase).tag)
             // Retrying an unconfirmed requirement command resends it unchanged.
             else -> pending ?: return
         }
@@ -522,6 +573,21 @@ class WorkspaceModel(
         val current = ui.requirement ?: return
         if (reason.isBlank() || (outcome == "approve" && current.value.undecidedRules > 0)) return
         command(RequirementCommand.Decide(current.value.head.id, DecisionInput(outcome, reason.trim())), current.tag)
+    }
+    /** FR-M03.01 and FR-M03.03. Only the approved revision is a source. */
+    fun generate(categories: List<String>, steps: Map<String, String>) {
+        if (ui.busy || ui.uncertain || ui.offline || !ui.author || categories.isEmpty()) return
+        val current = ui.requirement?.value ?: return
+        val approved = current.approvedRevision ?: return
+        val source = if (approved == current.head.revision) current.head else ui.approvedSource ?: return
+        val chosen = steps.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }
+        send(WriteIntent(GenerationInput(current.id, source.id,
+            GenerationInput.categories.filter { it in categories }, chosen), "projects/${ui.projectId}/generations", null))
+    }
+    fun archiveCase() {
+        val current = ui.testCase ?: return
+        if (ui.busy || ui.uncertain || ui.offline || !ui.author || current.value.archivedAt != null) return
+        send(WriteIntent(CaseArchive(current.value.id), "projects/${ui.projectId}/cases/${current.value.id}/archives", current.tag))
     }
     fun defer(questionId: String) = command(RequirementCommand.Clarify(questionId, ClarificationInput("defer")), null)
 
@@ -561,6 +627,21 @@ class WorkspaceModel(
                         requirements = null, draft = saved.value.head.input,
                         notice = if (created) "Draft revision 1 saved." else "Revision ${saved.value.head.revision} saved.")
                 }
+                is GenerationInput -> {
+                    val result = repository.generate(checkNotNull(id), intent, value)
+                    ui = ui.copy(generation = result, cases = null, notice =
+                        if (result.cases.isEmpty()) "No new cases were created."
+                        else "${result.cases.size} draft case(s) created. Draft cases are not executed or approved.")
+                }
+                is CaseInput -> {
+                    val saved = repository.saveCase(checkNotNull(id), checkNotNull(ui.caseId), intent, value)
+                    ui = ui.copy(screen = Screen.Case, testCase = saved, caseDraft = null, cases = null,
+                        notice = "Revision ${saved.value.head.revision} saved.")
+                }
+                is CaseArchive -> {
+                    val saved = repository.archiveCase(checkNotNull(id), value.caseId, intent)
+                    ui = ui.copy(testCase = saved, cases = null, notice = "Test case archived. Its history is kept.")
+                }
                 is RequirementCommand -> {
                     val saved = repository.requirementCommand(checkNotNull(id), checkNotNull(ui.requirementId), intent)
                     ui = ui.copy(requirement = saved, requirements = null, notice = when (value) {
@@ -584,3 +665,5 @@ class WorkspaceModel(
         }
     }
 }
+
+data class CaseArchive(val caseId: String)

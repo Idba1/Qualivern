@@ -43,6 +43,7 @@ internal fun ScreenActions(
                 }
                 Screen.Dashboard -> {
                     if (state.project != null) Action("Requirements", state.mayEdit, model::requirements)
+                    if (state.project != null) Action("Test cases", state.mayEdit, model::cases, secondary = true)
                     if (state.project != null) Action("Project settings", state.mayEdit, model::settings, secondary = true)
                     Action("Switch project", state.mayEdit, model::projects, secondary = true)
                 }
@@ -82,6 +83,19 @@ internal fun ScreenActions(
                     }
                     if (state.author && value != null) Action("Edit", state.mayEdit && !state.offline, model::editRequirement, secondary = true)
                     Action("Back to requirements", !state.busy, back, secondary = true)
+                }
+                Screen.Cases -> Action("Back to dashboard", !state.busy, back, secondary = true)
+                Screen.Case -> {
+                    val value = state.testCase?.value
+                    if (state.author && value != null && value.archivedAt == null)
+                        Action("Edit", state.mayEdit && !state.offline, model::editCase)
+                    Action("Back to test cases", !state.busy, back, secondary = true)
+                }
+                Screen.CaseEdit -> {
+                    val draft = state.caseDraft
+                    Action("Save revision", state.maySave && draft != null && draft.title.isNotBlank() &&
+                        draft.steps.all { it.action.isNotBlank() && it.expected.isNotBlank() }, model::save)
+                    Action("Cancel", !state.busy, back, secondary = true)
                 }
                 Screen.RequirementEdit -> {
                     val draft = state.draft

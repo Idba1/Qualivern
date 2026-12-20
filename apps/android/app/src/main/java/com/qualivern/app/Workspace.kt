@@ -73,7 +73,7 @@ internal fun Workspace(state: WorkspaceState, model: WorkspaceModel) {
             if (preview && pinned) {
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { AppearancePreview(state) }
             }
-            key(state.session?.userId, state.screen, state.projectId, state.requirementId, state.provider, state.awaitingCode) {
+            key(state.session?.userId, state.screen, state.projectId, state.requirementId, state.caseId, state.provider, state.awaitingCode) {
                 LazyColumn(
                     Modifier.weight(1f).fillMaxWidth(),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
@@ -96,6 +96,9 @@ internal fun Workspace(state: WorkspaceState, model: WorkspaceModel) {
                         state.screen == Screen.Requirements -> requirementList(state, model)
                         state.screen == Screen.Requirement -> item { RequirementDetails(state, model) }
                         state.screen == Screen.RequirementEdit -> item { RequirementEditor(state, model) }
+                        state.screen == Screen.Cases -> caseList(state, model)
+                        state.screen == Screen.Case -> item { CaseDetails(state, model) }
+                        state.screen == Screen.CaseEdit -> item { CaseEditor(state, model) }
                     }
                     if (!pinned && signedIn) item { ScreenActions(state, model, back, leave) }
                 }
@@ -147,14 +150,18 @@ private fun Title(state: WorkspaceState) {
         else -> state.screen.title
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(if (state.screen.requirementArea) "M02   /   Requirement Intelligence" else "M01   /   Project Workspace", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Text(when {
+            state.screen.requirementArea -> "M02   /   Requirement Intelligence"
+            state.screen.caseArea -> "M03   /   Hybrid Test Generator"
+            else -> "M01   /   Project Workspace"
+        }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
         val badge = when {
             state.session == null -> "Pre-provisioned"
             state.screen == Screen.Projects -> state.session.displayName
             state.screen == Screen.Create -> "New workspace"
             state.screen == Screen.Account -> state.session.displayName
-            state.screen.requirementArea && state.author -> "Author"
+            (state.screen.requirementArea || state.screen.caseArea) && state.author -> "Author"
             state.project?.administrator == true -> "Project administrator"
             state.project != null -> "Project member"
             else -> null

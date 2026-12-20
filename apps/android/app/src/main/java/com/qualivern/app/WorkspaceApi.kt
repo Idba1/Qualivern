@@ -1,6 +1,7 @@
 package com.qualivern.app
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -177,6 +178,8 @@ data class Revision(
     val priority: String, val state: String, val contentHash: String, val createdAt: String,
     val submittedAt: String?, val body: String, val sourceRef: String?, val criteria: List<String>,
     val frozenClauses: List<FrozenClause>, val decision: ReviewDecision?,
+    // Present only when one revision is read on its own.
+    val analysis: Analysis? = null,
 ) {
     fun clauseText(clause: FrozenClause): String {
         val source = if (clause.source == "body") body
@@ -204,6 +207,86 @@ class EmptyCommand
 
 @Serializable
 data class ClarificationInput(val action: String, val response: String? = null, val sourceRef: String? = null)
+
+// M03 rule-based generation. Model suggestions stay disabled until D3.
+@Serializable
+data class GenerationInput(
+    val requirementId: String, val versionId: String, val categories: List<String>, val steps: Map<String, String>,
+) {
+    companion object { val categories = listOf("functional", "negative", "boundary", "edge") }
+}
+
+@Serializable
+data class CaseSummary(
+    val id: String, val code: String, val requirementCode: String, val revision: Int, val category: String,
+    val origin: String, val title: String, val priority: String?, val archived: Boolean, val updatedAt: String,
+)
+
+@Serializable
+data class GenerationSkip(val category: String?, val clauseId: String?, val reason: String, val caseCode: String? = null)
+
+@Serializable
+data class Generation(
+    val id: String, val projectId: String, val requirementId: String, val requirementCode: String,
+    val versionId: String, val revision: Int, val baselineId: String, val route: String, val method: String,
+    val categories: List<String>, val steps: Map<String, String>, val createdAt: String,
+    val cases: List<CaseSummary>, val coverage: Map<String, Int>, val skipped: List<GenerationSkip>,
+)
+
+@Serializable
+data class DataItem(val name: String, val value: String)
+
+@Serializable
+data class CaseSource(val clauseId: String, val kind: String, val start: Int, val end: Int, val text: String)
+
+@Serializable
+data class CaseAssertion(
+    val expected: String, val input: JsonObject?, val predicate: JsonObject?, val sources: List<CaseSource>,
+)
+
+@Serializable
+data class CaseStep(val ordinal: Int, val action: String, val testData: List<DataItem>, val assertion: CaseAssertion)
+
+@Serializable
+data class CaseRevisionSummary(
+    val id: String, val revision: Int, val previousId: String?, val origin: String, val category: String,
+    val title: String, val priority: String?, val contentHash: String, val sourceRevision: Int,
+    val sourceVersionId: String, val createdAt: String,
+)
+
+@Serializable
+data class CaseRevision(
+    val id: String, val revision: Int, val previousId: String?, val origin: String, val category: String,
+    val title: String, val priority: String?, val contentHash: String, val sourceRevision: Int,
+    val sourceVersionId: String, val createdAt: String, val preconditions: String?, val steps: List<CaseStep>,
+)
+
+@Serializable
+data class CaseGeneration(val id: String, val route: String, val method: String, val createdAt: String)
+
+@Serializable
+data class TestCase(
+    val id: String, val code: String, val projectId: String, val requirementId: String,
+    val requirementCode: String, val archivedAt: String?, val reviewState: String,
+    val generation: CaseGeneration, val head: CaseRevision, val revisions: List<CaseRevisionSummary>,
+) {
+    val input get() = CaseInput(head.title, head.priority, head.preconditions, head.steps.map { step ->
+        CaseStepInput(step.action, step.testData, step.assertion.expected,
+            step.assertion.sources.map { it.clauseId }.distinct())
+    })
+}
+
+@Serializable
+data class CaseStepInput(val action: String, val testData: List<DataItem>, val expected: String, val sourceClauseIds: List<String>)
+
+@Serializable
+data class CaseInput(val title: String, val priority: String?, val preconditions: String?, val steps: List<CaseStepInput>) {
+    // Mirrors the API's trimming so an unchanged draft is not reported as dirty.
+    fun normalized() = copy(title = title.trim(), preconditions = preconditions?.trim()?.ifEmpty { null },
+        steps = steps.map { it.copy(action = it.action.trim(), expected = it.expected.trim()) })
+}
+
+data class CaseFilter(val category: String? = null, val archived: Boolean = false)
 
 data class RequirementFilter(
     val query: String? = null, val kind: String? = null, val priority: String? = null, val state: String? = null,
@@ -351,6 +434,42 @@ interface WorkspaceApi {
         @Path("questionId") questionId: String, @Header("Idempotency-Key") key: String,
         @Header("If-Match") tag: String?, @Body body: ClarificationInput,
     ): Response<Requirement>
+
+    @GET("projects/{projectId}/requirements/{requirementId}/versions/{revision}")
+    suspend fun requirementVersion(
+        @Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Path("requirementId") requirementId: String, @Path("revision") revision: Int,
+    ): Response<Revision>
+
+    @POST("projects/{projectId}/generations")
+    suspend fun generate(
+        @Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Header("Idempotency-Key") key: String, @Body body: GenerationInput,
+    ): Response<Generation>
+
+    @GET("projects/{projectId}/cases")
+    suspend fun cases(
+        @Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Query("category") category: String?, @Query("archived") archived: Boolean?,
+        @Query("sort") sort: String, @Query("cursor") cursor: String?,
+    ): Response<Page<CaseSummary>>
+
+    @GET("projects/{projectId}/cases/{caseId}")
+    suspend fun testCase(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("caseId") caseId: String,
+    ): Response<TestCase>
+
+    @POST("projects/{projectId}/cases/{caseId}/versions")
+    suspend fun reviseCase(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("caseId") caseId: String,
+        @Header("Idempotency-Key") key: String, @Header("If-Match") tag: String, @Body body: CaseInput,
+    ): Response<TestCase>
+
+    @POST("projects/{projectId}/cases/{caseId}/archives")
+    suspend fun archiveCase(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("caseId") caseId: String,
+        @Header("Idempotency-Key") key: String, @Header("If-Match") tag: String, @Body body: EmptyCommand,
+    ): Response<TestCase>
 
     @POST("projects/{projectId}/requirement-clauses/{clauseId}/rule-decisions")
     suspend fun decideRule(
@@ -502,6 +621,27 @@ class WorkspaceRepository(private val api: WorkspaceApi) {
         (if (requirementId == null) api.createRequirement(auth, id, intent.key, value)
         else api.reviseRequirement(auth, id, requirementId, intent.key, checkNotNull(intent.tag), value))
             .versioned().inProject(id, requirementId)
+
+    suspend fun requirementVersion(id: String, requirementId: String, revision: Int) =
+        api.requirementVersion(auth, id, requirementId, revision).read()
+
+    suspend fun generate(id: String, intent: WriteIntent, value: GenerationInput) =
+        api.generate(auth, id, intent.key, value).read().also { if (it.projectId != id) throw ApiError(403) }
+
+    suspend fun cases(id: String, filter: CaseFilter, cursor: String?) =
+        api.cases(auth, id, filter.category, filter.archived.takeIf { it }, "-created_at", cursor).read()
+
+    private fun Version<TestCase>.caseIn(id: String, caseId: String) = also {
+        if (it.value.projectId != id || it.value.id != caseId) throw ApiError(403)
+    }
+
+    suspend fun testCase(id: String, caseId: String) = api.testCase(auth, id, caseId).versioned().caseIn(id, caseId)
+
+    suspend fun saveCase(id: String, caseId: String, intent: WriteIntent, value: CaseInput) =
+        api.reviseCase(auth, id, caseId, intent.key, checkNotNull(intent.tag), value).versioned().caseIn(id, caseId)
+
+    suspend fun archiveCase(id: String, caseId: String, intent: WriteIntent) =
+        api.archiveCase(auth, id, caseId, intent.key, checkNotNull(intent.tag), EmptyCommand()).versioned().caseIn(id, caseId)
 
     suspend fun requirementCommand(id: String, requirementId: String, intent: WriteIntent) =
         when (val command = intent.payload) {

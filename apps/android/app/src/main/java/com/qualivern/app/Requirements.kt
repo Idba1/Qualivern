@@ -125,6 +125,7 @@ internal fun RequirementDetails(state: WorkspaceState, model: WorkspaceModel) {
         }
         AnalysisPanel(state, model, value)
         if (head.state == "submitted" && value.viewer.reviewer) ReviewPanel(state, model, value)
+        if (value.approvedRevision != null) GeneratePanel(state, model, value)
         Panel("Revision history") {
             value.revisions.forEach { item ->
                 Text("Revision ${item.revision} • ${item.title}")
