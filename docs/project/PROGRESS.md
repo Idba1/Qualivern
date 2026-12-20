@@ -1,4 +1,28 @@
-# M01 • Accounts and workspaces implemented • 19 December 2026
+# M02 • Requirement authoring implemented, review blocked by D2 • 20 December 2026
+
+**M01 and the author side of M02 are implemented on the API, web and native clients. Nothing is accepted.** The [implementation queue](implementation-queue.md) holds the module order, status terms and blockers. Every module after M02 needs an approved requirement revision, and approval needs an independent reviewer that D2 has not authorized. Work stopped there.
+
+## Current checkout
+
+- Setup is unchanged. Follow the [local guide](../setup/local-development.md), then `python scripts/m01.py migrate test` (head `0003`) and `python scripts/m01.py test`. Run the Chrome check with `python scripts/browser_qa.py` after `npm run build` in `apps/web`. It needs `py -3.13` with Playwright and a local Chrome.
+- M01 provider sign-in: Google and GitHub sign in only accounts that are already provisioned and explicitly linked. Linking needs a current session and password re-entry. Flows use PKCE, an OIDC nonce for Google and browser-bound state. Native sign-in uses the system browser and a one-time code bound to an app-held verifier. No provider credentials are configured, so both providers report unavailable.
+- M02 API (migration `0003_m02_requirements`, 8 operations in the [contract](../api/openapi.json)): authors create and revise immutable revisions, run deterministic `rules-v1` analysis, answer or defer questions and submit. Answers create a successor revision that keeps the original wording. Submission needs a current analysis with no open or deferred required question, and freezes ordered clauses, spans, lineage and proposed rules. `approvedRevision` stays `null` and `generationEligible` stays `false`. The runtime role can only insert revisions, analyses, questions, clarifications and clauses.
+- M02 clients: web and native screens for the inventory with filters, editor with stale-edit recovery, analysis, clarification and submission. Members without the `author` role get read-only views.
+- Verified on 20 December 2026: 81 API tests passed against the private test database, including the route-to-contract inventory and an M02 schema-validated contract run on both session channels. Web type check, 10 Vitest tests and production build passed. Android `assembleDebug`, 14 unit tests and `lintDebug` passed offline, with the existing `OldTargetApi` warning and no errors. The Chrome run passed at 360, 390, 768, 1024 and 1440 px, including the M02 author flow, and was checked against a separate database connection.
+- Defects found and fixed: the analysis disappeared after answering one question (fixed in 6d12b50, found by the Chrome run). The mobile requirement list squeezed titles into the icon column. Native submit could reach the server while blocked (now refused locally as well as by the server).
+- Not verified: no emulator or physical device (none installed). No real Google or GitHub sign-in. The operator CLI has no automated test.
+
+## Open decisions affecting the queue
+
+- **D2 independent review.** Needed for FR-M02.06, FR-M02.07, M05 and everything that consumes approved requirements. Decide who may hold `independent_reviewer`, how self-review is detected across combined roles and whether a one-person workspace may approve.
+- **D3 model route.** Needed before any model call in M02, M03 or M04. M02 uses rules only.
+- M01 items below remain open.
+
+## Next boundary
+
+Wait for D2. Then implement FR-M02.06 and FR-M02.07, followed by M05. Device runs and real provider sign-in may proceed whenever an emulator or OAuth credentials are available.
+
+# M01 • Historical record • 19 December 2026
 
 **M01 is implemented locally and is not accepted.** The API serves all 16 operations in the [M01 contract](../api/openapi.json). The web and native clients consume them. No ticket ID was assigned to this work, so its commits use the `M01` prefix. No acceptance test, academic approval or business approval has passed by implication.
 
@@ -18,9 +42,9 @@
 - Reassigning a revoked member restores `member` only. Earlier specialized roles stay ended. Confirm this matches the bootstrap rules.
 - Role combinations beyond `member`, `administrator` and `author` stay closed until D-series decisions configure them.
 
-## Next boundary
+## M01 boundary (superseded by M02)
 
-Run browser and device checks of the M01 flows. Do not start M02 or extend role combinations without an explicit task.
+Run browser and device checks of the M01 flows. Do not start M02 or extend role combinations without an explicit task. The autonomous workflow request of 20 December 2026 authorized M02 and later modules.
 
 ## QV-003 • Historical local setup • 19 December 2026
 

@@ -2,6 +2,10 @@
 
 Daffodil International University final-year Software Engineering project, SQA and Testing. March 2026 idea selection per owner. Historical name TestPilot. QV-001 through QV-002 covered documentation and read-only investigation. QV-003 authorized only local repository scaffolding, environment configuration and database setup. The SRS remains a candidate. Codex, Claude Code and Gemini should start with [progress](PROGRESS.md), inspect Git status and preserve unrelated changes.
 
+## Current state • 20 December 2026
+
+M01 and the author side of M02 run locally on the API, web and native clients. See [progress](PROGRESS.md) and the [implementation queue](implementation-queue.md). Further modules wait for D2 (independent review) and D3 (model route). Keep approval, QRS, export and execution disabled until their decisions exist.
+
 ## QV-003 • local setup verified
 
 Use the [local development guide](../setup/local-development.md) before running commands. The checkout contains blank web and Android clients, a route-free FastAPI shell, one empty Alembic history and setup scripts. The two local databases run on a private loopback cluster. The machine defaults and existing database services serve other work. Keep local tools, credentials and data out of Git. No product features, shared-service changes, design edits, billing, publication or remote writes are authorized by the setup request.

@@ -55,3 +55,17 @@ QV-001A closing commit was a7e37d7. Resolve the QV-002 closing record using git 
 | Setup record and decisions | Updated current instructions and retained earlier checkpoints. Checked local links, Git scope, credentials and whitespace. | Pending | Resolve by subject below |
 
 QV-002 closed at c18d5e0. Resolve this record with `git log -1 --format=%h --grep="QV-003 Record verified setup"`.
+
+## M01 completion and M02 • Autonomous module workflow
+
+**P05 sanitized prompt.** Act as lead developer and QA. Implement, test, fix and commit the 17 modules in dependency order on the API, web and native Android. Keep unresolved policies disabled, record blockers and do not fabricate evidence. No push, billing or credential exposure.
+
+Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrote and checked all changes. No independent human review has occurred.
+
+| Work | Evidence and limitations | Human review | Commit |
+|---|---|---|---|
+| M01 provider sign-in | Reviewed and committed work already in the tree. 74 API tests, web tests and Android build passed before commit. Chrome run at 5 viewports. No real provider credentials. | Pending | 3cdb051, 96b5220, 3499536 |
+| M02 API | Deterministic analyzer, migration 0003, 8 operations, contract update. 81 API tests including schema validation on both channels. | Pending | b3edc53, 6d12b50 |
+| M02 web | Inventory, editor, analysis, clarification, submission. 10 Vitest tests, build, Chrome run with screenshots reviewed at 360 and 1440 px. | Pending | cd7d8fa |
+| M02 Android | Same flows in Compose. 14 unit tests, build and lint. No emulator or device. | Pending | 9f511c4 |
+| Queue and handover | Recorded blockers D2 and D3 for all later modules. | Pending | Resolve with `git log -1 --format=%h --grep="M02 Record the implementation queue"` |
