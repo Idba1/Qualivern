@@ -495,6 +495,12 @@ interface WorkspaceApi {
         @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("validationId") validationId: String,
     ): Response<Validation>
 
+    @GET("projects/{projectId}/trace")
+    suspend fun trace(
+        @Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Query("baselineId") baselineId: String?, @Query("state") state: String?,
+    ): Response<Trace>
+
     @GET("projects/{projectId}/reviews")
     suspend fun reviews(
         @Header("Authorization") auth: String, @Path("projectId") id: String,
@@ -715,6 +721,7 @@ class WorkspaceRepository(private val api: WorkspaceApi) {
         }
 
     suspend fun reviews(id: String, outcome: String?, cursor: String?) = api.reviews(auth, id, outcome, cursor).read()
+    suspend fun trace(id: String, filter: TraceFilter) = api.trace(auth, id, filter.baselineId, filter.state).read()
 
     private fun Response<CaseReviewDetail>.snapshot(reviewId: String?) = versioned().also {
         val review = it.value.review

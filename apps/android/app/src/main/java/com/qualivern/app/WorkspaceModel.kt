@@ -19,6 +19,7 @@ enum class Screen(val title: String) {
     Requirements("Requirements"), Requirement("Requirement"), RequirementEdit("Edit requirement"),
     Cases("Test cases"), Case("Test case"), CaseEdit("Edit test case"),
     Reviews("Case reviews"), Review("Case review"),
+    Trace("Traceability"),
 }
 
 val Screen.caseArea get() = this in setOf(Screen.Cases, Screen.Case, Screen.CaseEdit)
@@ -78,6 +79,8 @@ data class WorkspaceState(
     val reviewId: String? = null,
     val review: Version<CaseReviewDetail>? = null,
     val fromQueue: Boolean = false,
+    val traceFilter: TraceFilter = TraceFilter(),
+    val trace: Trace? = null,
 ) {
     val author get() = project?.roles?.contains("author") == true
     val reviewer get() = !author && project?.roles?.contains("independent_reviewer") == true
@@ -430,6 +433,7 @@ class WorkspaceModel(
                                 repository.requirementVersion(id, incoming.value.id, approved) else null)
                     }
                     Screen.Reviews -> ui = ui.copy(queue = repository.reviews(id, ui.reviewFilter, null))
+                    Screen.Trace -> ui = ui.copy(trace = repository.trace(id, ui.traceFilter))
                     Screen.Review -> ui = ui.copy(review = repository.review(id, checkNotNull(ui.reviewId)), conflict = false)
                     Screen.Cases -> ui = ui.copy(cases = repository.cases(id, ui.caseFilter, null))
                     Screen.Case -> showCase(repository.testCase(id, checkNotNull(ui.caseId)))
@@ -485,6 +489,8 @@ class WorkspaceModel(
         validation = null, attempts = null))
     fun openCase(id: String) = go(ui.copy(screen = Screen.Case, caseId = id, testCase = null,
         validation = null, attempts = null))
+
+    fun trace(filter: TraceFilter = TraceFilter()) = go(ui.copy(screen = Screen.Trace, traceFilter = filter, trace = null))
 
     fun reviews(outcome: String? = null) {
         if (ui.reviewer) go(ui.copy(screen = Screen.Reviews, queue = null, reviewFilter = outcome, reviewId = null, review = null))
@@ -583,7 +589,7 @@ class WorkspaceModel(
             Screen.Settings, Screen.Members, Screen.Requirements -> open(checkNotNull(ui.projectId))
             Screen.Access -> members()
             Screen.Requirement -> requirements()
-            Screen.Cases, Screen.Reviews -> open(checkNotNull(ui.projectId))
+            Screen.Cases, Screen.Reviews, Screen.Trace -> open(checkNotNull(ui.projectId))
             Screen.Review -> if (ui.fromQueue && ui.reviewer) reviews(ui.reviewFilter)
                 else (ui.review?.value?.review?.caseId ?: ui.caseId)?.let(::openCase) ?: cases()
             Screen.Case -> cases()

@@ -101,6 +101,7 @@ internal fun Workspace(state: WorkspaceState, model: WorkspaceModel) {
                         state.screen == Screen.CaseEdit -> item { CaseEditor(state, model) }
                         state.screen == Screen.Reviews -> reviewList(state, model)
                         state.screen == Screen.Review -> item { ReviewDetails(state, model) }
+                        state.screen == Screen.Trace -> traceList(state, model)
                     }
                     if (!pinned && signedIn) item { ScreenActions(state, model, back, leave) }
                 }
@@ -156,6 +157,7 @@ private fun Title(state: WorkspaceState) {
             state.screen.requirementArea -> "M02   /   Requirement Intelligence"
             state.screen.caseArea -> "M03   /   Hybrid Test Generator"
             state.screen == Screen.Reviews || state.screen == Screen.Review -> "M05   /   Independent Review"
+            state.screen == Screen.Trace -> "M06   /   Requirement Traceability"
             else -> "M01   /   Project Workspace"
         }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)

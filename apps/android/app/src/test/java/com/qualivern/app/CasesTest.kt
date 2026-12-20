@@ -396,4 +396,44 @@ class CasesTest {
         assertEquals("rejected", saved.review!!.value.review.decision!!.outcome)
         assertFalse(saved.uncertain)
     }
+
+    private fun trace(baseline: String, current: Boolean, approved: Int) = """{"baseline":{"id":"$baseline",
+        "sequence":${if (current) 2 else 1},"current":$current,"createdAt":"2026-12-21T10:00:00Z"},
+        "baselines":[{"id":"b2","sequence":2,"current":true,"createdAt":"2026-12-21T10:00:00Z"},
+        {"id":"b1","sequence":1,"current":false,"createdAt":"2026-12-20T10:00:00Z"}],
+        "totals":{"requirements":1,"clauses":2,"uncovered":1,"cases":1,"unresolved":0,"approved":$approved,
+        "blocked":0,"stale":${1 - approved},"pending":0},
+        "requirements":[{"requirementId":"r1","code":"REQ-1","title":"Fast page","versionId":"v1","revision":1,
+        "clauses":[{"id":"c1","ordinal":1,"source":"body","text":"The page must load within 2 seconds.",
+        "rule":"confirmed","covered":${approved == 1},"cases":[{"caseId":"k1","caseCode":"TC-1",
+        "state":"${if (approved == 1) "approved" else "stale"}","steps":[1]}]},
+        {"id":"c2","ordinal":2,"source":"body","text":"Receipts are emailed.","rule":null,"covered":false,"cases":[]}],
+        "cases":[{"id":"k1","code":"TC-1","title":"REQ-1 boundary","category":"boundary","revision":1,"sourceRevision":1,
+        "state":"${if (approved == 1) "approved" else "stale"}","reason":"independent_approval",
+        "validation":{"id":"a1","outcome":"clear","current":true}}],"unresolved":[]}],
+        "export":{"status":"disabled","reason":"distribution_policy_required"}}"""
+
+    @Test fun traceIsReadOnlyAndFiltersBaselinesAndStates() = runBlocking {
+        signIn()
+        reply(project); reply(trace("b2", true, 1))
+        model.trace()
+        var state = idle()
+        drain(1)
+        assertEquals("/api/v1/projects/one/trace", request().path)
+        assertEquals(Screen.Trace, state.screen)
+        assertEquals(1, state.trace!!.totals.approved)
+        assertEquals("disabled", state.trace!!.export.status)
+        assertFalse(state.trace!!.requirements.single().clauses[1].covered)
+
+        reply(project); reply(trace("b1", false, 0))
+        model.trace(state.traceFilter.copy(baselineId = "b1", state = "stale"))
+        state = idle()
+        drain(1)
+        assertEquals("/api/v1/projects/one/trace?baselineId=b1&state=stale", request().path)
+        assertFalse(state.trace!!.baseline!!.current)
+        assertEquals(0, state.trace!!.totals.approved)
+
+        model.back()
+        assertEquals(Screen.Dashboard, model.state.value.screen)
+    }
 }
