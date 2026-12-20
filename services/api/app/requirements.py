@@ -117,6 +117,23 @@ def _latest_analysis(db, version_id):
         .order_by(RequirementAnalysis.created_at.desc(), RequirementAnalysis.id.desc()).limit(1))
 
 
+def _current_analysis(db, head):
+    """Latest analysis of the head's exact wording.
+
+    Answering a question creates a successor with identical wording, so the analysis that raised
+    the question stays current until the text itself changes.
+    """
+    record = db.scalar(select(RequirementAnalysis).join(
+        RequirementVersion, RequirementVersion.id == RequirementAnalysis.requirement_version_id)
+        .where(RequirementVersion.requirement_id == head.requirement_id)
+        .order_by(RequirementVersion.revision.desc(), RequirementAnalysis.created_at.desc(),
+                  RequirementAnalysis.id.desc()).limit(1))
+    if record is None:
+        return None
+    analyzed = db.get(RequirementVersion, record.requirement_version_id)
+    return record if _text(db, analyzed) == _text(db, head) else None
+
+
 def _deferrals(db, requirement_id):
     rows = db.scalars(select(Clarification).where(
         Clarification.requirement_id == requirement_id, Clarification.action == "defer")
@@ -185,7 +202,7 @@ def _requirement(db, requirement):
         "reviewState": "awaiting_review" if head.state == "submitted" else "draft",
         "approvedRevision": None, "generationEligible": False,
         "head": _version(db, head),
-        "analysis": _analysis(db, _latest_analysis(db, head.id), head),
+        "analysis": _analysis(db, _current_analysis(db, head), head),
         "revisions": [_version(db, item, full=False) for item in history],
     }
 
@@ -386,12 +403,8 @@ def clarify_requirement(projectId: UUID, questionId: UUID, payload: Clarificatio
     analyzed = db.get(RequirementVersion, db.get(RequirementAnalysis, question.analysis_id).requirement_version_id)
     requirement = _load(db, projectId, analyzed.requirement_id, lock=True)
     head = _head(db, requirement.id)
-    latest = db.scalar(select(RequirementAnalysis.id).join(
-        RequirementVersion, RequirementVersion.id == RequirementAnalysis.requirement_version_id)
-        .where(RequirementVersion.requirement_id == requirement.id)
-        .order_by(RequirementAnalysis.created_at.desc(), RequirementAnalysis.id.desc()).limit(1))
-    # Clarification successors keep the wording, so earlier questions stay answerable until the text changes.
-    if latest != question.analysis_id or _text(db, analyzed) != _text(db, head):
+    current = _current_analysis(db, head)
+    if current is None or current.id != question.analysis_id:
         raise Problem(409, "analysis_not_current")
     if question.fingerprint in _answers(db, requirement.id, head.revision):
         raise Problem(409, "question_answered")
@@ -426,7 +439,7 @@ def submit_requirement(projectId: UUID, versionId: UUID, payload: SubmissionInpu
     check_version(write.match, _tag(requirement, _requirement(db, requirement)))
     if version.state == "submitted":
         raise Problem(409, "revision_submitted")
-    record = _latest_analysis(db, version.id)
+    record = _current_analysis(db, version)
     if record is None:
         raise Problem(409, "analysis_required")
     blocking = [item for item in _questions(db, record, version)

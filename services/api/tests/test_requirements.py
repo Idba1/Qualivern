@@ -172,6 +172,9 @@ def test_clarification_successor_preserves_wording_and_unblocks_submission(clien
     assert head["revision"] == 2 and head["body"] == VAGUE["body"]
     assert head["contentHash"] != created["head"]["contentHash"]
     tag = answered.headers["etag"]
+    # The analysis stays current on the successor because its wording is unchanged.
+    assert [(q["term"], q["status"]) for q in answered.json()["analysis"]["questions"]] == [
+        ("quickly", "answered"), ("fast", "open")]
     # Earlier questions stay answerable while the wording is unchanged.
     answered = client.post(second, headers=write(author, tag), json={
         "action": "answer", "response": "The page loads within 1 second."})
