@@ -62,12 +62,21 @@ class DataItem(BaseModel):
     value: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
 
 
+class ClaimInput(BaseModel):
+    """The machine-checkable part of an expectation: the input value and the outcome it claims."""
+    model_config = ConfigDict(extra="forbid")
+    value: Annotated[str, Field(pattern=r"^-?[0-9]{1,12}(\.[0-9]{1,6})?$")]
+    unit: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
+    expects: Literal["consequence", "otherwise", "not_consequence"]
+
+
 class StepInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     action: Text
     testData: list[DataItem] = Field(default_factory=list, max_length=50)
     expected: Text
     sourceClauseIds: list[UUID] = Field(min_length=1, max_length=20)
+    claim: ClaimInput | None = None
 
 
 class CaseInput(BaseModel):
@@ -144,6 +153,7 @@ def _version(db, version, *, full=True):
 
 
 def _case(db, case):
+    from app import validations  # M04 reads cases, so the import is local.
     head = _head(db, case.id)
     requirement = db.get(Requirement, case.requirement_id)
     origin = db.get(Generation, head.generation_id)
@@ -158,6 +168,7 @@ def _case(db, case):
         "generation": {"id": str(origin.id), "route": origin.route, "method": origin.method,
                        "createdAt": origin.created_at.isoformat()},
         "head": _version(db, head), "revisions": [_version(db, item, full=False) for item in history],
+        "latestValidation": validations.latest(db, case, head),
     }
 
 
@@ -232,7 +243,7 @@ def _cited(db, version):
             "ruleDecision": None if rule is None else {
                 "decision": rule.decision, "condition": rule.condition, "comparator": rule.comparator,
                 "threshold": None if rule.threshold is None else format(rule.threshold.normalize(), "f"),
-                "unit": rule.unit, "consequence": rule.consequence},
+                "unit": rule.unit, "consequence": rule.consequence, "otherwise": rule.otherwise},
         })
     return clauses
 
@@ -381,10 +392,16 @@ def revise_case(projectId: UUID, caseId: UUID, payload: CaseInput, request: Requ
             text = _clause_text(db, source, clause)
             sources.append(generation.Source(str(key), kinds.get(key, "author"), clause.span_start,
                                              clause.span_end, text))
+        if step.claim:
+            # An explicit claim replaces any earlier one. M04 checks it against the cited rule.
+            claim_input = {"value": step.claim.value, "unit": step.claim.unit}
+            claim_predicate = {"expects": step.claim.expects}
+        else:
+            claim_input = before["assertion"]["input"] if same else None
+            claim_predicate = before["assertion"]["predicate"] if same else None
         steps.append({"action": step.action, "data": [item.model_dump() for item in step.testData],
                       "expected": step.expected, "sources": sources,
-                      "input": before["assertion"]["input"] if same else None,
-                      "predicate": before["assertion"]["predicate"] if same else None})
+                      "input": claim_input, "predicate": claim_predicate})
     preconditions = (payload.preconditions or "").strip() or None
     hash_ = _content_hash(payload.title, head.category, payload.priority, preconditions,
                           [{**s, "sources": [str(item.clause_id) for item in s["sources"]]} for s in steps])

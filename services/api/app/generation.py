@@ -69,19 +69,31 @@ def _rule_steps(rule, clause_source, step: Decimal):
     scale = max(-bound.as_tuple().exponent, -step.as_tuple().exponent, 0)
     unit, comparator = rule["unit"], rule["comparator"]
     points = []
+    otherwise = rule.get("otherwise")
     for value in (bound - step, bound, bound + step):
         holds = HOLDS[comparator](value, bound)
         shown = _text(value, scale)
-        outcome = (f"Rule holds: {shown} {unit} is {WORDS[comparator]} {rule['threshold']} {unit}. "
-                   f"Expect: {rule['consequence']}") if holds else (
-                   f"Rule is violated: {shown} {unit} is not {WORDS[comparator]} {rule['threshold']} {unit}. "
-                   f"Do not accept \"{rule['consequence']}\" as met")
+        # The claimed outcome is explicit so M04 can check it. A one-way rule only lets the
+        # violated example claim that the consequence is not guaranteed.
+        if holds:
+            expects = "consequence"
+            outcome = (f"Rule holds: {shown} {unit} is {WORDS[comparator]} {rule['threshold']} {unit}. "
+                       f"Expect: {rule['consequence']}")
+        elif otherwise:
+            expects = "otherwise"
+            outcome = (f"Rule is violated: {shown} {unit} is not {WORDS[comparator]} {rule['threshold']} {unit}. "
+                       f"Expect: {otherwise}")
+        else:
+            expects = "not_consequence"
+            outcome = (f"Rule is violated: {shown} {unit} is not {WORDS[comparator]} {rule['threshold']} {unit}. "
+                       f"Do not accept \"{rule['consequence']}\" as met")
         points.append((value, holds, Step(
             action=f"{rule['condition']}. Use {shown} {unit}.",
             data=[{"name": rule["condition"], "value": f"{shown} {unit}"}],
             expected=outcome, sources=[clause_source],
             input={"value": shown, "unit": unit},
-            predicate={"comparator": comparator, "threshold": rule["threshold"], "unit": unit, "holds": holds},
+            predicate={"comparator": comparator, "threshold": rule["threshold"], "unit": unit, "holds": holds,
+                       "expects": expects},
         )))
     return bound, points
 

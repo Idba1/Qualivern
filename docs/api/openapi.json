@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Qualivern M01 accounts and workspaces, M02 requirement intelligence and M03 rule-based generation",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "description": "QV-005A. Browser sessions require secure cookies, CSRF and exact origin on mutations. Native sessions use bearer credentials. OAuth requires an explicit link to a provisioned account."
   },
   "servers": [
@@ -3145,6 +3145,242 @@
           }
         }
       }
+    },
+    "/projects/{projectId}/cases/{caseId}/validations": {
+      "post": {
+        "operationId": "createValidation",
+        "summary": "Validate a test case revision",
+        "description": "FR-M04.01 to FR-M04.04, QR-06. Author role only. Checks the head revision deterministically: structure, citations, values and the confirmed rule. One finding per assertion. Attempts are append-only and never grant approval. Model advice stays disabled (D3).",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/CaseId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Validate a test case revision",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              },
+              "Location": {
+                "description": "Created resource URI",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Validation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidationInput"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listValidations",
+        "summary": "List validation attempts",
+        "description": "FR-M04.05. Any project member. Newest attempt first. Only an attempt on the current inputs is current.",
+        "security": [
+          {
+            "WebCookie": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/CaseId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List validation attempts",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/validations/{validationId}": {
+      "get": {
+        "operationId": "getValidation",
+        "summary": "Get a validation attempt",
+        "description": "FR-M04.05. Any project member. Deterministic findings by assertion, separate from the disabled model advice lane.",
+        "security": [
+          {
+            "WebCookie": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/ValidationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get a validation attempt",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Validation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3436,6 +3672,15 @@
         },
         "required": false,
         "description": "List archived cases instead of active ones"
+      },
+      "ValidationId": {
+        "name": "validationId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
       }
     },
     "responses": {
@@ -5228,6 +5473,14 @@
               "null"
             ],
             "maxLength": 2000
+          },
+          "otherwise": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500,
+            "description": "Two-way rule: the outcome when the condition does not hold. Without it a violated condition implies nothing."
           }
         },
         "required": [
@@ -5303,6 +5556,12 @@
           "decidedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "otherwise": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -5315,7 +5574,8 @@
           "consequence",
           "reason",
           "reviewerName",
-          "decidedAt"
+          "decidedAt",
+          "otherwise"
         ],
         "additionalProperties": false
       },
@@ -6008,6 +6268,16 @@
             "items": {
               "$ref": "#/components/schemas/CaseRevisionSummary"
             }
+          },
+          "latestValidation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ValidationSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -6020,7 +6290,8 @@
           "reviewState",
           "generation",
           "head",
-          "revisions"
+          "revisions",
+          "latestValidation"
         ],
         "additionalProperties": false
       },
@@ -6081,6 +6352,17 @@
                     "type": "string",
                     "format": "uuid"
                   }
+                },
+                "claim": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/CaseClaim"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Replaces any earlier claim. Without it, an unchanged expectation keeps its claim and a changed one loses it."
                 }
               },
               "required": [
@@ -6098,6 +6380,343 @@
         ],
         "additionalProperties": false,
         "description": "Source clause IDs must belong to the case's source revision."
+      },
+      "CaseClaim": {
+        "type": "object",
+        "description": "Machine-checkable part of an expectation (QR-06).",
+        "properties": {
+          "value": {
+            "type": "string",
+            "pattern": "^-?[0-9]{1,12}(\\.[0-9]{1,6})?$"
+          },
+          "unit": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 40
+          },
+          "expects": {
+            "type": "string",
+            "enum": [
+              "consequence",
+              "otherwise",
+              "not_consequence"
+            ]
+          }
+        },
+        "required": [
+          "value",
+          "unit",
+          "expects"
+        ],
+        "additionalProperties": false
+      },
+      "ValidationOutcome": {
+        "type": "string",
+        "enum": [
+          "blocked",
+          "held",
+          "clear"
+        ]
+      },
+      "ValidationSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attempt": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "caseRevision": {
+            "type": "integer"
+          },
+          "sourceVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "baselineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string",
+            "const": "rules-v1"
+          },
+          "origin": {
+            "type": "string",
+            "const": "deterministic"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/ValidationOutcome"
+          },
+          "inputHash": {
+            "type": "string"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "False once the case revision, approved revision or rules change."
+          },
+          "requestedByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "caseId",
+          "caseVersionId",
+          "attempt",
+          "caseRevision",
+          "sourceVersionId",
+          "baselineId",
+          "method",
+          "origin",
+          "outcome",
+          "inputHash",
+          "current",
+          "requestedByName",
+          "createdAt"
+        ]
+      },
+      "ValidationFinding": {
+        "type": "object",
+        "properties": {
+          "ordinal": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "step": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "assertionId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "clauseId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "origin": {
+            "type": "string",
+            "const": "deterministic"
+          },
+          "class": {
+            "type": "string",
+            "enum": [
+              "structural",
+              "unsupported",
+              "contradicted",
+              "held",
+              "supported"
+            ]
+          },
+          "reasonCode": {
+            "type": "string",
+            "enum": [
+              "no_steps",
+              "step_order",
+              "missing_expected",
+              "missing_source",
+              "invalid_claim",
+              "citation_mismatch",
+              "value_not_in_source",
+              "no_alternative_outcome",
+              "rule_contradicts",
+              "stale_source",
+              "one_way_rule",
+              "rule_not_confirmed",
+              "unit_mismatch",
+              "conflicting_sources",
+              "not_representable",
+              "rule_agrees",
+              "verbatim_criterion"
+            ]
+          },
+          "blocking": {
+            "type": "boolean"
+          },
+          "evidence": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "ordinal",
+          "step",
+          "assertionId",
+          "clauseId",
+          "origin",
+          "class",
+          "reasonCode",
+          "blocking",
+          "evidence"
+        ]
+      },
+      "Validation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attempt": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "caseRevision": {
+            "type": "integer"
+          },
+          "sourceVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "baselineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string",
+            "const": "rules-v1"
+          },
+          "origin": {
+            "type": "string",
+            "const": "deterministic"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/ValidationOutcome"
+          },
+          "inputHash": {
+            "type": "string"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "False once the case revision, approved revision or rules change."
+          },
+          "requestedByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "caseCode": {
+            "type": "string"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValidationFinding"
+            }
+          },
+          "advice": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "const": "disabled"
+              },
+              "reason": {
+                "type": "string",
+                "const": "model_route_required"
+              },
+              "items": {
+                "type": "array",
+                "maxItems": 0
+              }
+            },
+            "required": [
+              "status",
+              "reason",
+              "items"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "caseId",
+          "caseVersionId",
+          "attempt",
+          "caseRevision",
+          "sourceVersionId",
+          "baselineId",
+          "method",
+          "origin",
+          "outcome",
+          "inputHash",
+          "current",
+          "requestedByName",
+          "createdAt",
+          "caseCode",
+          "findings",
+          "advice"
+        ]
+      },
+      "ValidationInput": {
+        "type": "object",
+        "properties": {
+          "caseVersionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "caseVersionId"
+        ],
+        "additionalProperties": false
+      },
+      "ValidationList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValidationSummary"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
       }
     }
   }

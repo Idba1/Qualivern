@@ -372,6 +372,9 @@ class RuleDecision(Base):
     threshold: Mapped[Decimal | None] = mapped_column(Numeric)
     unit: Mapped[str | None]
     consequence: Mapped[str | None]
+    # Outcome when the condition does not hold. Present only on a two-way rule. Without it a
+    # violated condition never implies the opposite outcome (QR-06).
+    otherwise: Mapped[str | None]
     reason: Mapped[str | None]
     __table_args__ = (
         ForeignKeyConstraint(["project_id", "requirement_version_id"],
@@ -385,6 +388,8 @@ class RuleDecision(Base):
             "AND threshold IS NOT NULL AND btrim(unit) <> '' AND btrim(consequence) <> '') OR "
             "(decision = 'informal' AND condition IS NULL AND comparator IS NULL AND threshold IS NULL "
             "AND unit IS NULL AND consequence IS NULL)"),
+        CheckConstraint("otherwise IS NULL OR (decision = 'confirmed' AND btrim(otherwise) <> '')",
+                        name="rule_decisions_otherwise"),
     )
 
 
@@ -559,4 +564,51 @@ class AssertionSource(Base):
         UniqueConstraint("assertion_id", "clause_id", "span_start", "span_end"),
         CheckConstraint("support_kind in ('rule','criterion','author') AND span_end > span_start AND span_start >= 0"),
         Index("assertion_sources_clause", "clause_id", "assertion_id"),
+    )
+
+
+# M04 deterministic validation (QR-06). Attempts and findings are append-only. A later attempt
+# never rewrites an earlier one, and a finding never grants approval.
+
+class Validation(Base):
+    __tablename__ = "validations"
+    project_id: Mapped[UUID]
+    case_id: Mapped[UUID]
+    case_version_id: Mapped[UUID]
+    # 1, 2, 3 per case, assigned under the case row lock. Orders attempts without clock ties.
+    attempt: Mapped[int]
+    # The current baseline when the attempt ran. Its item for the requirement decides staleness.
+    baseline_id: Mapped[UUID] = mapped_column(ForeignKey("baselines.id"))
+    requested_by: Mapped[UUID]
+    method: Mapped[str]
+    input_hash: Mapped[str]
+    outcome: Mapped[str]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "case_id"], ["test_cases.project_id", "test_cases.id"]),
+        ForeignKeyConstraint(["case_id", "case_version_id"], ["case_versions.case_id", "case_versions.id"]),
+        ForeignKeyConstraint(["project_id", "requested_by"], ["memberships.project_id", "memberships.id"]),
+        UniqueConstraint("project_id", "id"),
+        UniqueConstraint("case_id", "attempt"),
+        CheckConstraint("attempt > 0 AND outcome in ('blocked','held','clear')"),
+    )
+
+
+class ValidationFinding(Base):
+    __tablename__ = "validation_findings"
+    validation_id: Mapped[UUID] = mapped_column(ForeignKey("validations.id"))
+    ordinal: Mapped[int]
+    step_ordinal: Mapped[int | None]
+    assertion_id: Mapped[UUID | None] = mapped_column(ForeignKey("assertions.id"))
+    clause_id: Mapped[UUID | None] = mapped_column(ForeignKey("requirement_clauses.id"))
+    # Only "deterministic" until D3 approves a model route for advice.
+    origin: Mapped[str]
+    class_: Mapped[str] = mapped_column("class")
+    reason_code: Mapped[str]
+    evidence: Mapped[dict] = mapped_column(JSONB)
+    __table_args__ = (
+        UniqueConstraint("validation_id", "ordinal"),
+        CheckConstraint("ordinal > 0 AND origin = 'deterministic' AND "
+                        "class in ('structural','unsupported','contradicted','held','supported')"),
+        CheckConstraint("assertion_id IS NOT NULL OR class = 'structural'"),
+        Index("validation_findings_assertion", "assertion_id", "validation_id"),
     )

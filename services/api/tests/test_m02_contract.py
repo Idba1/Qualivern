@@ -11,8 +11,10 @@ from tests.test_workspaces import join
 
 
 M02 = {name for name, (_, path, _) in ALL_OPERATIONS.items() if path.startswith("/projects/{projectId}/requirement")}
+M04 = {name for name, (_, path, _) in ALL_OPERATIONS.items()
+       if path.startswith("/projects/{projectId}/validations") or path.endswith("/validations")}
 M03 = {name for name, (_, path, _) in ALL_OPERATIONS.items()
-       if path.startswith(("/projects/{projectId}/generations", "/projects/{projectId}/cases"))}
+       if path.startswith(("/projects/{projectId}/generations", "/projects/{projectId}/cases"))} - M04
 STORY = {"title": "Reset a password", "kind": "requirement", "priority": "medium",
          "body": "The user shall receive a reset link within 5 minutes. The link should be easy to use.",
          "criteria": ["The link expires after use"]}
@@ -23,6 +25,7 @@ def test_m02_operations_validate_against_contract_on_both_channels(client, db, u
                    "getRequirementVersion", "analyzeRequirement", "clarifyRequirement", "submitRequirement",
                    "decideRuleMapping", "decideRequirement"}
     assert M03 == {"createGeneration", "getGeneration", "listCases", "getCase", "reviseCase", "archiveCase"}
+    assert M04 == {"createValidation", "listValidations", "getValidation"}
     session = call(client, "signInWeb", expected=201, body=LOGIN, headers=browser_headers(client))
     policy, = session.json()["governancePolicyIds"]
     web = browser_headers(client)
@@ -91,8 +94,18 @@ def test_m02_operations_validate_against_contract_on_both_channels(client, db, u
         steps = [{"action": s["action"], "testData": s["testData"], "expected": s["assertion"]["expected"],
                   "sourceClauseIds": [x["clauseId"] for x in s["assertion"]["sources"]]}
                  for s in opened.json()["head"]["steps"]]
+        steps[0]["claim"] = {"value": "4", "unit": "minutes", "expects": "consequence"}
         revised_case = call(mobile, "reviseCase", headers=write(native, opened), body={
             "title": "Edited case", "priority": "low", "preconditions": None, "steps": steps}, **case)
+        # M04 on the native channel.
+        validated = call(mobile, "createValidation", expected=201, headers=write(native), body={
+            "caseVersionId": revised_case.json()["head"]["id"]}, **case).json()
+        assert validated["findings"] and validated["advice"]["status"] == "disabled"
+        call(client, "listValidations", **case)
+        call(client, "getValidation", validationId=validated["id"], **ids)
+        call(mobile, "createValidation", expected=403, headers=write(rev), body={
+            "caseVersionId": revised_case.json()["head"]["id"]}, **case)
+        assert call(client, "getCase", **case).json()["latestValidation"]["current"] is True
         call(mobile, "archiveCase", headers=write(native, revised_case), body={}, **case)
         call(mobile, "createGeneration", expected=403, headers=write(rev), body={
             "requirementId": item["requirementId"], "versionId": head["versionId"], "categories": ["boundary"]}, **ids)

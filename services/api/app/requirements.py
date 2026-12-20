@@ -87,6 +87,9 @@ class RuleDecisionInput(BaseModel):
     threshold: Annotated[str | None, Field(pattern=r"^-?[0-9]{1,12}(\.[0-9]{1,6})?$")] = None
     unit: Annotated[str | None, Field(max_length=40)] = None
     consequence: Short = None
+    # Two-way rule: the outcome when the condition does not hold. Optional. Without it a
+    # violated condition implies nothing (QR-06).
+    otherwise: Short = None
     reason: Annotated[str | None, Field(max_length=2000)] = None
 
 
@@ -282,7 +285,8 @@ def _rule(item, names):
     return {"id": str(item.id), "decision": item.decision, "condition": item.condition,
             "comparator": item.comparator,
             "threshold": None if item.threshold is None else format(item.threshold.normalize(), "f"),
-            "unit": item.unit, "consequence": item.consequence, "reason": item.reason,
+            "unit": item.unit, "consequence": item.consequence, "otherwise": item.otherwise,
+            "reason": item.reason,
             "reviewerName": names[item.reviewer_id], "decidedAt": item.created_at.isoformat()}
 
 
@@ -613,6 +617,7 @@ def decide_rule(projectId: UUID, clauseId: UUID, payload: RuleDecisionInput, req
         raise Problem(409, "rule_decided")
     values = {key: getattr(payload, key) for key in MAPPING_FIELDS}
     if payload.decision == "informal":
+        values["otherwise"] = payload.otherwise
         if any(value is not None for value in values.values()):
             raise Problem(422, "informal_has_mapping", errors=[
                 {"pointer": f"/{key}", "code": "not_allowed"} for key, value in values.items() if value is not None])
@@ -634,7 +639,7 @@ def decide_rule(projectId: UUID, clauseId: UUID, payload: RuleDecisionInput, req
         project_id=projectId, requirement_version_id=version.id, clause_id=clause.id,
         reviewer_id=membership.id, decision=payload.decision, condition=strip(payload.condition),
         comparator=payload.comparator, threshold=threshold, unit=strip(payload.unit),
-        consequence=strip(payload.consequence), reason=strip(payload.reason)))
+        consequence=strip(payload.consequence), otherwise=strip(payload.otherwise) or None, reason=strip(payload.reason)))
     return _finish(write, response, db, "requirement.rule_decided", requirement, created=True)
 
 
