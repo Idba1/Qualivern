@@ -208,3 +208,146 @@ class Receipt(Base):
         UniqueConstraint("actor_id", "operation_key"),
         CheckConstraint("octet_length(request_digest)=32 AND state='complete'"),
     )
+
+
+# M02 requirement intelligence. Revisions, analyses and frozen clauses are append-only.
+
+class Requirement(Base):
+    __tablename__ = "requirements"
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id"))
+    code: Mapped[str]
+    created_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    # Increments on every new revision or state change. Guards concurrent edits.
+    version: Mapped[int] = mapped_column(BigInteger, default=1)
+    archived_at: Mapped[datetime | None]
+    __table_args__ = (
+        CheckConstraint("version > 0 AND code ~ '^REQ-[1-9][0-9]*$'"),
+        UniqueConstraint("project_id", "code"), UniqueConstraint("project_id", "id"),
+        Index("requirements_created", "project_id", "created_at", "id"),
+    )
+
+
+class RequirementVersion(Base):
+    __tablename__ = "requirement_versions"
+    project_id: Mapped[UUID]
+    requirement_id: Mapped[UUID]
+    revision: Mapped[int]
+    previous_id: Mapped[UUID | None]
+    editor_id: Mapped[UUID]
+    title: Mapped[str]
+    kind: Mapped[str]
+    priority: Mapped[str]
+    body: Mapped[str]
+    source_ref: Mapped[str | None]
+    content_hash: Mapped[str]
+    state: Mapped[str] = mapped_column(default="draft")
+    submitted_at: Mapped[datetime | None]
+    submitted_by: Mapped[UUID | None]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "requirement_id"], ["requirements.project_id", "requirements.id"]),
+        ForeignKeyConstraint(["project_id", "editor_id"], ["memberships.project_id", "memberships.id"]),
+        ForeignKeyConstraint(["project_id", "submitted_by"], ["memberships.project_id", "memberships.id"]),
+        ForeignKeyConstraint(["requirement_id", "previous_id"],
+                             ["requirement_versions.requirement_id", "requirement_versions.id"]),
+        UniqueConstraint("requirement_id", "revision"), UniqueConstraint("requirement_id", "id"),
+        UniqueConstraint("project_id", "id"),
+        CheckConstraint("revision > 0 AND (revision = 1) = (previous_id IS NULL)"),
+        CheckConstraint("title = btrim(title) AND title <> '' AND btrim(body) <> ''"),
+        CheckConstraint("kind in ('story','feature','requirement')"),
+        CheckConstraint("priority in ('low','medium','high','critical')"),
+        CheckConstraint("state in ('draft','submitted') AND "
+                        "(state = 'submitted') = (submitted_at IS NOT NULL AND submitted_by IS NOT NULL)"),
+    )
+
+
+class AcceptanceCriterion(Base):
+    __tablename__ = "acceptance_criteria"
+    requirement_version_id: Mapped[UUID] = mapped_column(ForeignKey("requirement_versions.id"))
+    ordinal: Mapped[int]
+    wording: Mapped[str]
+    __table_args__ = (
+        UniqueConstraint("requirement_version_id", "ordinal"),
+        CheckConstraint("ordinal > 0 AND btrim(wording) <> ''"),
+    )
+
+
+class RequirementAnalysis(Base):
+    __tablename__ = "requirement_analyses"
+    project_id: Mapped[UUID]
+    requirement_version_id: Mapped[UUID]
+    actor_id: Mapped[UUID]
+    method: Mapped[str]
+    content: Mapped[dict] = mapped_column(JSONB)
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "requirement_version_id"],
+                             ["requirement_versions.project_id", "requirement_versions.id"]),
+        ForeignKeyConstraint(["project_id", "actor_id"], ["memberships.project_id", "memberships.id"]),
+        UniqueConstraint("project_id", "id"),
+        Index("analyses_version", "requirement_version_id", "created_at"),
+    )
+
+
+class RequirementQuestion(Base):
+    __tablename__ = "requirement_questions"
+    project_id: Mapped[UUID]
+    analysis_id: Mapped[UUID]
+    ordinal: Mapped[int]
+    clause_ordinal: Mapped[int]
+    kind: Mapped[str]
+    term: Mapped[str]
+    prompt: Mapped[str]
+    required: Mapped[bool]
+    fingerprint: Mapped[str]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "analysis_id"],
+                             ["requirement_analyses.project_id", "requirement_analyses.id"]),
+        UniqueConstraint("analysis_id", "ordinal"), UniqueConstraint("project_id", "id"),
+        CheckConstraint("ordinal > 0 AND clause_ordinal >= 0"),
+    )
+
+
+class Clarification(Base):
+    __tablename__ = "requirement_clarifications"
+    project_id: Mapped[UUID]
+    requirement_id: Mapped[UUID]
+    question_id: Mapped[UUID]
+    fingerprint: Mapped[str]
+    action: Mapped[str]
+    response: Mapped[str | None]
+    source_ref: Mapped[str | None]
+    actor_id: Mapped[UUID]
+    # The successor revision that records an answer. Deferrals create no revision.
+    successor_id: Mapped[UUID | None]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "requirement_id"], ["requirements.project_id", "requirements.id"]),
+        ForeignKeyConstraint(["project_id", "question_id"],
+                             ["requirement_questions.project_id", "requirement_questions.id"]),
+        ForeignKeyConstraint(["project_id", "actor_id"], ["memberships.project_id", "memberships.id"]),
+        ForeignKeyConstraint(["requirement_id", "successor_id"],
+                             ["requirement_versions.requirement_id", "requirement_versions.id"]),
+        CheckConstraint("action in ('answer','defer') AND "
+                        "(action = 'answer') = (successor_id IS NOT NULL AND btrim(response) <> '')"),
+        Index("clarifications_requirement", "requirement_id", "fingerprint", "created_at"),
+    )
+
+
+class RequirementClause(Base):
+    __tablename__ = "requirement_clauses"
+    requirement_version_id: Mapped[UUID] = mapped_column(ForeignKey("requirement_versions.id"))
+    # Logical clause identity preserved across revisions with identical wording (M06 impact).
+    lineage_id: Mapped[UUID]
+    ordinal: Mapped[int]
+    source: Mapped[str]
+    span_start: Mapped[int]
+    span_end: Mapped[int]
+    text_hash: Mapped[str]
+    mode: Mapped[str]
+    proposal: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    __table_args__ = (
+        UniqueConstraint("requirement_version_id", "ordinal"),
+        UniqueConstraint("requirement_version_id", "lineage_id"),
+        CheckConstraint("ordinal > 0 AND span_start >= 0 AND span_end > span_start"),
+        CheckConstraint("mode in ('formal_candidate','informal') AND "
+                        "(mode = 'formal_candidate') = (proposal IS NOT NULL)"),
+        Index("clauses_lineage", "lineage_id", "requirement_version_id"),
+    )

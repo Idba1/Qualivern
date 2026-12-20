@@ -76,11 +76,12 @@ class Write:
         response.headers.update(saved["headers"])
         return saved["body"]
 
-    def finish(self, response, action, record, body, *, kind, project_id=None, created=False):
+    def finish(self, response, action, record, body, *, kind, project_id=None, created=False,
+               etag=None, location=None):
         # The tag kind matches the GET of the same resource, so a saved tag stays usable.
-        headers = {"ETag": tag(kind, record, body)}
+        headers = {"ETag": etag or tag(kind, record, body)}
         if created:
-            headers["Location"] = f"/api/v1/projects/{record.id}"
+            headers["Location"] = location or f"/api/v1/projects/{record.id}"
         response.headers.update(headers)
         audit(self.db, self.request, action, actor_id=self.actor.id, project_id=project_id,
               subject_id=record.id, revision=record.version)

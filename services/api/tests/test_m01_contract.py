@@ -12,11 +12,12 @@ from app import operator_cli
 
 
 SPEC = json.loads((Path(__file__).resolve().parents[3] / "docs/api/openapi.json").read_bytes())
-OPERATIONS = {
+ALL_OPERATIONS = {
     operation["operationId"]: (method.upper(), path, operation)
-    for path, methods in SPEC["paths"].items() if not path.startswith("/auth/oauth/")
-    for method, operation in methods.items()
+    for path, methods in SPEC["paths"].items() for method, operation in methods.items()
 }
+OPERATIONS = {name: value for name, value in ALL_OPERATIONS.items()
+              if not value[1].startswith(("/auth/oauth/", "/projects/{projectId}/requirement"))}
 ORIGIN = "https://localhost:8443"
 LOGIN = {"email": "morgan@example.com", "password": "correct synthetic password"}
 
@@ -36,7 +37,7 @@ def validate(value, schema):
 
 
 def call(client, name, *, expected=200, headers=None, body=None, **ids):
-    method, path, operation = OPERATIONS[name]
+    method, path, operation = ALL_OPERATIONS[name]
     if body is not None and expected < 400:
         validate(body, operation["requestBody"]["content"]["application/json"]["schema"])
     response = client.request(method, "/api/v1" + path.format(**ids), headers=headers, json=body)
