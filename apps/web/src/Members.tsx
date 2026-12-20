@@ -6,8 +6,13 @@ import { Avatar, label, Notice, PageTitle, useAccount, useList, useDraft, useRes
 
 function editable(member: Membership, userId: string) {
   return member.userId !== userId && member.state === 'active' && member.roles.includes('member')
-    && member.roles.every(role => role === 'member' || role === 'author')
+    && member.roles.every(role => (grants as readonly string[]).includes(role))
 }
+// Local policy: one extra role at most. Authors cannot approve, so author and reviewer never combine.
+const grants = ['member', 'author', 'independent_reviewer'] as const
+type Grant = typeof grants[number]
+const grantOf = (member: Membership): Grant =>
+  member.roles.includes('author') ? 'author' : member.roles.includes('independent_reviewer') ? 'independent_reviewer' : 'member'
 export function Members({ projectId }: { projectId: string }) {
   const {session} = useAccount()
   const path = '/projects/' + projectId + '/memberships'
@@ -54,13 +59,13 @@ function EditMember({original, path, finish}: {
   const {session,offline} = useAccount()
   const save = useWrite<Membership>(path)
   const [base,setBase] = useState(original)
-  const [author,setAuthor] = useState(base.value.roles.includes('author'))
+  const [grant,setGrant] = useState(grantOf(base.value))
   const [changed,setChanged] = useState<Resource<Membership>>()
-  const dirty = author !== base.value.roles.includes('author')
+  const dirty = grant !== grantOf(base.value)
   useDraft(dirty)
   async function update(revoke: boolean) {
     if (!base.tag || changed || (revoke && !window.confirm('Revoke project access for '+base.value.displayName+'?'))) return
-    const roles = revoke ? [] : author ? ['member','author'] : ['member']
+    const roles = revoke ? [] : grant === 'member' ? ['member'] : ['member', grant]
     const result = await save.send({roles, state: revoke ? 'revoked' : 'active'}, base.tag, setChanged)
     if (result) finish(true)
   }
@@ -69,17 +74,20 @@ function EditMember({original, path, finish}: {
     {editable(base.value, session.userId) ? <>
       <div className="field">
         <label htmlFor="role">Project access</label>
-        <select id="role" value={author?'author':'member'} disabled={save.busy} onChange={e => setAuthor(e.target.value==='author')}>
+        <select id="role" value={grant} disabled={save.busy} onChange={e => setGrant(e.target.value as Grant)}>
           <option value="member">Member</option>
           <option value="author">Member and author</option>
+          <option value="independent_reviewer">Member and independent reviewer</option>
         </select>
       </div>
-      <p>The author role grants no review or administration rights.</p>
+      <p>{grant === 'independent_reviewer'
+        ? 'Reviewers confirm rules and approve requirements they never wrote. They cannot edit requirement text.'
+        : 'The author role grants no review or administration rights.'}</p>
       {changed ? <div role="alert" className="conflict stack">
         <strong>Access changed while you were editing</strong>
         <p>Current access is {changed.value.state === 'revoked' ? 'revoked' : changed.value.roles.map(label).join(', ')}.</p>
         <button className="secondary" onClick={() => {
-          setBase(changed); setAuthor(changed.value.roles.includes('author')); setChanged(undefined); save.clear()
+          setBase(changed); setGrant(grantOf(changed.value)); setChanged(undefined); save.clear()
         }}>Load current access</button>
       </div> : save.error && <Notice>{save.error.message}</Notice>}
       <div className="form-actions">

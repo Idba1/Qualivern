@@ -1,17 +1,21 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import {
-  ArrowLeft, CheckCircle2, ChevronRight, CircleDashed, FileText, History, ListChecks, LockKeyhole,
-  MessageCircleQuestion, Pencil, Plus, RotateCw, ScanSearch, Search, Send, X,
+  ArrowLeft, BadgeCheck, CheckCircle2, ChevronRight, CircleDashed, FileText, Gavel, History, ListChecks, LockKeyhole,
+  MessageCircleQuestion, Pencil, Plus, RotateCw, ScanSearch, Search, Send, Undo2, X, XCircle,
 } from 'lucide-react'
 import {
-  priorities, requirementKinds, type Project, type Question, type Requirement, type RequirementInput,
-  type RequirementSummary, type Resource,
+  comparators, priorities, requirementKinds, type FrozenClause, type Project, type Question, type Requirement,
+  type RequirementInput, type RequirementSummary, type Resource, type Revision,
 } from './api'
 import { InputError, label, Notice, PageTitle, useAccount, useDraft, useList, useResource, useWrite } from './ui'
 
 const isAuthor = (project: Project) => project.roles.includes('author')
-const stateLabel = { draft: 'Draft', awaiting_review: 'Awaiting review' } as const
+const stateLabel = { draft: 'Draft', awaiting_review: 'Awaiting review', approved: 'Approved',
+  returned: 'Returned to author', rejected: 'Rejected' } as const
+const revisionTag = { draft: 'draft', submitted: 'awaiting_review', approved: 'approved', returned: 'returned',
+  rejected: 'rejected' } as const
+const stateIcon = { draft: CircleDashed, awaiting_review: Send, approved: BadgeCheck, returned: Undo2, rejected: XCircle }
 const base = (project: Project) => '/projects/' + project.id
 
 export function RequirementList({ project }: { project: Project }) {
@@ -51,6 +55,9 @@ export function RequirementList({ project }: { project: Project }) {
         <option value="">All states</option>
         <option value="draft">Draft</option>
         <option value="submitted">Awaiting review</option>
+        <option value="approved">Approved</option>
+        <option value="returned">Returned to author</option>
+        <option value="rejected">Rejected</option>
       </select>
     </div>
     {filtered && <button className="ghost fit" onClick={clear}><X/> Clear filters</button>}
@@ -207,15 +214,13 @@ export function RequirementDetail({ project, requirementId }: { project: Project
         {author && !editing && <button className="secondary" onClick={() => setEditing(true)}><Pencil/>Edit</button>}
       </div>
     </PageTitle>
-    <section className="panel info" aria-label="Review status">
-      <p className="status">{value.reviewState === 'awaiting_review' ? <Send/> : <CircleDashed/>}{stateLabel[value.reviewState]}</p>
-      <p><LockKeyhole className="inline"/> No approved revision. Approval needs an eligible independent reviewer under an
-        approved review policy. Test generation stays unavailable until then.</p>
-    </section>
+    <ReviewStatus requirement={value}/>
     {editing
       ? <RequirementEditor project={project} existing={current} onSaved={saved} onCancel={() => setEditing(false)}/>
       : <RevisionText requirement={value}/>}
     {!editing && <AnalysisPanel project={project} requirement={current} onChange={setLocal} reload={reload}/>}
+    {!editing && value.head.state === 'submitted' && value.viewer.reviewer &&
+      <ReviewPanel project={project} requirement={current} onChange={setLocal}/>}
     <RevisionHistory project={project} requirement={value}/>
   </div>
 }
@@ -244,7 +249,8 @@ function AnalysisPanel({ project, requirement, onChange, reload }: {
   const analyze = useWrite<Requirement>(base(project) + '/requirement-versions/' + head.id + '/analyses', 'POST')
   const submit = useWrite<Requirement>(base(project) + '/requirement-versions/' + head.id + '/submissions', 'POST')
   const blocking = analysis?.questions.filter(item => item.required && item.status !== 'answered') ?? []
-  const submitted = head.state === 'submitted'
+  // Submitted and decided revisions are frozen. Only a successor revision changes them.
+  const submitted = head.state !== 'draft'
   async function run(write: typeof analyze, tag?: string) {
     const result = await write.send({}, tag)
     if (result) onChange(result)
@@ -286,13 +292,14 @@ function AnalysisPanel({ project, requirement, onChange, reload }: {
       ? 'Answer every required question before submitting. Deferred questions still block submission.'
       : error.problem.code === 'analysis_required' ? 'Analyze this revision before submitting it.'
       : error.status === 412 ? 'This requirement changed. Refresh before submitting.' : error.message}</Notice>}
-    {submitted ? <Notice ok>Revision {head.revision} was submitted. Its clauses and spans are frozen.</Notice>
+    {head.state === 'submitted' ? <Notice ok>Revision {head.revision} was submitted. Its clauses and spans are frozen.</Notice>
+      : submitted ? null
       : author && <div className="form-actions">
         <button className="primary" disabled={submit.busy || !analysis || blocking.length > 0}
           onClick={() => run(submit, requirement.tag ?? undefined)}>
           <Send/>{submit.busy ? 'Submitting…' : 'Submit for review'}</button>
       </div>}
-    {submitted && head.frozenClauses.length > 0 && <p className="help">
+    {head.state === 'submitted' && head.frozenClauses.length > 0 && <p className="help">
       {head.frozenClauses.length} frozen clauses ({head.frozenClauses.filter(c => c.mode === 'formal_candidate').length} with
       proposed rules). Rule confirmation belongs to an independent reviewer.</p>}
   </section>
@@ -352,7 +359,7 @@ function RevisionHistory({ project, requirement }: { project: Project; requireme
       <button className="ghost" aria-expanded={open === item.revision}
         onClick={() => setOpen(open === item.revision ? undefined : item.revision)}>
         Revision {item.revision} · {item.title}
-        <span className={'tag state-' + (item.state === 'submitted' ? 'awaiting_review' : 'draft')}>{label(item.state)}</span>
+        <span className={'tag state-' + revisionTag[item.state]}>{stateLabel[revisionTag[item.state]]}</span>
         <small>{new Date(item.createdAt).toLocaleString()}</small>
       </button>
       {open === item.revision && <OldRevision project={project} requirement={requirement} revision={item.revision}/>}
@@ -367,4 +374,144 @@ function OldRevision({ project, requirement, revision }: { project: Project; req
   return <div className="old-revision"><p className="prose">{resource.value.body}</p>
     {resource.value.criteria.length > 0 && <ol className="criteria">{resource.value.criteria.map((c, i) => <li key={i}>{c}</li>)}</ol>}
   </div>
+}
+
+function ReviewStatus({ requirement }: { requirement: Requirement }) {
+  const { reviewState, approvedRevision, head } = requirement
+  const Icon = stateIcon[reviewState]
+  const decision = head.decision
+  // Confirmed rules of a decided revision. Only these enter deterministic checks.
+  const rules = head.state === 'submitted' ? [] : head.frozenClauses.flatMap(c =>
+    c.ruleDecision?.decision === 'confirmed' ? [c.ruleDecision] : [])
+  return <section className="panel info stack" aria-label="Review status">
+    <p className="status"><Icon/>{stateLabel[reviewState]}</p>
+    {approvedRevision === null
+      ? <p><LockKeyhole className="inline"/> No approved revision. An independent reviewer who did not write this
+        requirement must approve a submitted revision. Test generation stays unavailable until then.</p>
+      : <p><BadgeCheck className="inline"/> Revision {approvedRevision} is approved and pinned in the current baseline.
+        {approvedRevision !== head.revision && ' Later revisions do not replace it until they are approved.'}</p>}
+    {decision && <div>
+      <p><Gavel className="inline"/> {stateLabel[decision.outcome]} by {decision.reviewerName}: {decision.reason}</p>
+      <p className="answer"><small>{new Date(decision.decidedAt).toLocaleString()}
+        {decision.replacedRevision !== null && ` · Replaced revision ${decision.replacedRevision}. Impact review follows in M06.`}</small></p>
+    </div>}
+    {rules.length > 0 && <div>
+      <h3><ListChecks className="inline"/>Confirmed rules</h3>
+      <ul className="criteria">{rules.map(item => <li key={item.id}>
+        {item.condition}: {item.comparator} {item.threshold} {item.unit}, then {item.consequence}</li>)}</ul>
+    </div>}
+  </section>
+}
+
+function clauseText(head: Revision, clause: FrozenClause) {
+  const source = clause.source === 'body' ? head.body : head.criteria[Number(clause.source.split(':')[1]) - 1] ?? ''
+  return source.slice(clause.start, clause.end)
+}
+
+function ReviewPanel({ project, requirement, onChange }: {
+  project: Project; requirement: Resource<Requirement>; onChange: (next: Resource<Requirement>) => void
+}) {
+  const value = requirement.value
+  const head = value.head
+  const decide = useWrite<Requirement>(base(project) + '/requirement-versions/' + head.id + '/decisions', 'POST')
+  const [reason, setReason] = useState('')
+  const undecided = head.frozenClauses.filter(c => c.mode === 'formal_candidate' && !c.ruleDecision)
+  if (!value.viewer.independent) return <section className="panel stack" aria-labelledby="review-heading">
+    <h2 id="review-heading"><Gavel className="inline"/>Independent review</h2>
+    <Notice>You created, edited, clarified or submitted this requirement, so you cannot review it.</Notice>
+  </section>
+  async function send(outcome: 'approve' | 'return' | 'reject') {
+    if (!reason.trim()) return
+    const result = await decide.send({ outcome, reason: reason.trim() }, requirement.tag ?? undefined)
+    if (result) { onChange(result); setReason('') }
+  }
+  const error = decide.error
+  return <section className="panel stack" aria-labelledby="review-heading">
+    <h2 id="review-heading"><Gavel className="inline"/>Independent review</h2>
+    <p className="help">Confirm a rule only when the clause or a recorded answer states the limit and unit. Classify
+      everything else as informal. Only confirmed rules enter deterministic checks.</p>
+    <ol className="questions">{head.frozenClauses.map(clause =>
+      <RuleItem key={clause.id} project={project} head={head} clause={clause} onChange={onChange}/>)}</ol>
+    <div className="field">
+      <label htmlFor="decision-reason">Decision reason</label>
+      <textarea id="decision-reason" rows={3} value={reason} maxLength={2000}
+        onChange={e => { setReason(e.target.value); decide.clear() }}/>
+    </div>
+    {undecided.length > 0 && <p className="help">Decide {undecided.length} proposed rule{undecided.length > 1 ? 's' : ''} before approving.</p>}
+    {error && <Notice>{error.problem.code === 'rule_decisions_required' ? 'Decide every proposed rule before approving.'
+      : error.problem.code === 'self_review' ? 'You cannot review a requirement you worked on.'
+      : error.status === 412 || error.problem.code === 'revision_not_current'
+        ? 'The author changed this requirement. Refresh before deciding.' : error.message}</Notice>}
+    <div className="form-actions">
+      <div className="actions">
+        <button className="secondary" disabled={decide.busy || !reason.trim()} onClick={() => send('return')}><Undo2/>Return to author</button>
+        <button className="ghost danger" disabled={decide.busy || !reason.trim()} onClick={() => send('reject')}><XCircle/>Reject</button>
+      </div>
+      <button className="primary" disabled={decide.busy || !reason.trim() || undecided.length > 0}
+        onClick={() => send('approve')}><BadgeCheck/>{decide.busy ? 'Recording…' : 'Approve revision ' + head.revision}</button>
+    </div>
+  </section>
+}
+
+function RuleItem({ project, head, clause, onChange }: {
+  project: Project; head: Revision; clause: FrozenClause; onChange: (next: Resource<Requirement>) => void
+}) {
+  const save = useWrite<Requirement>(base(project) + '/requirement-clauses/' + clause.id + '/rule-decisions', 'POST')
+  const [form, setForm] = useState({
+    condition: '', comparator: clause.proposal?.comparator ?? '<=', threshold: clause.proposal?.bound ?? '',
+    unit: clause.proposal?.unit ?? '', consequence: '',
+  })
+  const text = clauseText(head, clause)
+  const decided = clause.ruleDecision
+  const set = (key: keyof typeof form) => (e: { target: { value: string } }) => { setForm({ ...form, [key]: e.target.value }); save.clear() }
+  async function send(decision: 'confirmed' | 'informal') {
+    const body = decision === 'confirmed' ? { decision, ...form } : { decision }
+    const result = await save.send(body)
+    if (result) onChange(result)
+  }
+  const id = 'rule-' + clause.ordinal
+  const pointers = new Set(save.error?.problem.errors?.map(item => item.pointer))
+  return <li className="question">
+    <div className="question-head">
+      <strong>{text}</strong>
+      <span className={'tag ' + (decided?.decision === 'confirmed' ? 'state-answered' : clause.mode === 'formal_candidate' ? 'state-open' : '')}>
+        {decided ? (decided.decision === 'confirmed' ? 'Rule confirmed' : 'Informal') :
+          clause.mode === 'formal_candidate' ? 'Proposed rule, decision needed' : 'Informal unless confirmed'}</span>
+    </div>
+    {decided ? <p className="answer"><CheckCircle2 className="inline"/>
+      {decided.decision === 'confirmed'
+        ? `${decided.condition}: ${decided.comparator} ${decided.threshold} ${decided.unit}, then ${decided.consequence}`
+        : decided.reason || 'Classified as informal.'}
+      <small>{decided.reviewerName}</small></p> : <>
+      <div className="field-row">
+        <div className="field"><label htmlFor={id + '-condition'}>Condition</label>
+          <input id={id + '-condition'} value={form.condition} onChange={set('condition')} maxLength={500}
+            aria-invalid={pointers.has('/condition')}/></div>
+        <div className="field"><label htmlFor={id + '-consequence'}>Consequence</label>
+          <input id={id + '-consequence'} value={form.consequence} onChange={set('consequence')} maxLength={500}
+            aria-invalid={pointers.has('/consequence')}/></div>
+      </div>
+      <div className="field-row">
+        <div className="field"><label htmlFor={id + '-comparator'}>Comparator</label>
+          <select id={id + '-comparator'} value={form.comparator} onChange={set('comparator')}>
+            {comparators.map(item => <option key={item} value={item}>{item}</option>)}</select></div>
+        <div className="field-row">
+          <div className="field"><label htmlFor={id + '-threshold'}>Threshold</label>
+            <input id={id + '-threshold'} inputMode="decimal" value={form.threshold} onChange={set('threshold')}
+              aria-invalid={pointers.has('/threshold')}/></div>
+          <div className="field"><label htmlFor={id + '-unit'}>Unit</label>
+            <input id={id + '-unit'} value={form.unit} onChange={set('unit')} maxLength={40}
+              aria-invalid={pointers.has('/unit')}/></div>
+        </div>
+      </div>
+      {save.error && <Notice>{save.error.problem.code === 'threshold_not_in_source'
+        ? 'The threshold and unit must appear in this clause or a recorded answer about it.'
+        : save.error.problem.code === 'incomplete_mapping' ? 'Complete every rule field before confirming.'
+        : save.error.message}</Notice>}
+      <div className="actions">
+        <button className="primary" disabled={save.busy} onClick={() => send('confirmed')}>Confirm rule</button>
+        <button className="secondary" disabled={save.busy} onClick={() => send('informal')}>Classify as informal</button>
+      </div>
+    </>}
+  </li>
 }

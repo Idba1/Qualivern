@@ -61,8 +61,8 @@ def exercise():
                                 "scrollWidth": actual})
             print("Checked", screen, [w for w, _ in sizes], flush=True)
 
-        def login(password):
-            page.locator("#email").fill(inputs["email"])
+        def login(password, email=None):
+            page.locator("#email").fill(email or inputs["email"])
             page.locator("#password").fill(password)
             button("Sign in").tap()
 
@@ -82,7 +82,8 @@ def exercise():
             page.get_by_text("Review workspace", exact=True).first.click()
             link("Members").click()
             button("Edit access for Jamie").click()
-            page.locator("#role").select_option("author")
+            # D2: administrators assign independent reviewers. Jamie reviews Morgan's requirement later.
+            page.locator("#role").select_option("independent_reviewer")
             button("Save access").click()
             page.locator("#role").wait_for(state="hidden")
             button("Edit access for Jamie").wait_for()
@@ -153,6 +154,28 @@ def exercise():
             page.reload()
             visible("Sign in to Qualivern")
             assert "Checkout QA" not in page.locator("body").inner_text()
+            # FR-M02.06 and FR-M02.07: the independent reviewer confirms the rule and approves.
+            page.set_viewport_size(dict(width=1440, height=950))
+            login(inputs["reviewer_password"], inputs["reviewer_email"])
+            page.get_by_text("Review workspace", exact=True).first.click()
+            link("Requirements").click()
+            page.get_by_text("Fast payment confirmation", exact=True).first.click()
+            page.get_by_role("heading", name="Independent review").wait_for()
+            assert not page.get_by_role("button", name="Edit", exact=True).count()
+            page.locator("#decision-reason").fill("Limit matches the payment brief.")
+            assert button("Approve revision 3").is_disabled()
+            for index in (1, 2):
+                page.locator(f"li.question:has(#rule-{index}-condition)").get_by_role(
+                    "button", name="Classify as informal").click()
+                page.locator(f"#rule-{index}-condition").wait_for(state="detached")
+            page.locator("#rule-3-condition").fill("Payment submitted")
+            page.locator("#rule-3-consequence").fill("Show the confirmation")
+            button("Confirm rule").click()
+            visible("Rule confirmed")
+            snapshot("review", [SIZES[0], SIZES[-1]])
+            button("Approve revision 3").click()
+            page.get_by_text("Revision 3 is approved and pinned", exact=False).wait_for()
+            snapshot("approved", [SIZES[1], SIZES[-1]])
             assert not errors, errors
             (OUT / "viewports.json").write_text(json.dumps(
                 dict(browser=browser.version, screens=results), indent=2), encoding="utf-8")
@@ -186,11 +209,15 @@ def run():
     uid, peer, project_id = uuid4(), uuid4(), uuid4()
     email = f"qa-{uid.hex}@example.com"
     password = secrets.token_urlsafe(24)
+    reviewer_email = f"qa-{peer.hex}@example.com"
+    reviewer_password = secrets.token_urlsafe(24)
     with Session(engine) as db, db.begin():
         assert db.scalar(text("SELECT current_database()")) == "qualivern_test"
         db.add_all([m.User(id=uid, display_name="Morgan"), m.User(id=peer, display_name="Jamie")])
         db.flush()
         db.add_all([m.AuthIdentity(user_id=uid, email_normalized=email, password_hash=hash_password(password)),
+                    m.AuthIdentity(user_id=peer, email_normalized=reviewer_email,
+                                   password_hash=hash_password(reviewer_password)),
                     m.AccountGrant(user_id=uid, capability="create_project", policy_version=POLICY),
                     m.Appearance(user_id=uid), m.Appearance(user_id=peer),
                     m.Project(id=project_id, name="Review workspace", creator_id=uid,
@@ -224,19 +251,22 @@ def run():
         else:
             raise RuntimeError("QA server did not start")
         subprocess.run(["py", "-3.13", str(Path(__file__).resolve()), "--driver"],
-                       input=json.dumps(dict(email=email, password=password)), text=True, check=True)
+                       input=json.dumps(dict(email=email, password=password, reviewer_email=reviewer_email,
+                                             reviewer_password=reviewer_password)), text=True, check=True)
         with Session(engine) as db:
             assert db.scalar(select(m.Project.name).where(m.Project.creator_id == uid,
                                                           m.Project.id != project_id)) == "Checkout QA"
             assert db.scalar(select(m.Appearance.accent).where(m.Appearance.user_id == uid)) == "teal"
             assert db.scalar(select(m.MembershipRole.id).where(
-                m.MembershipRole.project_id == project_id, m.MembershipRole.role == "author",
+                m.MembershipRole.project_id == project_id, m.MembershipRole.role == "independent_reviewer",
                 m.MembershipRole.membership_id != select(m.Membership.id).where(
                     m.Membership.user_id == uid, m.Membership.project_id == project_id).scalar_subquery()))
             submitted = db.execute(select(m.RequirementVersion.revision, m.RequirementVersion.state).join(
                 m.Requirement, m.Requirement.id == m.RequirementVersion.requirement_id).where(
                 m.Requirement.project_id == project_id).order_by(m.RequirementVersion.revision)).all()
-            assert submitted[-1].state == "submitted" and len(submitted) >= 2, submitted
+            assert submitted[-1].state == "approved" and len(submitted) >= 2, submitted
+            assert db.scalar(select(m.BaselineItem.requirement_version_id).join(m.Baseline).where(
+                m.Baseline.project_id == project_id, m.Baseline.superseded_at.is_(None))) is not None
             assert db.scalar(select(m.Clarification.id).where(m.Clarification.project_id == project_id))
             assert not db.scalar(select(m.LoginSession.id).where(
                 m.LoginSession.user_id == uid, m.LoginSession.revoked_at.is_(None)))
@@ -250,6 +280,12 @@ def run():
             assert db.scalar(text("SELECT current_database()")) == "qualivern_test"
             projects = select(m.Project.id).where(m.Project.creator_id == uid)
             versions = select(m.RequirementVersion.id).where(m.RequirementVersion.project_id.in_(projects))
+            baselines = select(m.Baseline.id).where(m.Baseline.project_id.in_(projects))
+            db.query(m.BaselineItem).filter(m.BaselineItem.baseline_id.in_(baselines)).delete(synchronize_session=False)
+            db.query(m.Baseline).filter(m.Baseline.project_id.in_(projects)).update(
+                {m.Baseline.predecessor_id: None}, synchronize_session=False)
+            for model in (m.RuleDecision, m.ReviewDecision, m.Baseline):
+                db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
             for model in (m.RequirementClause, m.AcceptanceCriterion):
                 db.query(model).filter(model.requirement_version_id.in_(versions)).delete(synchronize_session=False)
             for model in (m.Clarification, m.RequirementQuestion, m.RequirementAnalysis, m.RequirementVersion,
@@ -257,8 +293,9 @@ def run():
                 db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
             for model in (m.MembershipRole, m.Membership, m.AuditEvent, m.Receipt):
                 db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
-            db.query(m.AuditEvent).filter_by(actor_id=uid).delete()
-            db.query(m.Receipt).filter_by(actor_id=uid).delete()
+            for actor in (uid, peer):
+                db.query(m.AuditEvent).filter_by(actor_id=actor).delete()
+                db.query(m.Receipt).filter_by(actor_id=actor).delete()
             db.query(m.Project).filter_by(creator_id=uid).delete()
             for model in (m.LoginSession, m.AccountGrant, m.Appearance, m.AuthIdentity):
                 db.query(model).filter(model.user_id.in_([uid, peer])).delete()

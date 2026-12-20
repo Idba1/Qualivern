@@ -37,27 +37,35 @@ export type RequirementInput = {
   title: string; kind: typeof requirementKinds[number]; priority: typeof priorities[number]
   body: string; sourceRef: string | null; criteria: string[]
 }
-export type ReviewState = 'draft' | 'awaiting_review'
+export type ReviewState = 'draft' | 'awaiting_review' | 'approved' | 'returned' | 'rejected'
+export type RevisionState = 'draft' | 'submitted' | 'approved' | 'returned' | 'rejected'
 export type RequirementSummary = Omit<RequirementInput, 'body' | 'sourceRef' | 'criteria'> & {
   id: string; code: string; revision: number; reviewState: ReviewState; updatedAt: string
 }
 export type RuleProposal = { comparator: string; bound: string; unit: string; phrase: string }
 export type Clause = { ordinal: number; source: string; start: number; end: number; text: string
   mode: 'formal_candidate' | 'informal'; proposal: RuleProposal | null }
-export type FrozenClause = Omit<Clause, 'text'> & { id: string; lineageId: string; textHash: string }
+export const comparators = ['<', '<=', '>', '>=', '='] as const
+export type RuleDecision = { id: string; decision: 'confirmed' | 'informal'; condition: string | null
+  comparator: typeof comparators[number] | null; threshold: string | null; unit: string | null
+  consequence: string | null; reason: string | null; reviewerName: string; decidedAt: string }
+export type ReviewDecision = { outcome: 'approved' | 'returned' | 'rejected'; reason: string; reviewerName: string
+  decidedAt: string; contentHash: string; replacedRevision: number | null }
+export type FrozenClause = Omit<Clause, 'text'> & { id: string; lineageId: string; textHash: string
+  ruleDecision: RuleDecision | null }
 export type Question = { id: string; ordinal: number; clause: number; kind: string; term: string; prompt: string
   required: boolean; status: 'open' | 'deferred' | 'answered'; response: string | null; sourceRef: string | null }
 export type Analysis = { id: string; versionId: string; createdAt: string; method: string; actors: string[]
   conditions: string[]; inputs: string[]; expectedBehavior: string[]; clauses: Clause[]; insufficientSource: boolean
   clarifications: { response: string; sourceRef: string | null }[]; questions: Question[] }
 export type RevisionSummary = Omit<RequirementInput, 'body' | 'sourceRef' | 'criteria'> & {
-  id: string; revision: number; previousId: string | null; state: 'draft' | 'submitted'
+  id: string; revision: number; previousId: string | null; state: RevisionState
   contentHash: string; createdAt: string; submittedAt: string | null
 }
-export type Revision = RevisionSummary & RequirementInput & { frozenClauses: FrozenClause[] }
+export type Revision = RevisionSummary & RequirementInput & { frozenClauses: FrozenClause[]; decision: ReviewDecision | null }
 export type Requirement = {
-  id: string; code: string; projectId: string; reviewState: ReviewState; approvedRevision: null
-  generationEligible: false; head: Revision; analysis: Analysis | null; revisions: RevisionSummary[]
+  id: string; code: string; projectId: string; reviewState: ReviewState; approvedRevision: number | null
+  generationEligible: boolean; viewer: { author: boolean; reviewer: boolean; independent: boolean }; head: Revision; analysis: Analysis | null; revisions: RevisionSummary[]
 }
 export type Resource<T> = { value: T; tag: string | null }
 
