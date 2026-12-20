@@ -8,6 +8,7 @@ import {
   comparators, priorities, requirementKinds, type FrozenClause, type Project, type Question, type Requirement,
   type RequirementInput, type RequirementSummary, type Resource, type Revision,
 } from './api'
+import { GeneratePanel } from './Cases'
 import { InputError, label, Notice, PageTitle, useAccount, useDraft, useList, useResource, useWrite } from './ui'
 
 const isAuthor = (project: Project) => project.roles.includes('author')
@@ -219,6 +220,7 @@ export function RequirementDetail({ project, requirementId }: { project: Project
       ? <RequirementEditor project={project} existing={current} onSaved={saved} onCancel={() => setEditing(false)}/>
       : <RevisionText requirement={value}/>}
     {!editing && <AnalysisPanel project={project} requirement={current} onChange={setLocal} reload={reload}/>}
+    {!editing && value.approvedRevision !== null && <GeneratePanel project={project} requirement={value}/>}
     {!editing && value.head.state === 'submitted' && value.viewer.reviewer &&
       <ReviewPanel project={project} requirement={current} onChange={setLocal}/>}
     <RevisionHistory project={project} requirement={value}/>

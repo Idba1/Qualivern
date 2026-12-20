@@ -176,6 +176,26 @@ def exercise():
             button("Approve revision 3").click()
             page.get_by_text("Revision 3 is approved and pinned", exact=False).wait_for()
             snapshot("approved", [SIZES[1], SIZES[-1]])
+            # M03: the author generates rule examples from the approved revision.
+            button("Sign out").click()
+            visible("Sign in to Qualivern")
+            login(inputs["password"])
+            page.get_by_text("Review workspace", exact=True).first.click()
+            link("Requirements").click()
+            page.get_by_text("Fast payment confirmation", exact=True).first.click()
+            page.get_by_role("heading", name="Generate test cases").wait_for()
+            page.get_by_label("Step size for", exact=False).fill("1")
+            button("Generate").click()
+            page.get_by_text("draft cases created", exact=False).wait_for()
+            snapshot("generated", [SIZES[0], SIZES[-1]])
+            page.get_by_role("link", name="TC-3", exact=False).click()
+            page.get_by_text("4 seconds", exact=False).first.wait_for()
+            snapshot("case", [SIZES[0], SIZES[-1]])
+            link("Test cases").click()
+            page.get_by_text("REQ-1 criterion 1", exact=False).first.wait_for()
+            snapshot("cases", [SIZES[0], SIZES[-1]])
+            button("Sign out").click()
+            visible("Sign in to Qualivern")
             assert not errors, errors
             (OUT / "viewports.json").write_text(json.dumps(
                 dict(browser=browser.version, screens=results), indent=2), encoding="utf-8")
@@ -265,6 +285,9 @@ def run():
                 m.Requirement, m.Requirement.id == m.RequirementVersion.requirement_id).where(
                 m.Requirement.project_id == project_id).order_by(m.RequirementVersion.revision)).all()
             assert submitted[-1].state == "approved" and len(submitted) >= 2, submitted
+            codes = db.scalars(select(m.TestCase.code).where(m.TestCase.project_id == project_id)
+                               .order_by(m.TestCase.code)).all()
+            assert codes == ["TC-1", "TC-2", "TC-3", "TC-4"], codes
             assert db.scalar(select(m.BaselineItem.requirement_version_id).join(m.Baseline).where(
                 m.Baseline.project_id == project_id, m.Baseline.superseded_at.is_(None))) is not None
             assert db.scalar(select(m.Clarification.id).where(m.Clarification.project_id == project_id))
@@ -280,6 +303,14 @@ def run():
             assert db.scalar(text("SELECT current_database()")) == "qualivern_test"
             projects = select(m.Project.id).where(m.Project.creator_id == uid)
             versions = select(m.RequirementVersion.id).where(m.RequirementVersion.project_id.in_(projects))
+            cases = select(m.CaseVersion.id).where(m.CaseVersion.project_id.in_(projects))
+            steps = select(m.TestStep.id).where(m.TestStep.case_version_id.in_(cases))
+            checks = select(m.Assertion.id).where(m.Assertion.step_id.in_(steps))
+            db.query(m.AssertionSource).filter(m.AssertionSource.assertion_id.in_(checks)).delete(synchronize_session=False)
+            db.query(m.Assertion).filter(m.Assertion.step_id.in_(steps)).delete(synchronize_session=False)
+            db.query(m.TestStep).filter(m.TestStep.case_version_id.in_(cases)).delete(synchronize_session=False)
+            for model in (m.CaseVersion, m.TestCase, m.Generation):
+                db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
             baselines = select(m.Baseline.id).where(m.Baseline.project_id.in_(projects))
             db.query(m.BaselineItem).filter(m.BaselineItem.baseline_id.in_(baselines)).delete(synchronize_session=False)
             db.query(m.Baseline).filter(m.Baseline.project_id.in_(projects)).update(

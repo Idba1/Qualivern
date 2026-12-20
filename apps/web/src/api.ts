@@ -145,3 +145,29 @@ export function newIntent(method?: 'POST') {
     return { method: method ?? (tag ? 'PUT' : 'POST'), body, key: prior.key, tag }
   }
 }
+
+// M03 rule-based generation. Model suggestions stay disabled until D3.
+export const caseCategories = ['functional', 'negative', 'boundary', 'edge'] as const
+export type CaseCategory = typeof caseCategories[number]
+export type CaseOrigin = 'rule_example' | 'criterion' | 'edited'
+export type CaseSummary = { id: string; code: string; requirementCode: string; revision: number; category: CaseCategory
+  origin: CaseOrigin; title: string; priority: typeof priorities[number] | null; archived: boolean; updatedAt: string }
+export type GenerationSkip = { category: CaseCategory | null; clauseId: string | null
+  reason: 'step_required' | 'model_route_required' | 'partition_not_applicable' | 'duplicate'; caseCode?: string }
+export type Generation = { id: string; projectId: string; requirementId: string; requirementCode: string; versionId: string
+  revision: number; baselineId: string; route: 'rules_only'; method: string; categories: CaseCategory[]
+  steps: Record<string, string>; createdAt: string; cases: CaseSummary[]; coverage: Record<string, number>
+  skipped: GenerationSkip[] }
+export type DataItem = { name: string; value: string }
+export type CaseSource = { clauseId: string; kind: 'rule' | 'criterion' | 'author'; start: number; end: number; text: string }
+export type CaseStep = { ordinal: number; action: string; testData: DataItem[]
+  assertion: { expected: string; input: Record<string, unknown> | null; predicate: Record<string, unknown> | null; sources: CaseSource[] } }
+export type CaseRevisionSummary = { id: string; revision: number; previousId: string | null; origin: CaseOrigin
+  category: CaseCategory; title: string; priority: typeof priorities[number] | null; contentHash: string
+  sourceRevision: number; sourceVersionId: string; createdAt: string }
+export type CaseRevision = CaseRevisionSummary & { preconditions: string | null; steps: CaseStep[] }
+export type TestCase = { id: string; code: string; projectId: string; requirementId: string; requirementCode: string
+  archivedAt: string | null; reviewState: 'draft'; generation: { id: string; route: string; method: string; createdAt: string }
+  head: CaseRevision; revisions: CaseRevisionSummary[] }
+export type CaseInput = { title: string; priority: typeof priorities[number] | null; preconditions: string | null
+  steps: { action: string; testData: DataItem[]; expected: string; sourceClauseIds: string[] }[] }

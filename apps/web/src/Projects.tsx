@@ -9,6 +9,7 @@ import { independentPolicy, type Dashboard, type Project, type Resource, type Se
 import { Avatar, Brand, Conflict, InputError, label, Notice, PageTitle, useAccount, useDraft, useList, useResource, useWrite } from './ui'
 import { Members } from './Members'
 import { NewRequirement, RequirementDetail, RequirementList } from './Requirements'
+import { CaseDetail, CaseList } from './Cases'
 import projectsIcon from './assets/projects.svg'
 import settingsIcon from './assets/project-settings.svg'
 import signOutIcon from './assets/sign-out.svg'
@@ -40,6 +41,7 @@ export function Workspace({title, project, children}: {
         <span className="nav-label">Current project</span>
         <NavLink to={url} end><LayoutDashboard/>Dashboard</NavLink>
         <NavLink to={url+'/requirements'}><FileText/>Requirements</NavLink>
+        <NavLink to={url+'/cases'}><ClipboardList/>Test cases</NavLink>
         <NavLink to={url+'/settings'}><span className="nav-icon"><img src={settingsIcon} alt=""/></span>Project settings</NavLink>
         {canAdminister(project) && <NavLink to={url+'/members'}><Users/>Members</NavLink>}
       </>}
@@ -147,15 +149,15 @@ function ProjectList({ path, filtered }: { path: string; filtered: boolean }) {
   </>
 }
 
-type Area = 'dashboard' | 'settings' | 'members' | 'requirements' | 'new-requirement' | 'requirement'
+type Area = 'dashboard' | 'settings' | 'members' | 'requirements' | 'new-requirement' | 'requirement' | 'cases' | 'case'
 export function ProjectArea({page}: { page: Area }) {
-  const { projectId, requirementId } = useParams()
+  const { projectId, requirementId, caseId } = useParams()
   const resourcePath = '/projects/' + encodeURIComponent(projectId ?? '')
   const { resource, fallback } = useResource<Project>(resourcePath)
   const [updated, setUpdated] = useState<Settings>()
   const project = resource && { ...resource.value, ...updated }
   const title = {dashboard:'Dashboard', settings:'Project settings', members:'Members', requirements:'Requirements',
-    'new-requirement':'New requirement', requirement:'Requirement'}[page]
+    'new-requirement':'New requirement', requirement:'Requirement', cases:'Test cases', case:'Test case'}[page]
   return <Workspace title={title} project={project}>
     {!project ? fallback : project.id !== projectId
       ? <Notice>This project is unavailable.</Notice>
@@ -164,6 +166,8 @@ export function ProjectArea({page}: { page: Area }) {
       : page === 'requirements' ? <RequirementList project={project}/>
       : page === 'new-requirement' ? <NewRequirement project={project}/>
       : page === 'requirement' ? <RequirementDetail project={project} requirementId={requirementId ?? ''}/>
+      : page === 'cases' ? <CaseList project={project}/>
+      : page === 'case' ? <CaseDetail project={project} caseId={caseId ?? ''}/>
       : canAdminister(project) ? <Members projectId={project.id}/>
       : <Notice>Only a project administrator can manage members.</Notice>}
   </Workspace>
@@ -181,7 +185,7 @@ function DashboardView({project}: {project: Project}) {
     {!data ? fallback : !known || data.projectId !== project.id ? <Notice>This dashboard is unavailable.</Notice> : <>
       <section aria-label="Quality overview" className="stats">
         <Link className="panel metric" to={'/projects/'+project.id+'/requirements'}><FileText/>Requirements<strong>{data.requirementCount}</strong></Link>
-        <div className="panel metric"><ClipboardList/>Test cases<strong>{data.caseCount}</strong></div>
+        <Link className="panel metric" to={'/projects/'+project.id+'/cases'}><ClipboardList/>Test cases<strong>{data.caseCount}</strong></Link>
         <div className="panel metric"><LockKeyhole/>Readiness score (QRS)<strong>Unavailable</strong></div>
       </section>
       <section className="panel info">
