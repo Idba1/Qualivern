@@ -1,3 +1,36 @@
+# M07 • Manual testing • 22 December 2026
+
+**Testers run approved case revisions by hand and record what actually happened. Blocked, skipped and unrecorded steps never count as passed.** Evidence files stay disabled until D4.
+
+## Work
+
+The owner decided the tester role (D2): administrators assign testers, and authors and reviewers cannot test. See [open decisions](../requirements/open-decisions.md).
+
+- **API `8a1d731`, `aba44e6`.** Migration 0009 adds `test_runs`, `run_cases` and `step_results`. [OpenAPI 1.9.0](../api/openapi.json) adds `listManualLibrary`, `listTesters`, `listRuns`, `createManualRun`, `getRun`, `reassignRun`, `recordStepResult`, `completeRun` and `attachRunEvidence` (always 403 `evidence_storage_disabled`).
+  - `ASSIGNABLE` gains `member + tester`. The tester role never combines with author or reviewer.
+  - A run binds exact revisions approved on the current baseline. A tester involved with a case or its requirement is refused per case (`tester_not_independent`).
+  - Only the assignee records steps, and only while the run's baseline is current. Passed and failed need an actual result. Blocked and skipped need a reason.
+  - Step results are append-only attempts. The latest attempt counts.
+  - Any failed step fails the run. Blocked, skipped or unrecorded steps make it `incomplete`. The summary lists unresolved steps.
+  - Reassignment is allowed only before the first step, with `If-Match`.
+  - The runtime role may only insert run cases and step results. It may update only a run's assignment, state and completion columns.
+  - FR-M06.02: each trace case shows its newest run on that baseline. Open runs have no outcome.
+- **Web `51cd58b`, `7e239c2`.** Manual runs page with the approved library, category and planned-run filters, tester choice, run list, run detail with step recording and corrections, reassignment, finish and unresolved steps. Members can grant "Member and tester". The trace links runs.
+- **Android `1f14f13`.** The same flows in Compose. Strict decoding covers the run fields and the trace `run` field.
+- **Browser run `7e239c2`.** Morgan grants Casey the tester role in the UI. Casey assigns the approved case, records every step, finishes the run and sees it in the trace. The database check confirms Casey as assignee and only recorder.
+
+## Verification
+
+| Work | Evidence and limitations | Human review | Commit |
+|---|---|---|---|
+| M07 API | `python scripts/m01.py test`: 118 passed (migrator), 111 passed and 7 skipped (runtime). Migration 0009 round-tripped on test and applied to dev. | Pending | 8a1d731, aba44e6 |
+| M07 web | 30 tests, typecheck and build passed. | Pending | 51cd58b, 7e239c2 |
+| M07 Android | Offline build, 34 unit tests and lint passed with the existing OldTargetApi warning. No device run. | Pending | 1f14f13 |
+| Browser run | Passed at 360 and 1440 px with a database check. The sweep found no leftover accounts. | Pending | 7e239c2 |
+| Handover | Recorded M07 and the tester decision. | Pending | Resolve with `git log -1 --format=%h -- docs/project/PROGRESS.md` |
+
+Limitations: no evidence upload (D4), no defect drafts from failed steps until M09, no device run.
+
 # Test infrastructure • Runtime-role coverage • 22 December 2026
 
 **`python scripts/m01.py test` now runs the whole API suite twice: once as the migrator and once with the API on the service's runtime role.** A second runtime-only fault was found and fixed. M07 still waits for the owner's tester decision (D2).

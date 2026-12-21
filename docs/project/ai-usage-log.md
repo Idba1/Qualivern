@@ -125,3 +125,13 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 |---|---|---|---|
 | Runtime-role suite | 7 flows on `qualivern_test_runtime`. They fail on the old reconcile lock and pass with the fix. 121 API tests passed twice. | Pending | Resolve with `git log -1 --format=%h -- services/api/tests/test_runtime_role.py` |
 | Suite-wide runtime pass | Replaced the cherry-picked module with `--runtime-role` for the whole suite. It found a 503 on repeated generation, which was fixed. 114 migrator, 107 runtime plus 7 skipped, browser run passed. | Pending | Resolve with `git log -1 --format=%h -- services/api/tests/conftest.py` |
+
+## M07 • Manual testing
+
+22 December 2026 (UTC+06). The owner decided: "Admins assign testers; authors and reviewers can't test, proceed with M07", then asked to keep working without further instructions. Claude Code (Claude Opus 5.5) implemented M07 across the API, web and Android. It made no push and no change outside `qualivern_test` and `qualivern_dev`. Migration 0009 was applied to both. Synthetic accounts are removed after each test and browser run.
+
+| Work | Evidence and limitations | Human review | Commit |
+|---|---|---|---|
+| Tester policy and runs API | 118 migrator and 111 runtime API tests passed. Evidence upload is disabled (D4). | Pending | 8a1d731, aba44e6 |
+| Clients | Web 30 tests, Android 34 unit tests, builds and lint passed. No device run. | Pending | 51cd58b, 1f14f13 |
+| Browser run | Admin grant, assignment, recording and finish verified in Chrome and the database. | Pending | 7e239c2 |

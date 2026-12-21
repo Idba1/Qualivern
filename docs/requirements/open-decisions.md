@@ -75,5 +75,16 @@ Source: owner instruction in the Claude Code session of 20 December 2026. Decisi
 - Project administrators assign `independent_reviewer` to other active members under local policy `m01-local-v1`. Administrators still cannot change their own membership.
 - The server also refuses a reviewer who created, edited, clarified or submitted any revision of the requirement, even after a role change (`self_review`).
 - Effect: FR-M02.06 and FR-M02.07 are enabled. A one-person workspace cannot approve, because its only member cannot hold both roles and cannot assign roles to themselves.
-- Still open under D2: delegation, independence exceptions, the other proposed roles (analyst, tester, operator, integrator, release reviewer) and session-expiry policy.
+- Still open under D2: delegation, independence exceptions, the other proposed roles (analyst, tester, operator, integrator, release reviewer) and session-expiry policy. The tester role was decided on 22 December 2026 (below).
 - Rollback: remove the reviewer grant from the local policy. Recorded decisions and baselines stay as history.
+
+## D2 tester direction • 22 December 2026
+
+Source: owner instruction in the Claude Code session of 22 December 2026: "Admins assign testers; authors and reviewers can't test, proceed with M07". Decision-maker: project owner. Effective from commit 8a1d731.
+
+- Project administrators assign `tester` to other active members under local policy `m01-local-v1`. The tester role never combines with `author` or `independent_reviewer` on one membership.
+- The server also refuses a tester who created, edited, clarified, submitted, rule-reviewed or approved the requirement, or who generated, edited, validated, submitted, assessed or decided the case, even after a role change (`tester_not_independent`).
+- Testers assign runs to testers and reassign them before the first step. Only the assignee records steps and finishes the run.
+- Effect: FR-M07.01 to FR-M07.03 and FR-M07.05 are enabled. FR-M07.04 evidence upload stays disabled until D4 storage, redaction and retention controls exist.
+- Still open under D2: delegation, independence exceptions, analyst, operator, integrator and release reviewer roles, and session-expiry policy.
+- Rollback: remove the tester grant from the local policy. Recorded runs and step results stay as history.
