@@ -20,7 +20,7 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app import generation, reviews, verifier
 from app.auth import Db, current_user
@@ -308,8 +308,11 @@ def reconcile_impact(projectId: UUID, impactId: UUID, payload: ReconciliationInp
         raise Problem(403, "reviewer_required")
     # Serialize with baseline activation so a mapping never targets a replaced revision.
     lock_baseline(db, projectId)
-    check = db.scalar(select(ImpactCheck).where(ImpactCheck.project_id == projectId, ImpactCheck.id == impactId)
-                      .with_for_update())
+    # Comparisons are insert-only for the runtime role, so FOR UPDATE is not allowed. One transaction
+    # lock per comparison serializes reconciliations, which keeps ordinals and the single mapping safe.
+    db.execute(select(func.pg_advisory_xact_lock(
+        int.from_bytes(bytes.fromhex(digest("impact", impactId))[:8], signed=True))))
+    check = db.scalar(select(ImpactCheck).where(ImpactCheck.project_id == projectId, ImpactCheck.id == impactId))
     if check is None:
         raise Problem(404, "impact_not_found")
     if not _independent(db, membership, check):

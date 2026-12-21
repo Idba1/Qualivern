@@ -210,3 +210,45 @@ def test_removed_clause_and_superseded_baseline(client, db, make_user):
     # TC-2 is still on V1, so the third baseline compares it again, separately.
     assert {item["caseCode"] for item in impact(client, project, reader, later)["items"]} == {"TC-1", "TC-2"}
     call(client, "getImpact", expected=404, projectId=project, impactId=project, headers=reader)
+
+
+def test_mapping_a_changed_criterion_rule_recomputes_an_equivalent_outcome(client, db, make_user):
+    """Browser regression: the confirmed rule sits on an acceptance criterion whose limit changes."""
+    project, _, author, reader, reviewer = reviewed(client, db, make_user)
+    timing = {**V1, "criteria": ["Confirmation appears within 3 seconds, otherwise show a timeout"]}
+    result = submitted(client, project, author, timing)
+    clauses = result.json()["head"]["frozenClauses"]
+    criterion = next(item["id"] for item in clauses if item["source"].startswith("criterion"))
+    body = next(item["id"] for item in clauses if item["source"] == "body")
+    timer = {"condition": "Payment submitted", "comparator": "<=", "unit": "seconds",
+             "consequence": "Show the confirmation", "otherwise": "Show a timeout"}
+    assert confirm(client, project, reviewer, criterion, threshold="3", **timer).status_code == 201
+    assert confirm(client, project, reviewer, body, decision="informal", condition=None, comparator=None,
+                   threshold=None, unit=None, consequence=None).status_code == 201
+    latest = client.get(url(project, "requirements", result.json()["id"]), headers=author)
+    requirement = decide(client, project, reviewer, latest).json()
+    made = generate(client, project, author, requirement, ["functional"], {criterion: "1"}).json()["cases"]
+    valid = next(item for item in made if item["origin"] == "rule_example")
+
+    sent = revise(client, project, author, {**timing, "criteria": ["Confirmation appears within 5 seconds, otherwise show a timeout"]})
+    new_criterion = next(item["id"] for item in sent.json()["head"]["frozenClauses"] if item["source"].startswith("criterion"))
+    new_body = next(item["id"] for item in sent.json()["head"]["frozenClauses"] if item["source"] == "body")
+    assert confirm(client, project, reviewer, new_criterion, threshold="5", **timer).status_code == 201
+    assert confirm(client, project, reviewer, new_body, decision="informal", condition=None, comparator=None,
+                   threshold=None, unit=None, consequence=None).status_code == 201
+    latest = client.get(url(project, "requirements", requirement["id"]), headers=author)
+    assert decide(client, project, reviewer, latest).status_code == 200
+    baseline = client.get(url(project, "trace"), headers=reader).json()["baseline"]["id"]
+    items = call(client, "getBaselineImpact", projectId=project, baselineId=baseline, headers=reader).json()["items"]
+    check = next(item for item in items if item["caseId"] == valid["id"])
+    assert check["outcome"] == "unmapped"
+    mapped = call(client, "reconcileImpact", expected=201, projectId=project, impactId=check["id"],
+                  headers=write(reviewer), body={"decision": "map", "reason": "Raised limit.",
+                                                 "mappings": [{"oldClauseId": criterion, "newClauseId": new_criterion}]})
+    # Generated text quotes the old limit ("at most 3 seconds"), which the new source does not contain.
+    current = mapped.json()["current"]
+    assert (mapped.json()["outcome"], current["class"], current["reason"]) == ("changed", "unsupported", "value_not_in_source")
+    opened = client.get(url(project, "cases", valid["id"]), headers=author)
+    rebased = call(client, "rebaseCase", projectId=project, caseId=valid["id"], headers=write(author, opened.headers["etag"]),
+                   body={"caseVersionId": opened.json()["head"]["id"]})
+    assert rebased.json()["head"]["origin"] == "rebased"
