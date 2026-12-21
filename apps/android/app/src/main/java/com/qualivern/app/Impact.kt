@@ -140,7 +140,9 @@ internal fun ImpactDetails(state: WorkspaceState, model: WorkspaceModel) {
             Secondary("A changed outcome is never reapproved automatically.")
         }
         Panel("Cited clauses") {
-            impact.links.forEach { link ->
+            // A reviewer mapping supersedes the activation's unmapped link for the same old clause.
+            impact.links.filter { link -> link.relation != "unmapped" ||
+                impact.links.none { it.reconciliationId != null && it.oldClauseId == link.oldClauseId } }.forEach { link ->
                 HorizontalDivider()
                 Text(link.relation.display(), style = MaterialTheme.typography.titleSmall)
                 Text("Old: ${link.oldText ?: "Unavailable"}")

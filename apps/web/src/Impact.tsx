@@ -80,7 +80,9 @@ export function ImpactDetail({ project, impactId }: { project: Project; impactId
       <p>Before, under revision {value.oldRevision}: {truth(value.prior)}</p>
       <p>After, under revision {value.newRevision}: {truth(value.current)}</p>
       <h3>Clause links</h3>
-      <ol className="questions">{value.links.map((item, index) => <li key={index} className="question">
+      {/* A reviewer mapping supersedes the activation's unmapped link for the same old clause. */}
+      <ol className="questions">{value.links.filter(item => item.relation !== 'unmapped' || !value.links.some(other =>
+        other.reconciliationId && other.oldClauseId === item.oldClauseId)).map((item, index) => <li key={index} className="question">
         <div className="question-head"><strong>{label(item.relation)}</strong>
           {item.reconciliationId && <span className="tag">Reviewer mapping</span>}</div>
         <p>Before: {item.oldText ?? 'Unavailable'}</p>

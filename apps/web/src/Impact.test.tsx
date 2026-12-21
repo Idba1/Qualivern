@@ -108,4 +108,7 @@ test('a reviewer maps a changed clause and the recomputed outcome replaces the f
   screen.getByText(/After, under revision 2: Contradicted: the confirmed rule gives a different outcome/)
   expect(screen.queryByRole('button', { name: 'Save mapping' })).toBeNull()
   screen.getByText(/Mapped by Jamie Reviewer · Changed · V2 raises the cap\./)
+  // The superseded activation link is hidden. Only the reviewer's replacement link shows.
+  expect(screen.queryByText('Unmapped')).toBeNull()
+  screen.getByText('Replaced')
 })
