@@ -22,7 +22,7 @@ from app import reviews
 from app.auth import Db, current_user
 from app.core import Problem
 from app.models import (
-    Assertion, Baseline, CaseAssessment, CaseDecision, CaseReview, CaseVersion, ImpactCheck,
+    Assertion, Baseline, CaseAssessment, CaseDecision, CaseReview, CaseVersion, Defect, ImpactCheck,
     ImpactReconciliation, Membership, Requirement, ReviewDecision, RunCase, StepResult, TestCase,
     TestRun, TestStep, User, Validation,
 )
@@ -177,14 +177,21 @@ def _body(db, run, membership):
                       "caseVersionId": str(version.id), "revision": version.revision, "title": version.title,
                       "preconditions": version.preconditions, "approved": version.id in approved, "steps": steps})
     names |= _names(db, set(recorders))
+    from app.defects import defects_by_result  # M09 imports this module.
+    defects = defects_by_result(db, [step["attempts"][-1].id for case in cases for step in case["steps"]
+                                     if step["attempts"]])
     for case in cases:
         for step in case["steps"]:
+            step["_attempts"] = step["attempts"]
             attempts = [{"id": str(item.id), "attempt": item.attempt, "status": item.status,
                          "expected": item.expected, "actual": item.actual, "reason": item.reason,
                          "recordedBy": names.get(item.recorded_by), "createdAt": item.created_at.isoformat()}
                         for item in step["attempts"]]
             step["attempts"] = attempts
             step["result"] = attempts[-1] if attempts else None
+            # M09. The open defect drafted from the current result, if any.
+            step["defect"] = defects.get(step_attempts[-1].id) if (step_attempts := step["_attempts"]) else None
+            del step["_attempts"]
     open_ = run.state in OPEN and run.baseline_id == current
     return {
         "id": str(run.id), "code": run.code, "channel": run.channel, "state": run.state, "outcome": run.outcome,
@@ -195,7 +202,9 @@ def _body(db, run, membership):
         "finishedAt": run.finished_at.isoformat() if run.finished_at else None,
         "totals": _totals(statuses), "summary": run.summary,
         "viewer": {"canRecord": open_ and membership.id == run.assigned_to,
-                   "canReassign": open_ and run.state == "assigned"},
+                   "canReassign": open_ and run.state == "assigned",
+                   # M09. The assignee drafts defects from failed steps while the baseline is current.
+                   "canReport": baseline.id == current and membership.id == run.assigned_to},
         "cases": cases,
         # Files wait for D4 storage controls. Clients show this instead of an upload control.
         "evidence": "disabled",
@@ -435,10 +444,20 @@ def attach_evidence(projectId: UUID, runId: UUID, db: Db, actor: Actor):
 
 def latest_runs(db, version_ids, baseline_id):
     """FR-M06.02. Newest run per case revision on one baseline. Open runs show no outcome."""
-    rows = db.execute(select(RunCase.case_version_id, TestRun).join(TestRun, TestRun.id == RunCase.run_id)
+    rows = db.execute(select(RunCase, TestRun).join(TestRun, TestRun.id == RunCase.run_id)
                       .where(RunCase.case_version_id.in_(version_ids), TestRun.baseline_id == baseline_id)
                       .order_by(TestRun.created_at, TestRun.id)).all() if version_ids else []
     latest = {}
-    for version_id, run in rows:
-        latest[version_id] = {"id": str(run.id), "code": run.code, "state": run.state, "outcome": run.outcome}
-    return latest
+    for entry, run in rows:
+        latest[entry.case_version_id] = (entry, run)
+    result = {}
+    for version_id, (entry, run) in latest.items():
+        # Defects drafted from this case's failures in the run. Withdrawn drafts are history only.
+        defects = db.execute(select(Defect.id, Defect.code, Defect.state)
+                             .join(StepResult, StepResult.id == Defect.step_result_id)
+                             .where(StepResult.run_case_id == entry.id, Defect.state != "withdrawn")
+                             .order_by(Defect.created_at, Defect.id)).all()
+        result[version_id] = {"id": str(run.id), "code": run.code, "state": run.state, "outcome": run.outcome,
+                              "defects": [{"id": str(id_), "code": code, "state": state}
+                                          for id_, code, state in defects]}
+    return result

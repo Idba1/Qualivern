@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Qualivern M01 to M05 workspace, requirements, generation, validation and independent case review",
-    "version": "1.9.0",
+    "version": "1.10.0",
     "description": "QV-005A. Browser sessions require secure cookies, CSRF and exact origin on mutations. Native sessions use bearer credentials. OAuth requires an explicit link to a provisioned account."
   },
   "servers": [
@@ -5077,6 +5077,626 @@
           }
         }
       }
+    },
+    "/projects/{projectId}/defects": {
+      "get": {
+        "operationId": "listDefects",
+        "summary": "List defect reports",
+        "description": "FR-M09.01. Project members. Drafts, confirmed and withdrawn defects of this project only.",
+        "security": [
+          {
+            "WebCookie": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Search"
+          },
+          {
+            "$ref": "#/components/parameters/Order"
+          },
+          {
+            "$ref": "#/components/parameters/DefectStateFilter"
+          },
+          {
+            "$ref": "#/components/parameters/SeverityFilter"
+          },
+          {
+            "$ref": "#/components/parameters/RunFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List defect reports",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DefectPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createDefect",
+        "summary": "Draft a defect from a failed step",
+        "description": "FR-M09.02. Tester role and run assignee only, on the current baseline. The source must be the step's latest attempt and failed. One open defect per failure. Text starts from the recorded expected and actual results and the case steps up to the failure.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Draft a defect from a failed step",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "Location": {
+                "description": "Created resource URI",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                },
+                "required": true
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Defect"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefectDraftInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/defects/{defectId}": {
+      "get": {
+        "operationId": "getDefect",
+        "summary": "Get a defect report",
+        "description": "FR-M09.01, FR-M09.04. Source failure, readiness and history.",
+        "security": [
+          {
+            "WebCookie": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/DefectId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get a defect report",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Defect"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      },
+      "put": {
+        "operationId": "replaceDefect",
+        "summary": "Edit a draft defect",
+        "description": "FR-M09.02. Author only, drafts only. The source failure never changes.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/DefectId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          },
+          {
+            "$ref": "#/components/parameters/Match"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Edit a draft defect",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Defect"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefectInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/defects/{defectId}/confirmations": {
+      "post": {
+        "operationId": "confirmDefect",
+        "summary": "Confirm a defect",
+        "description": "FR-M09.04. Author only. Requires severity and priority, rechecks that the source is still the latest failed attempt on the current baseline, then records the human confirmation. Confirmed defects never change.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/DefectId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          },
+          {
+            "$ref": "#/components/parameters/Match"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirm a defect",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Defect"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefectDecisionInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/defects/{defectId}/withdrawals": {
+      "post": {
+        "operationId": "withdrawDefect",
+        "summary": "Withdraw a draft defect",
+        "description": "FR-M09.04 alternative. Author only. The draft stays readable and the failure may be reported again.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/DefectId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          },
+          {
+            "$ref": "#/components/parameters/Match"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Withdraw a draft defect",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Defect"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefectDecisionInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/defects/{defectId}/suggestions": {
+      "post": {
+        "operationId": "suggestDefectWording",
+        "summary": "Suggest defect wording (disabled)",
+        "description": "FR-M09.03. Always 403 ai_disabled until D3 allows model calls. The manual draft stays available.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/DefectId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Suggest defect wording (disabled)",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Defect"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5490,6 +6110,44 @@
         "description": "mine",
         "schema": {
           "type": "boolean"
+        }
+      },
+      "DefectId": {
+        "name": "defectId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "description": "defectId"
+      },
+      "DefectStateFilter": {
+        "name": "state",
+        "in": "query",
+        "required": false,
+        "description": "state",
+        "schema": {
+          "$ref": "#/components/schemas/DefectState"
+        }
+      },
+      "SeverityFilter": {
+        "name": "severity",
+        "in": "query",
+        "required": false,
+        "description": "severity",
+        "schema": {
+          "$ref": "#/components/schemas/DefectSeverity"
+        }
+      },
+      "RunFilter": {
+        "name": "runId",
+        "in": "query",
+        "required": false,
+        "description": "runId",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
         }
       }
     },
@@ -8999,13 +9657,38 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "defects": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "$ref": "#/components/schemas/DefectState"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "code",
+                        "state"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
                   "id",
                   "code",
                   "state",
-                  "outcome"
+                  "outcome",
+                  "defects"
                 ],
                 "additionalProperties": false
               },
@@ -10525,11 +11208,15 @@
               },
               "canReassign": {
                 "type": "boolean"
+              },
+              "canReport": {
+                "type": "boolean"
               }
             },
             "required": [
               "canRecord",
-              "canReassign"
+              "canReassign",
+              "canReport"
             ],
             "additionalProperties": false
           },
@@ -10719,6 +11406,34 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "defect": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "$ref": "#/components/schemas/DefectState"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "code",
+                              "state"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -10728,7 +11443,8 @@
                       "testData",
                       "expected",
                       "attempts",
-                      "result"
+                      "result",
+                      "defect"
                     ],
                     "additionalProperties": false
                   }
@@ -10898,6 +11614,558 @@
         "required": [
           "items"
         ],
+        "additionalProperties": false
+      },
+      "DefectState": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "confirmed",
+          "withdrawn"
+        ]
+      },
+      "DefectSeverity": {
+        "type": "string",
+        "enum": [
+          "critical",
+          "major",
+          "minor",
+          "trivial"
+        ],
+        "description": "Provisional local scale. Gates nothing until release decisions exist."
+      },
+      "DefectPriority": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "critical"
+        ]
+      },
+      "DefectLink": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/DefectState"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "DefectSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/DefectState"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "severity": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DefectSeverity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priority": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DefectPriority"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "caseCode": {
+            "type": "string"
+          },
+          "step": {
+            "type": "integer"
+          },
+          "runId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "state",
+          "summary",
+          "severity",
+          "priority",
+          "caseCode",
+          "step",
+          "runId",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "DefectPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DefectSummary"
+            }
+          },
+          "nextCursor": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "Defect": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/DefectState"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "reproduction": {
+            "type": "string"
+          },
+          "expected": {
+            "type": "string"
+          },
+          "actual": {
+            "type": "string"
+          },
+          "severity": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DefectSeverity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priority": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DefectPriority"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "author": {
+            "type": "object",
+            "properties": {
+              "membershipId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "displayName": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "membershipId",
+              "displayName"
+            ],
+            "additionalProperties": false
+          },
+          "confirmedBy": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "membershipId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "displayName": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "membershipId",
+                  "displayName"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirmedAt": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "withdrawnBy": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "membershipId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "displayName": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "membershipId",
+                  "displayName"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "withdrawnAt": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "runId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "runCode": {
+                "type": "string"
+              },
+              "runCaseId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "caseId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "caseCode": {
+                "type": "string"
+              },
+              "caseVersionId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "stepId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "step": {
+                "type": "integer"
+              },
+              "stepResultId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "attempt": {
+                "type": "integer"
+              },
+              "status": {
+                "$ref": "#/components/schemas/StepStatus"
+              },
+              "actual": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "recordedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "runId",
+              "runCode",
+              "runCaseId",
+              "caseId",
+              "caseCode",
+              "caseVersionId",
+              "revision",
+              "stepId",
+              "step",
+              "stepResultId",
+              "attempt",
+              "status",
+              "actual",
+              "recordedAt"
+            ],
+            "additionalProperties": false
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "severity",
+                "priority"
+              ]
+            }
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "source_changed",
+                "baseline_superseded"
+              ]
+            }
+          },
+          "viewer": {
+            "type": "object",
+            "properties": {
+              "canEdit": {
+                "type": "boolean"
+              },
+              "canConfirm": {
+                "type": "boolean"
+              },
+              "canWithdraw": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "canEdit",
+              "canConfirm",
+              "canWithdraw"
+            ],
+            "additionalProperties": false
+          },
+          "suggestions": {
+            "type": "string",
+            "enum": [
+              "disabled"
+            ],
+            "description": "AI wording waits for D3."
+          },
+          "evidence": {
+            "type": "string",
+            "enum": [
+              "disabled"
+            ],
+            "description": "Evidence files wait for D4."
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "state",
+          "summary",
+          "reproduction",
+          "expected",
+          "actual",
+          "severity",
+          "priority",
+          "author",
+          "confirmedBy",
+          "confirmedAt",
+          "withdrawnBy",
+          "withdrawnAt",
+          "createdAt",
+          "source",
+          "missing",
+          "blockers",
+          "viewer",
+          "suggestions",
+          "evidence"
+        ],
+        "additionalProperties": false
+      },
+      "DefectDraftInput": {
+        "type": "object",
+        "properties": {
+          "stepResultId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "severity": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DefectSeverity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priority": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DefectPriority"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "stepResultId"
+        ],
+        "additionalProperties": false
+      },
+      "DefectInput": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 200
+          },
+          "reproduction": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 4000
+          },
+          "expected": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 4000
+          },
+          "actual": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 4000
+          },
+          "severity": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DefectSeverity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priority": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DefectPriority"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "summary",
+          "reproduction",
+          "expected",
+          "actual",
+          "severity",
+          "priority"
+        ],
+        "additionalProperties": false
+      },
+      "DefectDecisionInput": {
+        "type": "object",
+        "properties": {},
+        "required": [],
         "additionalProperties": false
       }
     }

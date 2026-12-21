@@ -825,3 +825,46 @@ class StepResult(Base):
                         name="step_results_status"),
         Index("step_results_run", "run_id", "run_case_id"),
     )
+
+
+# M09 defect reports (FR-M09.01, FR-M09.02, FR-M09.04). A draft always cites one failed step result.
+# Testers edit drafts and confirm or withdraw them. Confirmed and withdrawn defects never change again.
+
+class Defect(Base):
+    __tablename__ = "defects"
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id"))
+    code: Mapped[str]
+    run_id: Mapped[UUID]
+    step_result_id: Mapped[UUID] = mapped_column(ForeignKey("step_results.id"))
+    author_id: Mapped[UUID]
+    summary: Mapped[str]
+    reproduction: Mapped[str]
+    expected: Mapped[str]
+    actual: Mapped[str]
+    severity: Mapped[str | None]
+    priority: Mapped[str | None]
+    state: Mapped[str] = mapped_column(default="draft")
+    confirmed_by: Mapped[UUID | None]
+    confirmed_at: Mapped[datetime | None]
+    withdrawn_by: Mapped[UUID | None]
+    withdrawn_at: Mapped[datetime | None]
+    version: Mapped[int] = mapped_column(BigInteger, default=1)
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "run_id"], ["test_runs.project_id", "test_runs.id"]),
+        ForeignKeyConstraint(["project_id", "author_id"], ["memberships.project_id", "memberships.id"]),
+        ForeignKeyConstraint(["project_id", "confirmed_by"], ["memberships.project_id", "memberships.id"]),
+        ForeignKeyConstraint(["project_id", "withdrawn_by"], ["memberships.project_id", "memberships.id"]),
+        UniqueConstraint("project_id", "id"), UniqueConstraint("project_id", "code"),
+        CheckConstraint("version > 0 AND state in ('draft','confirmed','withdrawn') "
+                        "AND btrim(summary) <> '' AND btrim(reproduction) <> '' "
+                        "AND btrim(expected) <> '' AND btrim(actual) <> '' "
+                        "AND (severity IS NULL OR severity in ('critical','major','minor','trivial')) "
+                        "AND (priority IS NULL OR priority in ('low','medium','high','critical')) "
+                        "AND (state = 'confirmed') = (confirmed_by IS NOT NULL AND confirmed_at IS NOT NULL) "
+                        "AND (state = 'withdrawn') = (withdrawn_by IS NOT NULL AND withdrawn_at IS NOT NULL) "
+                        "AND (state <> 'confirmed' OR (severity IS NOT NULL AND priority IS NOT NULL))",
+                        name="defects_state"),
+        # One open report per failure. A withdrawn draft frees the failure for a new one.
+        Index("defects_one_open", "step_result_id", unique=True, postgresql_where=text("state <> 'withdrawn'")),
+        Index("defects_created", "project_id", "created_at", "id"),
+    )
