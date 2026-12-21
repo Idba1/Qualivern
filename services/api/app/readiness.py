@@ -1,0 +1,125 @@
+"""M10 release readiness, read-only (FR-M10.01 to FR-M10.03).
+
+No release policy is approved (D5), so the page shows facts and never a decision, score or override.
+Each gate is available, stale or unavailable. No gate is ever marked passed, because passing needs a
+policy. Gates whose modules wait for decisions (D4, D6, D8) are unavailable with that reason. Release
+reviewer grants are undecided (D2), so any project member may read, as with the trace matrix.
+"""
+
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import func, select
+
+from app.auth import Db, current_user
+from app.core import Problem
+from app.models import Defect, ImpactCheck, ImpactReconciliation, RegressionScope, TestRun, User
+from app.trace import assemble
+from app.workspaces import _member
+
+router = APIRouter(prefix="/projects/{projectId}")
+Actor = Annotated[User, Depends(current_user)]
+
+PENDING = [
+    ("web_automation", "Web automation (M08)", ["D4", "D6"]),
+    ("api_testing", "API testing (M11)", ["D4", "D6"]),
+    ("mobile_testing", "Mobile app testing (M17)", ["D4", "D8"]),
+    ("non_functional", "Non-functional testing (M14)", ["D4", "D6"]),
+]
+
+
+class ReadinessQuery(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    baselineId: UUID | None = None
+
+
+def _gate(key, label, state, reason, figures=None, source_time=None, link=None, decisions=None):
+    return {"key": key, "label": label, "state": state, "reason": reason, "figures": figures or {},
+            "sourceTime": source_time.isoformat() if source_time else None, "link": link, "decisions": decisions or []}
+
+
+@router.get("/readiness", operation_id="getReadiness")
+def get_readiness(projectId: UUID, db: Db, actor: Actor, query: Annotated[ReadinessQuery, Query()]):
+    _member(db, actor, projectId)
+    trace = assemble(db, projectId, query.baselineId)
+    body = {"baseline": trace["baseline"], "baselines": trace["baselines"],
+            "policy": {"id": None, "state": "not_approved", "decision": "D5"},
+            "score": None, "decision": {"state": "withheld", "reason": "release_policy_required"},
+            "gates": [], "blockers": [], "viewer": {"canDecide": False, "canOverride": False}}
+    if trace["baseline"] is None:
+        body["gates"] = [_gate("traceability", "Requirement coverage (M06)", "unavailable", "baseline_required")]
+        return body
+    baseline_id = UUID(trace["baseline"]["id"])
+    current = trace["baseline"]["current"]
+    # Evidence on a replaced baseline is history: it shows as stale, never as current.
+    fresh = "available" if current else "stale"
+    totals = trace["totals"]
+    gates, blockers = body["gates"], body["blockers"]
+    gates.append(_gate("traceability", "Requirement coverage (M06)", fresh, "derived" if current else "baseline_superseded",
+                       {key: totals[key] for key in ("requirements", "clauses", "uncovered", "cases", "approved",
+                                                     "pending", "stale", "blocked")},
+                       link="trace"))
+    if totals["uncovered"]:
+        blockers.append({"kind": "uncovered_clauses", "count": totals["uncovered"], "link": "trace"})
+    if totals["stale"] or totals["blocked"]:
+        blockers.append({"kind": "cases_not_approved", "count": totals["stale"] + totals["blocked"], "link": "trace"})
+
+    unmapped = db.scalar(select(func.count()).select_from(ImpactCheck).where(
+        ImpactCheck.project_id == projectId, ImpactCheck.new_baseline_id == baseline_id,
+        ImpactCheck.disposition == "unmapped",
+        ~select(ImpactReconciliation.id).where(ImpactReconciliation.impact_id == ImpactCheck.id,
+                                               ImpactReconciliation.decision == "map").exists()))
+    if unmapped:
+        blockers.append({"kind": "unreconciled_impact", "count": unmapped, "link": "impact"})
+
+    runs = db.execute(select(TestRun.outcome, func.count(), func.max(TestRun.finished_at)).where(
+        TestRun.project_id == projectId, TestRun.baseline_id == baseline_id, TestRun.state == "completed")
+        .group_by(TestRun.outcome)).all()
+    finished = {outcome: count for outcome, count, _ in runs}
+    latest = max((when for _, _, when in runs), default=None)
+    open_runs = db.scalar(select(func.count()).select_from(TestRun).where(
+        TestRun.project_id == projectId, TestRun.baseline_id == baseline_id, TestRun.state != "completed"))
+    figures = {"passed": finished.get("passed", 0), "failed": finished.get("failed", 0),
+               "incomplete": finished.get("incomplete", 0), "open": open_runs}
+    if finished:
+        gates.append(_gate("manual_testing", "Manual testing (M07)", fresh, "derived" if current else "baseline_superseded",
+                           figures, latest, "runs"))
+    else:
+        gates.append(_gate("manual_testing", "Manual testing (M07)", "unavailable", "no_completed_run", figures, link="runs"))
+    if figures["failed"]:
+        blockers.append({"kind": "failed_runs", "count": figures["failed"], "link": "runs"})
+
+    defects = dict(db.execute(select(Defect.state, func.count()).where(Defect.project_id == projectId)
+                              .group_by(Defect.state)).all())
+    newest = db.scalar(select(func.max(Defect.confirmed_at)).where(Defect.project_id == projectId))
+    gates.append(_gate("defects", "Defects (M09)", "available", "derived",
+                       {"confirmed": defects.get("confirmed", 0), "draft": defects.get("draft", 0)}, newest, "defects"))
+    if defects.get("confirmed"):
+        # No resolution workflow exists yet, so every confirmed defect stays open.
+        blockers.append({"kind": "confirmed_defects", "count": defects["confirmed"], "link": "defects"})
+
+    scope = db.scalar(select(RegressionScope).where(RegressionScope.project_id == projectId,
+                                                    RegressionScope.baseline_id == baseline_id)
+                      .order_by(RegressionScope.created_at.desc(), RegressionScope.id.desc()).limit(1))
+    if scope is None:
+        gates.append(_gate("regression", "Regression (M12)", "unavailable", "no_scope", link="regression"))
+    else:
+        from app.regression import scope_comparison  # Read-only reuse of the M12 comparison.
+        compared = scope_comparison(db, scope)["totals"]
+        gates.append(_gate("regression", "Regression (M12)", fresh if compared["observed"] else "unavailable",
+                           ("derived" if current else "baseline_superseded") if compared["observed"] else "no_observed_run",
+                           compared, scope.created_at, "regression"))
+        if compared["regressed"]:
+            blockers.append({"kind": "regressions", "count": compared["regressed"], "link": "regression"})
+    for key, label, decisions in PENDING:
+        gates.append(_gate(key, label, "unavailable", "decision_pending", decisions=decisions))
+    return body
+
+
+@router.post("/release-decisions", operation_id="recordReleaseDecision")
+def record_decision(projectId: UUID, db: Db, actor: Actor):
+    """FR-M10.03. Always refused until D5 approves a release policy. Nothing is written."""
+    _member(db, actor, projectId)
+    raise Problem(403, "release_policy_required")

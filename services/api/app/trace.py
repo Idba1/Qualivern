@@ -150,8 +150,13 @@ def _matches(entry, state):
 @router.get("/trace", operation_id="getTrace")
 def get_trace(projectId: UUID, db: Db, actor: Actor, query: Annotated[TraceQuery, Query()]):
     _member(db, actor, projectId)
-    baseline = _baseline(db, projectId, query.baselineId)
-    if query.baselineId and baseline is None:
+    return assemble(db, projectId, query.baselineId, query.requirementId, query.state)
+
+
+def assemble(db, projectId, baseline_id=None, requirement_id=None, state=None):
+    """The trace matrix for one baseline. M10 readiness reads the same figures."""
+    baseline = _baseline(db, projectId, baseline_id)
+    if baseline_id and baseline is None:
         raise Problem(404, "baseline_not_found")
     history = [{"id": str(item.id), "sequence": item.sequence_no, "current": item.superseded_at is None,
                 "createdAt": item.created_at.isoformat()}
@@ -168,11 +173,11 @@ def get_trace(projectId: UUID, db: Db, actor: Actor, query: Annotated[TraceQuery
                     if baseline.superseded_at is None else set())
     statement = select(BaselineItem).join(Requirement, Requirement.id == BaselineItem.requirement_id).where(
         BaselineItem.baseline_id == baseline.id, Requirement.project_id == projectId).order_by(Requirement.code)
-    if query.requirementId:
-        statement = statement.where(BaselineItem.requirement_id == query.requirementId)
+    if requirement_id:
+        statement = statement.where(BaselineItem.requirement_id == requirement_id)
     for item in db.scalars(statement):
         entry = _item(db, projectId, baseline, item, approved_ids)
-        if query.state and not _matches(entry, query.state):
+        if state and not _matches(entry, state):
             continue
         body["requirements"].append(entry)
         totals["requirements"] += 1

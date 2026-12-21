@@ -176,6 +176,11 @@ def _comparison(db, scope, items, baseline):
     return {"items": rows, "totals": totals}
 
 
+def scope_comparison(db, scope):
+    items = db.scalars(select(RegressionItem).where(RegressionItem.scope_id == scope.id)).all()
+    return _comparison(db, scope, items, db.get(Baseline, scope.baseline_id))
+
+
 def _body(db, scope, roles):
     baseline = db.get(Baseline, scope.baseline_id)
     items = db.scalars(select(RegressionItem).where(RegressionItem.scope_id == scope.id)).all()
