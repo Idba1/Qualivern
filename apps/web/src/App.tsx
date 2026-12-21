@@ -159,6 +159,7 @@ export function App() {
       { path: '/projects/:projectId/defects', element: <ProjectArea page="defects" key={pathname} /> },
       { path: '/projects/:projectId/defects/:defectId', element: <ProjectArea page="defect" key={pathname} /> },
       { path: '/projects/:projectId/regression', element: <ProjectArea page="regression" key={pathname} /> },
+      { path: '/projects/:projectId/readiness', element: <ProjectArea page="readiness" key={pathname} /> },
       { path: '/projects/:projectId/regression/:scopeId', element: <ProjectArea page="scope" key={pathname} /> },
       { path: '/projects/:projectId/baselines/:baselineId/impact', element: <ProjectArea page="baseline-impact" key={pathname} /> },
       { path: '/projects/:projectId/impact/:impactId', element: <ProjectArea page="impact" key={pathname} /> },

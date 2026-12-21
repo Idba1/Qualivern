@@ -302,3 +302,12 @@ export type RegressionScope = { id: string; code: string; rationale: string; sco
     totals: Record<'included' | 'observed' | 'passed' | 'failed' | 'incomplete' | 'unobserved' | 'regressed' | 'fixed' | 'new', number> }
   viewer: { canRun: boolean } }
 export type RegressionScopeSummary = { id: string; code: string; rationale: string; included: number; current: boolean; createdAt: string }
+
+// M10 read-only readiness. No release policy (D5): no score, decision or passed gate.
+export type ReadinessGate = { key: string; label: string; state: 'available' | 'stale' | 'unavailable'
+  reason: 'derived' | 'baseline_superseded' | 'baseline_required' | 'no_completed_run' | 'no_scope' | 'no_observed_run' | 'decision_pending'
+  figures: Record<string, number>; sourceTime: string | null; link: string | null; decisions: string[] }
+export type Readiness = { baseline: Trace['baseline']; baselines: Trace['baselines']
+  policy: { id: null; state: 'not_approved'; decision: string }; score: null
+  decision: { state: 'withheld'; reason: string }; gates: ReadinessGate[]
+  blockers: { kind: string; count: number; link: string }[]; viewer: { canDecide: false; canOverride: false } }
