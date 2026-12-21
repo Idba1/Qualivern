@@ -40,7 +40,7 @@ const failedRun: Run = {
         reason: null, recordedBy: 'Taylor Tester', createdAt: '2026-12-22T09:00:00Z' }],
       result: { id: 'a1', attempt: 1, status: 'failed', expected: 'Payment is confirmed', actual: 'No confirmation',
         reason: null, recordedBy: 'Taylor Tester', createdAt: '2026-12-22T09:00:00Z' } }] }],
-  evidence: 'disabled',
+  evidence: 'disabled', scope: null,
 }
 
 type Sent = { url: string; method: string; body: unknown; headers: Headers }

@@ -31,7 +31,7 @@ const run: Run = {
   viewer: { canRecord: true, canReassign: true, canReport: true },
   cases: [{ runCaseId: 'rc1', caseId: 'k1', caseCode: 'TC-1', caseVersionId: 'cv1', revision: 1, title: 'Confirm payment',
     preconditions: null, approved: true, steps: [step('s1', 1), step('s2', 2)] }],
-  evidence: 'disabled',
+  evidence: 'disabled', scope: null,
 }
 
 type Sent = { url: string; method: string; body: unknown; headers: Headers }

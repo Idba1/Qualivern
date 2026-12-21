@@ -262,7 +262,8 @@ export type Run = { id: string; code: string; channel: 'manual'; state: RunState
   createdAt: string; finishedAt: string | null; totals: RunTotals
   summary: { totals: RunTotals; unresolved: { caseCode: string; runCaseId: string; stepId: string; step: number
     status: 'failed' | 'blocked' | 'skipped' | 'unrecorded' }[] } | null
-  viewer: { canRecord: boolean; canReassign: boolean; canReport: boolean }; cases: RunCase[]; evidence: 'disabled' }
+  viewer: { canRecord: boolean; canReassign: boolean; canReport: boolean }; cases: RunCase[]; evidence: 'disabled'
+  scope: { id: string; code: string } | null }
 
 // M09 defect reports. AI wording waits for D3 and evidence files for D4.
 export const severities = ['critical', 'major', 'minor', 'trivial'] as const
@@ -281,3 +282,23 @@ export type Defect = DefectInput & { id: string; code: string; state: DefectStat
     actual: string | null; recordedAt: string }
   missing: ('severity' | 'priority')[]; blockers: ('source_changed' | 'baseline_superseded')[]
   viewer: { canEdit: boolean; canConfirm: boolean; canWithdraw: boolean }; suggestions: 'disabled'; evidence: 'disabled' }
+
+// M12 regression on the manual channel. A frozen scope never changes and never creates a pass.
+export type RegressionCandidate = { caseId: string; caseCode: string; caseVersionId: string; revision: number; title: string
+  requirementCode: string; changedOutcomes: number }
+export type RegressionCandidates = { baseline: { id: string; sequence: number }; changedRequirements: number
+  affected: (RegressionCandidate & { rank: number; reasons: ('requirement_added' | 'requirement_changed' | 'outcome_changed')[] })[]
+  unaffected: RegressionCandidate[]; unresolved: { caseId: string; caseCode: string; requirementCode: string }[]
+  viewer: { canSelect: boolean } }
+export type RegressionObservation = { runId: string; runCode: string; caseVersionId: string; outcome: RunOutcome }
+export type RegressionChange = 'unobserved' | 'new' | 'regressed' | 'fixed' | 'same' | 'changed'
+export type RegressionScope = { id: string; code: string; rationale: string; scopeHash: string
+  baseline: { id: string; sequence: number; current: boolean }; reviewer: RunPerson; createdAt: string
+  items: { caseId: string; caseCode: string; caseVersionId: string; revision: number; title: string
+    decision: 'included' | 'excluded'; basis: 'impact' | 'discretionary'; rank: number | null; reason: string | null }[]
+  runs: { id: string; code: string; state: RunState; outcome: RunOutcome | null }[]
+  comparison: { items: { caseId: string; current: RegressionObservation | null; previous: RegressionObservation | null
+    change: RegressionChange }[]
+    totals: Record<'included' | 'observed' | 'passed' | 'failed' | 'incomplete' | 'unobserved' | 'regressed' | 'fixed' | 'new', number> }
+  viewer: { canRun: boolean } }
+export type RegressionScopeSummary = { id: string; code: string; rationale: string; included: number; current: boolean; createdAt: string }

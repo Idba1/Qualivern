@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate, useParams } from 'react-router
 import {
   ArrowLeft, ArrowUpRight, ChevronRight, CircleDashed, ClipboardList, FileText, Folder, GitBranch,
   Fingerprint, FolderPlus, LayoutDashboard, LockKeyhole, LogOut, Menu, Palette, PanelLeft,
-  Plus, PlayCircle, RotateCw, Bug, Search, Settings2, ShieldCheck, Users, X,
+  Plus, PlayCircle, RotateCw, Bug, Repeat, Search, Settings2, ShieldCheck, Users, X,
 } from 'lucide-react'
 import { independentPolicy, type Dashboard, type Project, type Resource, type Settings } from './api'
 import { Avatar, Brand, Conflict, InputError, label, Notice, PageTitle, useAccount, useDraft, useList, useResource, useWrite } from './ui'
@@ -15,6 +15,7 @@ import { TraceMatrix } from './Trace'
 import { BaselineImpactView, ImpactDetail } from './Impact'
 import { RunDetail, RunList } from './Runs'
 import { DefectDetail, DefectList } from './Defects'
+import { RegressionList, ScopeDetail } from './Regression'
 import projectsIcon from './assets/projects.svg'
 import settingsIcon from './assets/project-settings.svg'
 import signOutIcon from './assets/sign-out.svg'
@@ -50,6 +51,7 @@ export function Workspace({title, project, children}: {
         <NavLink to={url+'/trace'}><GitBranch/>Traceability</NavLink>
         <NavLink to={url+'/runs'}><PlayCircle/>Manual runs</NavLink>
         <NavLink to={url+'/defects'}><Bug/>Defects</NavLink>
+        <NavLink to={url+'/regression'}><Repeat/>Regression</NavLink>
         {project.roles.includes('independent_reviewer') && <NavLink to={url+'/reviews'}><ShieldCheck/>Case reviews</NavLink>}
         <NavLink to={url+'/settings'}><span className="nav-icon"><img src={settingsIcon} alt=""/></span>Project settings</NavLink>
         {canAdminister(project) && <NavLink to={url+'/members'}><Users/>Members</NavLink>}
@@ -159,9 +161,9 @@ function ProjectList({ path, filtered }: { path: string; filtered: boolean }) {
 }
 
 type Area = 'dashboard' | 'settings' | 'members' | 'requirements' | 'new-requirement' | 'requirement' | 'cases' | 'case'
-  | 'reviews' | 'review' | 'trace' | 'baseline-impact' | 'impact' | 'runs' | 'run' | 'defects' | 'defect'
+  | 'reviews' | 'review' | 'trace' | 'baseline-impact' | 'impact' | 'runs' | 'run' | 'defects' | 'defect' | 'regression' | 'scope'
 export function ProjectArea({page}: { page: Area }) {
-  const { projectId, requirementId, caseId, reviewId, baselineId, impactId, runId, defectId } = useParams()
+  const { projectId, requirementId, caseId, reviewId, baselineId, impactId, runId, defectId, scopeId } = useParams()
   const resourcePath = '/projects/' + encodeURIComponent(projectId ?? '')
   const { resource, fallback } = useResource<Project>(resourcePath)
   const [updated, setUpdated] = useState<Settings>()
@@ -169,7 +171,7 @@ export function ProjectArea({page}: { page: Area }) {
   const title = {dashboard:'Dashboard', settings:'Project settings', members:'Members', requirements:'Requirements',
     'new-requirement':'New requirement', requirement:'Requirement', cases:'Test cases', case:'Test case',
     reviews:'Case reviews', review:'Case review', trace:'Traceability', 'baseline-impact':'Baseline impact',
-    impact:'Impact comparison', runs:'Manual runs', run:'Manual run', defects:'Defects', defect:'Defect'}[page]
+    impact:'Impact comparison', runs:'Manual runs', run:'Manual run', defects:'Defects', defect:'Defect', regression:'Regression', scope:'Regression scope'}[page]
   return <Workspace title={title} project={project}>
     {!project ? fallback : project.id !== projectId
       ? <Notice>This project is unavailable.</Notice>
@@ -185,6 +187,8 @@ export function ProjectArea({page}: { page: Area }) {
       : page === 'runs' ? <RunList project={project}/>
       : page === 'run' ? <RunDetail key={runId} project={project} runId={runId ?? ''}/>
       : page === 'defects' ? <DefectList project={project}/>
+      : page === 'regression' ? <RegressionList project={project}/>
+      : page === 'scope' ? <ScopeDetail key={scopeId} project={project} scopeId={scopeId ?? ''}/>
       : page === 'defect' ? <DefectDetail key={defectId} project={project} defectId={defectId ?? ''}/>
       : page === 'baseline-impact' ? <BaselineImpactView key={baselineId} project={project} baselineId={baselineId ?? ''}/>
       : page === 'impact' ? <ImpactDetail key={impactId} project={project} impactId={impactId ?? ''}/>
