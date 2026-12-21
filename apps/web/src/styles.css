@@ -353,3 +353,9 @@ a.metric { color: inherit; text-decoration: none }
 .trace-filters .field { flex: 0 1 18rem; min-width: 12rem }
 .tags { display: inline-flex; flex-wrap: wrap; gap: .375rem; justify-content: flex-end }
 .trace-links { margin: 0; padding-left: 1.25rem; color: var(--muted) }
+.report-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem }
+.report-head h2 { margin: 0 }
+.report-table { overflow-x: auto }
+.report-table table { width: 100%; border-collapse: collapse; font-size: .875rem }
+.report-table th, .report-table td { text-align: left; padding: .5rem .75rem; border-top: 1px solid var(--line); vertical-align: top }
+.report-table th { color: var(--muted); font-weight: 600; white-space: nowrap }

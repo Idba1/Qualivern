@@ -1,0 +1,99 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { ArrowLeft, FileBarChart } from 'lucide-react'
+import type { Project, ReportPreview, ReportPreviewSummary, ReportSection, ReportTemplate, Trace } from './api'
+import { label, Notice, PageTitle, useAccount, useList, useResource, useWrite } from './ui'
+
+// M16 protected previews. Snapshots are frozen; export and publication wait for a distribution policy (D7).
+const base = (project: Project) => '/projects/' + project.id
+const templates: Record<ReportTemplate, string> = {
+  test_summary: 'Test summary', defects: 'Defects', coverage: 'Requirement coverage', readiness: 'Release readiness',
+}
+const sectionState: Record<ReportSection['state'], string> = { available: 'Evidence available', stale: 'Stale', unavailable: 'Unavailable' }
+const sectionReason: Record<ReportSection['reason'], string> = {
+  derived: 'Derived from the records at snapshot time.', baseline_superseded: 'From a replaced baseline.',
+  no_completed_run: 'No finished run on this baseline, so nothing counts as executed.',
+  release_policy_required: 'No release policy is approved, so the decision is withheld.',
+}
+// Columns that hold stored codes rather than people's text.
+const coded = new Set(['State', 'Outcome', 'Severity', 'Priority', 'Reason', 'Blocker', 'Decision'])
+const distributionNote = 'Export and publication are disabled until the data owner approves formats, recipients and expiry.'
+
+export function ReportList({ project }: { project: Project }) {
+  const { items, fallback, controls } = useList<ReportPreviewSummary>(base(project) + '/report-previews?sort=-created_at')
+  return <>
+    <PageTitle title="Reports" intro="Protected previews frozen at the moment they are made. Reopening one shows what was seen then."/>
+    <Notice>{distributionNote}</Notice>
+    <NewReport project={project}/>
+    <section className="stack" aria-labelledby="history-heading">
+      <h2 id="history-heading">History</h2>
+      {!items ? fallback : !items.length ? <div className="panel empty"><FileBarChart/><h2>No previews</h2>
+        <p>Choose a template to freeze the first preview.</p></div> : <>
+        <ul className="trace-cases" aria-label="Report previews">{items.map(item => <li key={item.id}>
+          <div><Link to={base(project) + '/reports/' + item.id}><strong>{item.code}</strong></Link> · {item.title}
+            <p className="help-text">Baseline {item.baseline.sequence} · {item.createdBy ?? 'Former member'} · {new Date(item.createdAt).toLocaleString()}</p></div>
+          <span className={'tag ' + (item.baseline.current ? 'state-open' : 'outcome-held')}>{item.baseline.current ? 'Current baseline' : 'Replaced baseline'}</span>
+        </li>)}</ul>
+        {controls}
+      </>}
+    </section>
+  </>
+}
+
+function NewReport({ project }: { project: Project }) {
+  const navigate = useNavigate()
+  const { offline } = useAccount()
+  const trace = useResource<Trace>(base(project) + '/trace')
+  const [template, setTemplate] = useState<ReportTemplate>('test_summary')
+  const [baselineId, setBaselineId] = useState('')
+  const create = useWrite<ReportPreview>(base(project) + '/report-previews', 'POST')
+  const baselines = trace.resource?.value.baselines ?? []
+  async function send() {
+    const saved = await create.send(baselineId ? { template, baselineId } : { template })
+    if (saved) navigate(base(project) + '/reports/' + saved.value.id)
+  }
+  if (trace.resource && !trace.resource.value.baseline) return <Notice>Previews need an approved requirement baseline.</Notice>
+  return <section className="panel stack" aria-labelledby="new-report-heading">
+    <h2 id="new-report-heading">New preview</h2>
+    <div className="field"><label htmlFor="report-template">Template</label>
+      <select id="report-template" value={template} onChange={e => { setTemplate(e.target.value as ReportTemplate); create.clear() }}>
+        {Object.entries(templates).map(([key, title]) => <option key={key} value={key}>{title}</option>)}
+      </select></div>
+    {baselines.length > 1 && <div className="field"><label htmlFor="report-baseline">Baseline</label>
+      <select id="report-baseline" value={baselineId} onChange={e => { setBaselineId(e.target.value); create.clear() }}>
+        <option value="">Current baseline</option>
+        {baselines.filter(item => !item.current).map(item => <option key={item.id} value={item.id}>Baseline {item.sequence}</option>)}
+      </select></div>}
+    {create.error && <Notice>{create.error.problem.code === 'baseline_required'
+      ? 'Previews need an approved requirement baseline.' : create.error.message}</Notice>}
+    <button type="button" className="primary fit" disabled={create.busy || offline} onClick={send}>Freeze preview</button>
+  </section>
+}
+
+export function ReportDetail({ project, reportId }: { project: Project; reportId: string }) {
+  const { resource, fallback } = useResource<ReportPreview>(base(project) + '/report-previews/' + encodeURIComponent(reportId))
+  if (!resource) return fallback
+  const report = resource.value
+  return <>
+    <Link className="back" to={base(project) + '/reports'}><ArrowLeft/> Reports</Link>
+    <PageTitle title={report.code + ' · ' + report.title}
+      intro={`Baseline ${report.baseline.sequence} · ${report.createdBy.displayName ?? 'Former member'} · ${new Date(report.createdAt).toLocaleString()}`}/>
+    {report.freshness === 'baseline_superseded' && <Notice>A newer baseline has replaced the one this preview describes.</Notice>}
+    <Notice>No score is shown. {distributionNote}</Notice>
+    {report.sections.map(section => <section key={section.key} className="panel stack" aria-labelledby={'section-' + section.key}>
+      <div className="report-head"><h2 id={'section-' + section.key}>{section.title}</h2>
+        <span className={'tag ' + (section.state === 'available' ? 'state-open' : 'outcome-held')}>{sectionState[section.state]}</span></div>
+      <p className="help-text">{sectionReason[section.reason]}
+        {Object.entries(section.figures).map(([key, value]) => ` · ${label(key)} ${value}`).join('')}
+        {section.sourceTime && ` · as of ${new Date(section.sourceTime).toLocaleString()}`}</p>
+      {section.rows.length > 0 ? <div className="report-table"><table aria-label={section.title}>
+        <thead><tr>{section.columns.map(column => <th key={column} scope="col">{column}</th>)}</tr></thead>
+        <tbody>{section.rows.map((row, index) => <tr key={index}>{row.cells.map((cell, column) => <td key={column}>
+          {column === 0 && row.link ? <Link to={base(project) + '/' + row.link}>{cell}</Link>
+            : !cell ? '—' : coded.has(section.columns[column] ?? '') ? label(cell) : cell}
+        </td>)}</tr>)}</tbody></table></div>
+        : <p className="help">Nothing recorded.</p>}
+    </section>)}
+    <p className="help">Snapshot hash <code>{report.contentHash.slice(0, 12)}</code></p>
+  </>
+}
