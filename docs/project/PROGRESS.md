@@ -1,3 +1,32 @@
+# M09 • Bug reporter, manual paths • 22 December 2026
+
+**Testers turn a failed manual step into a defect report and confirm it themselves after the server rechecks the source.** AI wording (D3) and evidence files (D4) stay disabled.
+
+## Work
+
+- **API `4d5f7a4`.** Migration 0010 adds `defects`. [OpenAPI 1.10.0](../api/openapi.json) adds `listDefects`, `createDefect`, `getDefect`, `replaceDefect`, `confirmDefect`, `withdrawDefect` and `suggestDefectWording` (always 403 `ai_disabled`).
+  - Only the run's assignee, holding the tester role, drafts. The source must be the step's latest attempt, failed, on the current baseline. One open defect per failure.
+  - The draft starts from the recorded expected and actual results and the case steps up to the failure.
+  - Only the author edits, confirms or withdraws. Confirmation needs severity and priority and rechecks the source (`source_changed`, `baseline_superseded`).
+  - Confirmed and withdrawn defects never change. A withdrawn draft frees the failure for a new report.
+  - Severity uses a provisional local scale (critical, major, minor, trivial) that gates nothing. Priority reuses the case scale.
+  - Run steps link their open defect, and trace runs list defects (FR-M06.02 complete).
+- **Web `fdcbaa8`.** Defect list with state and severity filters, detail with source failure, draft editor, confirm and withdraw. "Report defect" on failed steps. Trace links defects.
+- **Android `9465786`.** The same flows in Compose with strict decoding.
+- **Browser run `926d7a4`.** Casey fails the first step, reports BUG-1, sets severity and priority, confirms it and finishes the run as failed. The database check confirms the state, scale values and confirmer.
+
+## Verification
+
+| Work | Evidence and limitations | Human review | Commit |
+|---|---|---|---|
+| M09 API | `python scripts/m01.py test`: 121 passed (migrator), 114 passed and 7 skipped (runtime). Migration 0010 round-tripped on test and applied to dev. | Pending | 4d5f7a4 |
+| M09 web | 34 tests, typecheck and build passed. | Pending | fdcbaa8 |
+| M09 Android | Offline build, 36 unit tests and lint passed with the existing OldTargetApi warning. No device run. | Pending | 9465786 |
+| Browser run | Passed at 360 and 1440 px with a database check. The sweep found no leftover accounts. | Pending | 926d7a4 |
+| Handover | Recorded M09 and the next task. | Pending | Resolve with `git log -1 --format=%h -- docs/project/PROGRESS.md` |
+
+Limitations: no AI wording (D3), no evidence files (D4), no external tracker filing, no device run. Confirmation is by the author; an independent confirmer is not decided.
+
 # M07 • Manual testing • 22 December 2026
 
 **Testers run approved case revisions by hand and record what actually happened. Blocked, skipped and unrecorded steps never count as passed.** Evidence files stay disabled until D4.
