@@ -1,5 +1,6 @@
 """Exercise the original M01 HTTP contract against two sessions and real PostgreSQL."""
 
+import pytest
 from itertools import product
 import json
 from pathlib import Path
@@ -84,6 +85,7 @@ def native_headers(client, login):
     return {"Authorization": f"Bearer {session['accessToken']}"}
 
 
+@pytest.mark.migrator_only("runs the operator CLI, which uses the migrator")
 def test_original_m01_operations_share_one_account_and_enforce_authority(client, db, user, monkeypatch):
     assert len(OPERATIONS) == 16
     web_login = call(client, "signInWeb", expected=201, body=LOGIN, headers=browser_headers(client))

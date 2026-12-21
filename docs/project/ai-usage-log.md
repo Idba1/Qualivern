@@ -124,3 +124,4 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 | Work | Evidence and limitations | Human review | Commit |
 |---|---|---|---|
 | Runtime-role suite | 7 flows on `qualivern_test_runtime`. They fail on the old reconcile lock and pass with the fix. 121 API tests passed twice. | Pending | Resolve with `git log -1 --format=%h -- services/api/tests/test_runtime_role.py` |
+| Suite-wide runtime pass | Replaced the cherry-picked module with `--runtime-role` for the whole suite. It found a 503 on repeated generation, which was fixed. 114 migrator, 107 runtime plus 7 skipped, browser run passed. | Pending | Resolve with `git log -1 --format=%h -- services/api/tests/conftest.py` |

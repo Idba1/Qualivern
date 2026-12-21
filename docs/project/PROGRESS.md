@@ -1,12 +1,15 @@
 # Test infrastructure • Runtime-role coverage • 22 December 2026
 
-**The API suite now runs seven end-to-end flows with the service's own database role.** M07 still waits for the owner's tester decision (D2).
+**`python scripts/m01.py test` now runs the whole API suite twice: once as the migrator and once with the API on the service's runtime role.** A second runtime-only fault was found and fixed. M07 still waits for the owner's tester decision (D2).
 
-- `tests/test_runtime_role.py` re-collects flows from `test_impact.py`, `test_case_reviews.py` and `test_trace.py`. Its `db` fixture runs the API on a `qualivern_test_runtime` connection inside one rolled-back transaction.
-  - The migrator commits the synthetic users, because the runtime role cannot create accounts. They are deleted after each test, including on failure.
-  - `python scripts/m01.py test` now also passes the runtime `DATABASE_URL`.
-- **Proof.** With the pre-`fab9f88` `FOR UPDATE` restored, three runtime-role tests failed while their migrator twins passed. The fix was then restored.
-- `python scripts/m01.py test` passed 121 tests twice in a row. The second run shows that no seeded users were left behind.
+- `tests/conftest.py` adds `--runtime-role`. With it, the API runs on a `qualivern_test_runtime` connection inside one rolled-back transaction.
+  - The migrator commits synthetic users, because the runtime role cannot create accounts. They are deleted after each test, including on failure.
+  - Seven tests are marked `migrator_only` with a reason: they disable accounts, expire challenges, run the operator CLI or read audit details directly. These are test-side actions the service never performs. `--runtime-role` skips them.
+- **Fault 1, fixed earlier in `fab9f88`.** M06 reconcile used `FOR UPDATE` on an insert-only table. With that lock restored, the runtime pass fails while the migrator pass succeeds.
+- **Fault 2, fixed now.** Repeating a generation returned 503 (`database_unavailable`) for real users. When it found duplicates, `createGeneration` updated `generations.skipped` after inserting the row, and the runtime role may only insert there. Duplicates are now worked out before the record is stored.
+- **Results.**
+  - `python scripts/m01.py test`: 114 passed (migrator), then 107 passed and 7 skipped (runtime).
+  - `python scripts/browser_qa.py` passed, and the sweep found no leftover accounts.
 - **Local note.** `python scripts/database.py start` piped into `Select-Object` never returns, because the server inherits the pipe. Stopping that shell also stops the server. Use `cmd /c "python scripts\database.py start > .local\db-start.log 2>&1"` instead.
 
 # M06 • Impact comparison and reconciliation • 21 December 2026

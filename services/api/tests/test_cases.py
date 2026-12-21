@@ -106,6 +106,7 @@ def test_generation_records_cases_provenance_citations_and_skips(client, db, mak
 
     # Repeating the request creates nothing new and reports each duplicate.
     again = generate(client, project, author, requirement, ["functional", "negative", "boundary"], {rule: "1"})
+    assert again.status_code == 201, again.text
     assert again.json()["cases"] == []
     assert sorted(item["caseCode"] for item in again.json()["skipped"]) == ["TC-1", "TC-2", "TC-3", "TC-4"]
     dashboard = client.get(url(project, "dashboard"), headers=reader).json()

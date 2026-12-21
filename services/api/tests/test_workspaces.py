@@ -1,5 +1,6 @@
 """M01 workspace tests use synthetic accounts inside rollback-only transactions."""
 
+import pytest
 from uuid import uuid4
 
 from sqlalchemy import func, select
@@ -45,6 +46,7 @@ def join(db, project_id, user):
     return str(membership.id)
 
 
+@pytest.mark.migrator_only("reads audit event details")
 def test_create_is_idempotent_and_grants_no_approval_role(client, db, user, make_user):
     owner = bearer(client, "Morgan")
     key = str(uuid4())

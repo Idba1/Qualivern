@@ -86,6 +86,7 @@ def test_browser_rejects_tampering_and_cross_origin(client, user):
     assert client.post(NATIVE, json=CREDENTIALS).status_code == 403
 
 
+@pytest.mark.migrator_only("expires a challenge directly")
 def test_anonymous_challenge_replacement_and_expiry(client, db, user):
     old = client.get(CSRF).json()["csrfToken"]
     old_cookie = client.cookies[auth.PRE]
@@ -120,6 +121,7 @@ def test_native_session_rejects_browser_credentials_and_revocation_replay(client
     assert client.get(SESSION, headers=headers).status_code == 401
 
 
+@pytest.mark.migrator_only("disables an account directly")
 def test_denials_are_generic_and_untrusted_fields_rejected(client, db, user):
     wrong = {**CREDENTIALS, "password": "synthetic wrong password"}
     identity = db.scalar(select(AuthIdentity).where(AuthIdentity.user_id == user.id))
@@ -165,6 +167,7 @@ def test_distinct_accounts_share_source_limit_and_expiring_window(monkeypatch):
         pass
 
 
+@pytest.mark.migrator_only("disables an account directly")
 def test_disabled_user_loses_existing_session(client, db, user):
     token = client.post(NATIVE, json=CREDENTIALS).json()["accessToken"]
     user.status = "disabled"

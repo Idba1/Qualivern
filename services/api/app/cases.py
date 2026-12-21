@@ -279,21 +279,13 @@ def create_generation(projectId: UUID, payload: GenerationInput, request: Reques
                                                         for key in unknown])
     steps = {str(key): value for key, value in payload.steps.items()}
     result = generation.derive(requirement.code, approved.revision, clauses, payload.categories, steps)
-    record = Generation(id=uuid4(), project_id=projectId, requirement_id=requirement.id,
-                        requirement_version_id=approved.id, baseline_id=baseline_id,
-                        requested_by=membership.id, route="rules_only", method=generation.METHOD,
-                        categories=list(payload.categories), steps=steps, skipped=result.skipped)
-    db.add(record)
-    db.flush()
     # Identical content already active for this requirement is reported, not created again.
     existing = {head.content_hash: case.code for case, head in db.execute(
         select(TestCase, CaseVersion).join(CaseVersion, CaseVersion.case_id == TestCase.id).where(
             TestCase.requirement_id == requirement.id, TestCase.archived_at.is_(None),
             CaseVersion.revision == select(func.max(CaseVersion.revision)).where(
                 CaseVersion.case_id == TestCase.id).correlate(TestCase).scalar_subquery()))}
-    db.execute(select(func.pg_advisory_xact_lock(
-        int.from_bytes(bytes.fromhex(digest("case-code", projectId))[:8], signed=True))))
-    count = db.scalar(select(func.count()).select_from(TestCase).where(TestCase.project_id == projectId))
+    skipped, fresh, planned = list(result.skipped), [], set()
     for draft in result.cases:
         steps_ = [{"action": s.action, "data": s.data, "expected": s.expected, "sources": s.sources,
                    "input": s.input, "predicate": s.predicate} for s in draft.steps]
@@ -303,9 +295,23 @@ def create_generation(projectId: UUID, payload: GenerationInput, request: Reques
         duplicate = existing.get(hash_) or existing.get(
             _content_hash(draft.title, draft.category, None, None, content, legacy=True))
         if duplicate:
-            record.skipped = [*record.skipped, {"category": draft.category, "clauseId": draft.clause_id,
-                                                "reason": "duplicate", "caseCode": duplicate}]
+            skipped.append({"category": draft.category, "clauseId": draft.clause_id,
+                            "reason": "duplicate", "caseCode": duplicate})
             continue
+        if hash_ not in planned:  # derive() never repeats a draft, but never store one twice.
+            planned.add(hash_)
+            fresh.append((draft, steps_))
+    # Generations are insert-only for the runtime role, so the record is complete before it is stored.
+    record = Generation(id=uuid4(), project_id=projectId, requirement_id=requirement.id,
+                        requirement_version_id=approved.id, baseline_id=baseline_id,
+                        requested_by=membership.id, route="rules_only", method=generation.METHOD,
+                        categories=list(payload.categories), steps=steps, skipped=skipped)
+    db.add(record)
+    db.flush()
+    db.execute(select(func.pg_advisory_xact_lock(
+        int.from_bytes(bytes.fromhex(digest("case-code", projectId))[:8], signed=True))))
+    count = db.scalar(select(func.count()).select_from(TestCase).where(TestCase.project_id == projectId))
+    for draft, steps_ in fresh:
         count += 1
         case = TestCase(id=uuid4(), project_id=projectId, requirement_id=requirement.id, code=f"TC-{count}",
                         created_by=actor.id)
@@ -313,7 +319,6 @@ def create_generation(projectId: UUID, payload: GenerationInput, request: Reques
         db.flush()
         _store(db, case, None, membership, record.id, approved.id, draft.origin, draft.category, draft.title,
                None, None, steps_)
-        existing[hash_] = case.code
     db.flush()
     body = _generation(db, record)
     receipt = SimpleNamespace(id=record.id, version=1)

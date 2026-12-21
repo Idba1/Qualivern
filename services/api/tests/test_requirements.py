@@ -1,5 +1,6 @@
 """M02 requirement tests use synthetic accounts and text inside rollback-only transactions."""
 
+import pytest
 from uuid import uuid4
 
 from sqlalchemy import func, select
@@ -138,6 +139,7 @@ def test_other_projects_and_non_members_cannot_see_requirements(client, db, make
     assert outsider.id
 
 
+@pytest.mark.migrator_only("reads audit event details")
 def test_clarification_successor_preserves_wording_and_unblocks_submission(client, db, make_user):
     project, _, author, reader = workspace(client, db, make_user)
     created = add(client, project, author, VAGUE).json()

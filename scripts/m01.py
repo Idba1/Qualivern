@@ -79,9 +79,10 @@ def main():
         run(env, "alembic", "current")
     elif args.command == "test":
         env = environment("test", migration=True)
-        # test_runtime_role.py runs the API on the service's own role, as production does.
         env["DATABASE_URL"] = environment("test")["DATABASE_URL"]
         run(env, "pytest", "-q", "-W", "error")
+        # Second pass: the API on the service's own role, so a missing grant fails here (tests/conftest.py).
+        run(env, "pytest", "-q", "-W", "error", "--runtime-role")
     elif args.command == "serve":
         identity = ROOT / ".local/tls"
         if not (ROOT / "apps/web/dist/index.html").exists():

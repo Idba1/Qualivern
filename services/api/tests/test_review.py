@@ -4,6 +4,7 @@ D2 (owner, 20 December 2026): authors cannot approve, and administrators assign 
 reviewers. Synthetic accounts only, inside rollback-only transactions.
 """
 
+import pytest
 from uuid import uuid4
 
 from sqlalchemy import select
@@ -44,6 +45,7 @@ def decide(client, project, headers, result, outcome="approve", reason="Matches 
                        headers=write(headers, result.headers["etag"]), json={"outcome": outcome, "reason": reason})
 
 
+@pytest.mark.migrator_only("reads audit event details")
 def test_authors_admins_and_plain_members_cannot_decide(client, db, make_user):
     project, owner, author, reader, reviewer = reviewed(client, db, make_user)
     result = submitted(client, project, author)
