@@ -248,6 +248,17 @@ def list_library(projectId: UUID, db: Db, actor: Actor, page: Annotated[LibraryP
             "nextCursor": cursor, "total": total}
 
 
+@router.get("/testers", operation_id="listTesters")
+def list_testers(projectId: UUID, db: Db, actor: Actor):
+    """FR-M07.02. Testers choose an assignee without the administrator-only membership list."""
+    _tester(db, actor, projectId)
+    members = db.execute(select(Membership.id, User.display_name).join(User, User.id == Membership.user_id).where(
+        Membership.project_id == projectId, Membership.status == "active").order_by(User.display_name)).all()
+    roles = _roles(db, [membership_id for membership_id, _ in members]) if members else {}
+    return {"items": [{"membershipId": str(membership_id), "displayName": name}
+                      for membership_id, name in members if "tester" in roles[membership_id]]}
+
+
 @router.get("/runs", operation_id="listRuns")
 def list_runs(projectId: UUID, db: Db, actor: Actor, page: Annotated[RunPage, Query()]):
     _, membership, _ = _member(db, actor, projectId)

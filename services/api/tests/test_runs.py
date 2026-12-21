@@ -55,6 +55,9 @@ def test_run_binds_approved_revisions_and_only_the_assignee_records(client, db, 
     taylor, taylor_headers = add_tester(client, db, project, make_user)
     casey, casey_headers = add_tester(client, db, project, make_user, "Casey")
 
+    testers = call(client, "listTesters", projectId=project, headers=taylor_headers).json()["items"]
+    assert sorted(item["displayName"] for item in testers) == ["Casey", "Taylor"]
+    call(client, "listTesters", expected=403, projectId=project, headers=reader)
     items = library(client, project, reader)["items"]
     assert [item["caseCode"] for item in items] == ["TC-1"] and items[0]["openRuns"] == 0
     version = items[0]["caseVersionId"]
