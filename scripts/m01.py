@@ -78,7 +78,10 @@ def main():
         run(env, "alembic", "upgrade", "head")
         run(env, "alembic", "current")
     elif args.command == "test":
-        run(environment("test", migration=True), "pytest", "-q", "-W", "error")
+        env = environment("test", migration=True)
+        # test_runtime_role.py runs the API on the service's own role, as production does.
+        env["DATABASE_URL"] = environment("test")["DATABASE_URL"]
+        run(env, "pytest", "-q", "-W", "error")
     elif args.command == "serve":
         identity = ROOT / ".local/tls"
         if not (ROOT / "apps/web/dist/index.html").exists():

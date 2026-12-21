@@ -1,3 +1,14 @@
+# Test infrastructure • Runtime-role coverage • 22 December 2026
+
+**The API suite now runs seven end-to-end flows with the service's own database role.** M07 still waits for the owner's tester decision (D2).
+
+- `tests/test_runtime_role.py` re-collects flows from `test_impact.py`, `test_case_reviews.py` and `test_trace.py`. Its `db` fixture runs the API on a `qualivern_test_runtime` connection inside one rolled-back transaction.
+  - The migrator commits the synthetic users, because the runtime role cannot create accounts. They are deleted after each test, including on failure.
+  - `python scripts/m01.py test` now also passes the runtime `DATABASE_URL`.
+- **Proof.** With the pre-`fab9f88` `FOR UPDATE` restored, three runtime-role tests failed while their migrator twins passed. The fix was then restored.
+- `python scripts/m01.py test` passed 121 tests twice in a row. The second run shows that no seeded users were left behind.
+- **Local note.** `python scripts/database.py start` piped into `Select-Object` never returns, because the server inherits the pipe. Stopping that shell also stops the server. Use `cmd /c "python scripts\database.py start > .local\db-start.log 2>&1"` instead.
+
 # M06 • Impact comparison and reconciliation • 21 December 2026
 
 **When a replacement baseline is approved, every assertion of a case on the replaced revision is compared for the same input. Independent reviewers reconcile changed clauses, and authors rebase cases.** Nothing restores approval. Rebased cases need fresh M04 validation and M05 review. [M07 needs an owner decision on testers](implementation-queue.md). Human acceptance is pending.

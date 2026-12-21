@@ -116,3 +116,11 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 | M06 impact Android | Offline build, 30 unit tests and lint passed with the existing warning. No device run. | Pending | 159ffaa, bef6700 |
 | Browser run | Second approval, reconciliation and rebase at 360 and 1440 px, with a database check. Cleanup handles chained baselines. Added `--sweep` for interrupted runs. | Pending | 261fadd |
 | Handover | Recorded M07 as blocked on an owner tester decision. | Pending | Resolve with `git log -1 --format=%h -- docs/project/PROGRESS.md` |
+
+## Runtime-role test coverage
+
+22 December 2026 (UTC+06). The owner said "continue". M07 needs a tester decision, so Claude Code (Claude Opus 5.5) worked on the test gap found during M06. It made no push, no role grant and no schema change. Synthetic users are committed to `qualivern_test` only and removed after each test.
+
+| Work | Evidence and limitations | Human review | Commit |
+|---|---|---|---|
+| Runtime-role suite | 7 flows on `qualivern_test_runtime`. They fail on the old reconcile lock and pass with the fix. 121 API tests passed twice. | Pending | Resolve with `git log -1 --format=%h -- services/api/tests/test_runtime_role.py` |
