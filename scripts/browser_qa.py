@@ -6,6 +6,7 @@ Playwright installed. Only synthetic identities in qualivern_test are used.
 
 import json
 import os
+import re
 from pathlib import Path
 import secrets
 import socket
@@ -270,6 +271,81 @@ def exercise():
             visible("Approved by an independent reviewer on the current baseline.")
             assert page.get_by_role("button", name="Export").is_disabled()
             snapshot("trace")
+            # M06 impact: Morgan changes the criterion from 3 to 5 seconds and submits it.
+            button("Sign out").click()
+            visible("Sign in to Qualivern")
+            login(inputs["password"])
+            page.get_by_text("Review workspace", exact=True).first.click()
+            link("Requirements").click()
+            page.get_by_text("Fast payment confirmation", exact=True).first.click()
+            button("Edit").click()
+            page.locator("#req-criteria").fill("Confirmation appears within 5 seconds, otherwise show a timeout")
+            button("Save new revision").click()
+            button("Analyze").click()
+            page.wait_for_load_state("networkidle")
+            for term in ("quickly", "fast"):
+                item = page.locator("li.question").filter(has_text=f'"{term}" has no measurable limit')
+                if item.get_by_text("Open · required", exact=True).count():
+                    item.get_by_label("Clarification", exact=True).fill("Under 2 seconds on a 4G connection.")
+                    item.get_by_role("button", name="Answer", exact=True).click()
+                    item.get_by_text("Answered · required", exact=True).wait_for()
+            button("Analyze again").click()
+            page.wait_for_load_state("networkidle")
+            button("Submit for review").click()
+            page.get_by_text("Its clauses and spans are frozen.", exact=False).wait_for()
+            button("Sign out").click()
+            visible("Sign in to Qualivern")
+            # Jamie approves the new revision. The replacement baseline compares every case left behind.
+            login(inputs["reviewer_password"], inputs["reviewer_email"])
+            page.get_by_text("Review workspace", exact=True).first.click()
+            link("Requirements").click()
+            page.get_by_text("Fast payment confirmation", exact=True).first.click()
+            page.get_by_role("heading", name="Independent review").wait_for()
+            for index in (1, 2):
+                page.locator(f"li.question:has(#rule-{index}-condition)").get_by_role(
+                    "button", name="Classify as informal").click()
+                page.locator(f"#rule-{index}-condition").wait_for(state="detached")
+            page.locator("#rule-3-condition").fill("Payment submitted")
+            page.locator("#rule-3-consequence").fill("Show the confirmation")
+            page.locator("#rule-3-otherwise").fill("Show a timeout")
+            button("Confirm rule").click()
+            visible("Rule confirmed")
+            page.locator("#decision-reason").fill("The payment brief now allows 5 seconds.")
+            page.get_by_role("button", name=re.compile(r"^Approve revision \d+$")).click()
+            page.get_by_text("is approved and pinned", exact=False).wait_for()
+            link("Traceability").click()
+            page.get_by_label("Trace totals").wait_for()
+            totals = page.get_by_label("Trace totals").inner_text()
+            assert "Approved\n0" in totals and "Stale\n4" in totals, totals
+            page.get_by_role("link", name="What changed when baseline 2", exact=False).click()
+            page.get_by_label("Impact totals").wait_for()
+            totals = page.get_by_label("Impact totals").inner_text()
+            assert "Needs reconciliation\n6" in totals, totals
+            snapshot("impact", [SIZES[0], SIZES[-1]])
+            page.get_by_role("link", name="TC-2 step 1", exact=False).click()
+            page.get_by_role("heading", name="Reconcile").wait_for()
+            choice = page.locator("select[id^='map-']")
+            choice.select_option(choice.locator("option", has_text="within 5 seconds").get_attribute("value"))
+            page.locator("#reconcile-reason").fill("Same criterion with the raised limit.")
+            button("Save mapping").click()
+            page.get_by_role("heading", name="Reconciliation history").wait_for()
+            assert not page.get_by_role("heading", name="Reconcile").count()
+            snapshot("impact-detail", [SIZES[0], SIZES[-1]])
+            button("Sign out").click()
+            visible("Sign in to Qualivern")
+            # Morgan rebases the reconciled case. It needs fresh validation and review afterwards.
+            login(inputs["password"])
+            page.get_by_text("Review workspace", exact=True).first.click()
+            link("Test cases").click()
+            page.get_by_role("link", name="Timely confirmation", exact=False).click()
+            visible("Out of date")
+            page.get_by_role("button", name=re.compile(r"^Rebase onto revision \d+$")).click()
+            page.get_by_text("Rebased", exact=False).first.wait_for()
+            assert not page.get_by_role("button", name=re.compile(r"^Rebase onto")).count()
+            # The earlier clear attempt cannot clear the rebased revision.
+            page.get_by_text("This attempt is out of date", exact=False).wait_for()
+            assert not button("Validate again").is_disabled()
+            snapshot("rebased", [SIZES[0], SIZES[-1]])
             button("Sign out").click()
             visible("Sign in to Qualivern")
             assert not errors, errors
@@ -286,7 +362,7 @@ def exercise():
 
 def run():
     import m01
-    from sqlalchemy import create_engine, select, text
+    from sqlalchemy import create_engine, func, select, text
     from sqlalchemy.orm import Session
     sys.path.insert(0, str(m01.API))
     from app import models as m
@@ -378,6 +454,15 @@ def run():
                 m.CaseDecision, m.Membership, m.Membership.id == m.CaseDecision.reviewer_id).where(
                 m.CaseDecision.project_id == project_id)).one()
             assert decision[0] == "approved" and decision[1] == decision[2] and decision[3] == peer
+            # M06: six comparisons at the replacement baseline, one mapping by Jamie, one rebased revision.
+            assert db.scalar(select(func.count()).select_from(m.ImpactCheck).where(
+                m.ImpactCheck.project_id == project_id, m.ImpactCheck.disposition == "unmapped")) == 6
+            mapping = db.execute(select(m.ImpactReconciliation.decision, m.Membership.user_id).join(
+                m.Membership, m.Membership.id == m.ImpactReconciliation.reviewer_id).where(
+                m.ImpactReconciliation.project_id == project_id)).one()
+            assert mapping == ("map", peer), mapping
+            assert db.scalar(select(func.count()).select_from(m.CaseVersion).where(
+                m.CaseVersion.project_id == project_id, m.CaseVersion.origin == "rebased")) == 1
             assert db.scalar(select(m.BaselineItem.requirement_version_id).join(m.Baseline).where(
                 m.Baseline.project_id == project_id, m.Baseline.superseded_at.is_(None))) is not None
             assert db.scalar(select(m.Clarification.id).where(m.Clarification.project_id == project_id))
@@ -389,46 +474,87 @@ def run():
             process.terminate()
             process.wait(timeout=15)
         # Only remove the test records belonging to the random IDs created above.
-        with Session(engine) as db, db.begin():
-            assert db.scalar(text("SELECT current_database()")) == "qualivern_test"
-            projects = select(m.Project.id).where(m.Project.creator_id == uid)
-            versions = select(m.RequirementVersion.id).where(m.RequirementVersion.project_id.in_(projects))
-            cases = select(m.CaseVersion.id).where(m.CaseVersion.project_id.in_(projects))
-            attempts = select(m.Validation.id).where(m.Validation.project_id.in_(projects))
-            for model in (m.CaseAssessment, m.CaseDecision, m.CaseReview):
-                db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
-            db.query(m.ValidationFinding).filter(m.ValidationFinding.validation_id.in_(attempts)).delete(
-                synchronize_session=False)
-            db.query(m.Validation).filter(m.Validation.project_id.in_(projects)).delete(synchronize_session=False)
-            steps = select(m.TestStep.id).where(m.TestStep.case_version_id.in_(cases))
-            checks = select(m.Assertion.id).where(m.Assertion.step_id.in_(steps))
-            db.query(m.AssertionSource).filter(m.AssertionSource.assertion_id.in_(checks)).delete(synchronize_session=False)
-            db.query(m.Assertion).filter(m.Assertion.step_id.in_(steps)).delete(synchronize_session=False)
-            db.query(m.TestStep).filter(m.TestStep.case_version_id.in_(cases)).delete(synchronize_session=False)
-            for model in (m.CaseVersion, m.TestCase, m.Generation):
-                db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
-            baselines = select(m.Baseline.id).where(m.Baseline.project_id.in_(projects))
-            db.query(m.BaselineItem).filter(m.BaselineItem.baseline_id.in_(baselines)).delete(synchronize_session=False)
-            db.query(m.Baseline).filter(m.Baseline.project_id.in_(projects)).update(
-                {m.Baseline.predecessor_id: None}, synchronize_session=False)
-            for model in (m.RuleDecision, m.ReviewDecision, m.Baseline):
-                db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
-            for model in (m.RequirementClause, m.AcceptanceCriterion):
-                db.query(model).filter(model.requirement_version_id.in_(versions)).delete(synchronize_session=False)
-            for model in (m.Clarification, m.RequirementQuestion, m.RequirementAnalysis, m.RequirementVersion,
-                          m.Requirement):
-                db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
-            for model in (m.MembershipRole, m.Membership, m.AuditEvent, m.Receipt):
-                db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
-            for actor in (uid, peer):
-                db.query(m.AuditEvent).filter_by(actor_id=actor).delete()
-                db.query(m.Receipt).filter_by(actor_id=actor).delete()
-            db.query(m.Project).filter_by(creator_id=uid).delete()
-            for model in (m.LoginSession, m.AccountGrant, m.Appearance, m.AuthIdentity):
-                db.query(model).filter(model.user_id.in_([uid, peer])).delete()
-            db.query(m.User).filter(m.User.id.in_([uid, peer])).delete()
+        cleanup(engine, uid, peer)
         engine.dispose()
 
 
+def cleanup(engine, uid, peer):
+    """Remove only the synthetic records owned by these two QA accounts. run() has set the import path."""
+    from sqlalchemy import select, text
+    from sqlalchemy.orm import Session
+    from app import models as m
+    with Session(engine) as db, db.begin():
+        assert db.scalar(text("SELECT current_database()")) == "qualivern_test"
+        projects = select(m.Project.id).where(m.Project.creator_id == uid)
+        versions = select(m.RequirementVersion.id).where(m.RequirementVersion.project_id.in_(projects))
+        cases = select(m.CaseVersion.id).where(m.CaseVersion.project_id.in_(projects))
+        attempts = select(m.Validation.id).where(m.Validation.project_id.in_(projects))
+        impacts = select(m.ImpactCheck.id).where(m.ImpactCheck.project_id.in_(projects))
+        db.query(m.ImpactLink).filter(m.ImpactLink.impact_id.in_(impacts)).delete(synchronize_session=False)
+        db.query(m.ImpactReconciliation).filter(m.ImpactReconciliation.project_id.in_(projects)).delete(
+            synchronize_session=False)
+        db.query(m.ImpactCheck).filter(m.ImpactCheck.project_id.in_(projects)).delete(synchronize_session=False)
+        for model in (m.CaseAssessment, m.CaseDecision, m.CaseReview):
+            db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
+        db.query(m.ValidationFinding).filter(m.ValidationFinding.validation_id.in_(attempts)).delete(
+            synchronize_session=False)
+        db.query(m.Validation).filter(m.Validation.project_id.in_(projects)).delete(synchronize_session=False)
+        steps = select(m.TestStep.id).where(m.TestStep.case_version_id.in_(cases))
+        checks = select(m.Assertion.id).where(m.Assertion.step_id.in_(steps))
+        db.query(m.AssertionSource).filter(m.AssertionSource.assertion_id.in_(checks)).delete(synchronize_session=False)
+        db.query(m.Assertion).filter(m.Assertion.step_id.in_(steps)).delete(synchronize_session=False)
+        db.query(m.TestStep).filter(m.TestStep.case_version_id.in_(cases)).delete(synchronize_session=False)
+        for model in (m.CaseVersion, m.TestCase, m.Generation):
+            db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
+        baselines = select(m.Baseline.id).where(m.Baseline.project_id.in_(projects))
+        db.query(m.BaselineItem).filter(m.BaselineItem.baseline_id.in_(baselines)).delete(synchronize_session=False)
+        for model in (m.RuleDecision, m.ReviewDecision):
+            db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
+        # Each baseline points to its predecessor, so delete the newest first.
+        for baseline in db.scalars(select(m.Baseline.id).where(m.Baseline.project_id.in_(projects))
+                                   .order_by(m.Baseline.sequence_no.desc())).all():
+            db.query(m.Baseline).filter(m.Baseline.id == baseline).delete(synchronize_session=False)
+        for model in (m.RequirementClause, m.AcceptanceCriterion):
+            db.query(model).filter(model.requirement_version_id.in_(versions)).delete(synchronize_session=False)
+        for model in (m.Clarification, m.RequirementQuestion, m.RequirementAnalysis, m.RequirementVersion,
+                      m.Requirement):
+            db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
+        for model in (m.MembershipRole, m.Membership, m.AuditEvent, m.Receipt):
+            db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
+        for actor in (uid, peer):
+            db.query(m.AuditEvent).filter_by(actor_id=actor).delete()
+            db.query(m.Receipt).filter_by(actor_id=actor).delete()
+        db.query(m.Project).filter_by(creator_id=uid).delete()
+        for model in (m.LoginSession, m.AccountGrant, m.Appearance, m.AuthIdentity):
+            db.query(model).filter(model.user_id.in_([uid, peer])).delete()
+        db.query(m.User).filter(m.User.id.in_([uid, peer])).delete()
+
+
+
+def sweep():
+    """Remove QA accounts left by interrupted runs: qa-<32 hex>@example.com on qualivern_test only.
+    Pairs are found through the review workspace that one creates and the other joins."""
+    import m01
+    from sqlalchemy import create_engine, select
+    from sqlalchemy.orm import Session
+    sys.path.insert(0, str(m01.API))
+    from app import models as m
+    engine = create_engine(m01.environment("test", migration=True)["MIGRATION_DATABASE_URL"], hide_parameters=True)
+    with Session(engine) as db:
+        ids = db.scalars(select(m.AuthIdentity.user_id).where(
+            m.AuthIdentity.email_normalized.regexp_match(r"^qa-[0-9a-f]{32}@example\.com$"))).all()
+        owners = db.execute(select(m.Project.creator_id, m.Membership.user_id).join(
+            m.Membership, m.Membership.project_id == m.Project.id).where(
+            m.Project.creator_id.in_(ids), m.Membership.user_id.in_(ids), m.Membership.user_id != m.Project.creator_id)).all()
+    pairs = sorted(set(owners))
+    for uid, peer in pairs:
+        cleanup(engine, uid, peer)
+    leftover = set(ids) - {item for pair in pairs for item in pair}
+    for uid in sorted(leftover):
+        cleanup(engine, uid, uid)
+    engine.dispose()
+    print(f"Removed {len(pairs)} QA pair(s) and {len(leftover)} unpaired QA account(s).")
+
+
 if __name__ == "__main__":
-    exercise() if "--driver" in sys.argv else run()
+    exercise() if "--driver" in sys.argv else sweep() if "--sweep" in sys.argv else run()
