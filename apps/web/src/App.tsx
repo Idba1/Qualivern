@@ -154,6 +154,8 @@ export function App() {
       { path: '/projects/:projectId/reviews', element: <ProjectArea page="reviews" key={pathname} /> },
       { path: '/projects/:projectId/reviews/:reviewId', element: <ProjectArea page="review" key={pathname} /> },
       { path: '/projects/:projectId/trace', element: <ProjectArea page="trace" key={pathname} /> },
+      { path: '/projects/:projectId/runs', element: <ProjectArea page="runs" key={pathname} /> },
+      { path: '/projects/:projectId/runs/:runId', element: <ProjectArea page="run" key={pathname} /> },
       { path: '/projects/:projectId/baselines/:baselineId/impact', element: <ProjectArea page="baseline-impact" key={pathname} /> },
       { path: '/projects/:projectId/impact/:impactId', element: <ProjectArea page="impact" key={pathname} /> },
       { path: '/appearance', element: <Workspace title="Appearance"><AppearanceSettings /></Workspace> },

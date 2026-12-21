@@ -209,7 +209,8 @@ export const ruleText = (rule: { condition: string | null; comparator: string | 
 export type TraceState = 'approved' | 'blocked' | 'stale' | 'pending'
 export type TraceBaseline = { id: string; sequence: number; current: boolean; createdAt: string }
 export type TraceCase = { id: string; code: string; title: string; category: string; revision: number; sourceRevision: number
-  state: TraceState; reason: string; validation: { id: string; outcome: 'blocked' | 'held' | 'clear'; current: boolean } | null }
+  state: TraceState; reason: string; validation: { id: string; outcome: 'blocked' | 'held' | 'clear'; current: boolean } | null
+  run: { id: string; code: string; state: RunState; outcome: RunOutcome | null } | null }
 export type TraceClause = { id: string; ordinal: number; source: string; text: string; rule: 'confirmed' | 'informal' | null
   covered: boolean; cases: { caseId: string; caseCode: string; state: TraceState; steps: number[] }[] }
 export type TraceRequirement = { requirementId: string; code: string; title: string; versionId: string; revision: number
@@ -239,3 +240,26 @@ export type BaselineImpact = { baseline: { id: string; sequence: number; current
   requirements: { requirementId: string; code: string; newVersionId: string; newRevision: number
     clauses: { id: string; ordinal: number; text: string }[] }[]
   items: ImpactSummary[] }
+
+// M07 manual runs. Evidence upload stays disabled until D4 storage controls exist.
+export type RunState = 'assigned' | 'in_progress' | 'completed'
+export type RunOutcome = 'passed' | 'failed' | 'incomplete'
+export type StepStatus = 'passed' | 'failed' | 'blocked' | 'skipped'
+export type RunPerson = { membershipId: string; displayName: string | null }
+export type LibraryItem = { caseId: string; caseCode: string; requirementCode: string; caseVersionId: string
+  revision: number; title: string; category: CaseCategory; priority: string | null; openRuns: number }
+export type RunSummary = { id: string; code: string; state: RunState; outcome: RunOutcome | null; assignee: RunPerson
+  caseCount: number; baselineId: string; createdAt: string; finishedAt: string | null }
+export type RunTotals = Record<'steps' | 'passed' | 'failed' | 'blocked' | 'skipped' | 'unrecorded', number>
+export type StepAttempt = { id: string; attempt: number; status: StepStatus; expected: string; actual: string | null
+  reason: string | null; recordedBy: string | null; createdAt: string }
+export type RunStep = { stepId: string; ordinal: number; action: string; testData: DataItem[]; expected: string
+  attempts: StepAttempt[]; result: StepAttempt | null }
+export type RunCase = { runCaseId: string; caseId: string; caseCode: string; caseVersionId: string; revision: number
+  title: string; preconditions: string | null; approved: boolean; steps: RunStep[] }
+export type Run = { id: string; code: string; channel: 'manual'; state: RunState; outcome: RunOutcome | null
+  baseline: { id: string; sequence: number; current: boolean }; requestedBy: RunPerson; assignee: RunPerson
+  createdAt: string; finishedAt: string | null; totals: RunTotals
+  summary: { totals: RunTotals; unresolved: { caseCode: string; runCaseId: string; stepId: string; step: number
+    status: 'failed' | 'blocked' | 'skipped' | 'unrecorded' }[] } | null
+  viewer: { canRecord: boolean; canReassign: boolean }; cases: RunCase[]; evidence: 'disabled' }
