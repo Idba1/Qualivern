@@ -25,7 +25,12 @@ data class TraceValidation(val id: String, val outcome: String, val current: Boo
 data class TraceCase(
     val id: String, val code: String, val title: String, val category: String, val revision: Int,
     val sourceRevision: Int, val state: String, val reason: String, val validation: TraceValidation?,
+    val run: TraceRun?,
 )
+
+// FR-M06.02. The newest manual run of this exact revision. Open runs carry no outcome.
+@Serializable
+data class TraceRun(val id: String, val code: String, val state: String, val outcome: String?)
 
 @Serializable
 data class TraceLink(val caseId: String, val caseCode: String, val state: String, val steps: List<Int>)
@@ -154,7 +159,9 @@ private fun TraceEntry(entry: TraceRequirement, state: WorkspaceState, model: Wo
         if (entry.cases.isEmpty()) Secondary("No active case cites ${entry.code}.")
         entry.cases.forEach { item ->
             Entry("${item.code} • ${stateLabels.getValue(item.state)}",
-                "${item.title} • revision ${item.revision} • ${item.reason.reasonText()}", state.mayEdit) { model.openCase(item.id) }
+                "${item.title} • revision ${item.revision} • ${item.reason.reasonText()}" +
+                    (item.run?.let { " • ${it.code} ${it.outcome?.outcomeText()?.lowercase() ?: "not finished"}" } ?: ""),
+                state.mayEdit) { model.openCase(item.id) }
         }
     }
 }

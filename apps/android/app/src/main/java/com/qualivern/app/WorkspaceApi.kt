@@ -74,6 +74,8 @@ data class GrantChange(val roles: List<String>, val state: String) {
         val author = GrantChange(listOf("member", "author"), "active")
         // D2: authors cannot approve, so the reviewer grant never includes author.
         val reviewer = GrantChange(listOf("member", "independent_reviewer"), "active")
+        // D2 (22 December 2026): authors and reviewers cannot test, so the tester grant stands alone.
+        val tester = GrantChange(listOf("member", "tester"), "active")
         val revoked = GrantChange(emptyList(), "revoked")
     }
 }
@@ -518,6 +520,47 @@ interface WorkspaceApi {
         @Header("Idempotency-Key") key: String, @Header("If-Match") tag: String, @Body body: RebaseInput,
     ): Response<TestCase>
 
+    @GET("projects/{projectId}/manual-library")
+    suspend fun manualLibrary(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Query("sort") order: String,
+    ): Response<LibraryPage>
+
+    @GET("projects/{projectId}/testers")
+    suspend fun testers(@Header("Authorization") auth: String, @Path("projectId") id: String): Response<TesterList>
+
+    @GET("projects/{projectId}/runs")
+    suspend fun runs(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Query("sort") order: String,
+        @Query("cursor") cursor: String?,
+    ): Response<Page<RunSummary>>
+
+    @GET("projects/{projectId}/runs/{runId}")
+    suspend fun run(@Header("Authorization") auth: String, @Path("projectId") id: String, @Path("runId") runId: String): Response<Run>
+
+    @POST("projects/{projectId}/manual-runs")
+    suspend fun createRun(
+        @Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Header("Idempotency-Key") key: String, @Body body: ManualRunInput,
+    ): Response<Run>
+
+    @PUT("projects/{projectId}/runs/{runId}/assignment")
+    suspend fun reassignRun(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("runId") runId: String,
+        @Header("Idempotency-Key") key: String, @Header("If-Match") tag: String, @Body body: RunAssignmentInput,
+    ): Response<Run>
+
+    @POST("projects/{projectId}/runs/{runId}/step-results")
+    suspend fun recordStep(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("runId") runId: String,
+        @Header("Idempotency-Key") key: String, @Body body: StepResultInput,
+    ): Response<Run>
+
+    @POST("projects/{projectId}/runs/{runId}/completions")
+    suspend fun completeRun(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("runId") runId: String,
+        @Header("Idempotency-Key") key: String, @Header("If-Match") tag: String, @Body body: RunCompletionInput,
+    ): Response<Run>
+
     @GET("projects/{projectId}/trace")
     suspend fun trace(
         @Header("Authorization") auth: String, @Path("projectId") id: String,
@@ -755,6 +798,22 @@ class WorkspaceRepository(private val api: WorkspaceApi) {
         api.reconcileImpact(auth, id, command.impactId, intent.key, command.input).read().also {
             if (it.id != command.impactId) throw ApiError(403)
         }
+    suspend fun manualLibrary(id: String) = api.manualLibrary(auth, id, "created_at").read()
+    suspend fun testers(id: String) = api.testers(auth, id).read().items
+    suspend fun runs(id: String, cursor: String?) = api.runs(auth, id, "-created_at", cursor).read()
+    private fun Version<Run>.runIn(runId: String?) = also { if (runId != null && it.value.id != runId) throw ApiError(403) }
+    suspend fun run(id: String, runId: String) = api.run(auth, id, runId).versioned().runIn(runId)
+    suspend fun runCommand(id: String, intent: WriteIntent, command: RunCommand) = when (command) {
+        is RunCommand.Create -> api.createRun(auth, id, intent.key, command.input).versioned().also { saved ->
+            if (saved.value.assignee.membershipId != command.input.assigneeId ||
+                saved.value.cases.map { it.caseVersionId }.toSet() != command.input.caseVersionIds.toSet()) throw ApiError(502)
+        }
+        is RunCommand.Reassign -> api.reassignRun(auth, id, command.runId, intent.key, checkNotNull(intent.tag),
+            command.input).versioned().runIn(command.runId)
+        is RunCommand.Record -> api.recordStep(auth, id, command.runId, intent.key, command.input).versioned().runIn(command.runId)
+        is RunCommand.Complete -> api.completeRun(auth, id, command.runId, intent.key, checkNotNull(intent.tag),
+            RunCompletionInput()).versioned().runIn(command.runId)
+    }
     suspend fun rebaseCase(id: String, caseId: String, intent: WriteIntent, value: RebaseInput) =
         api.rebaseCase(auth, id, caseId, intent.key, checkNotNull(intent.tag), value).versioned().caseIn(id, caseId)
 

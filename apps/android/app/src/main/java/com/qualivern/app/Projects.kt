@@ -45,6 +45,7 @@ internal fun ScreenActions(
                     if (state.project != null) Action("Requirements", state.mayEdit, model::requirements)
                     if (state.project != null) Action("Test cases", state.mayEdit, model::cases, secondary = true)
                     if (state.project != null) Action("Traceability", state.mayEdit, { model.trace() }, secondary = true)
+                    if (state.project != null) Action("Manual runs", state.mayEdit, model::runs, secondary = true)
                 if (state.reviewer) Action("Case reviews", state.mayEdit, { model.reviews() }, secondary = true)
                     if (state.project != null) Action("Project settings", state.mayEdit, model::settings, secondary = true)
                     Action("Switch project", state.mayEdit, model::projects, secondary = true)
@@ -276,6 +277,7 @@ internal fun GrantChange.label(): String = when (this) {
     GrantChange.member -> "Member"
     GrantChange.author -> "Member and author"
     GrantChange.reviewer -> "Member and independent reviewer"
+    GrantChange.tester -> "Member and tester"
     GrantChange.revoked -> "Revoke access"
     else -> "Unavailable"
 }
@@ -301,7 +303,7 @@ internal fun AccessChoices(state: WorkspaceState, model: WorkspaceModel) {
             Secondary("Access revoked. Reassignment requires an operator.")
         } else {
             Column(Modifier.selectableGroup()) {
-                listOf(GrantChange.member, GrantChange.author, GrantChange.reviewer, GrantChange.revoked).forEach { choice ->
+                listOf(GrantChange.member, GrantChange.author, GrantChange.reviewer, GrantChange.tester, GrantChange.revoked).forEach { choice ->
                     Option(choice.label(), state.access == choice, state.mayEdit) { model.changeAccess(choice) }
                 }
             }

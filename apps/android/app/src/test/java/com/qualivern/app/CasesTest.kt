@@ -410,7 +410,7 @@ class CasesTest {
         {"id":"c2","ordinal":2,"source":"body","text":"Receipts are emailed.","rule":null,"covered":false,"cases":[]}],
         "cases":[{"id":"k1","code":"TC-1","title":"REQ-1 boundary","category":"boundary","revision":1,"sourceRevision":1,
         "state":"${if (approved == 1) "approved" else "stale"}","reason":"independent_approval",
-        "validation":{"id":"a1","outcome":"clear","current":true}}],"unresolved":[]}],
+        "validation":{"id":"a1","outcome":"clear","current":true},"run":{"id":"r1","code":"RUN-1","state":"completed","outcome":"failed"}}],"unresolved":[]}],
         "export":{"status":"disabled","reason":"distribution_policy_required"}}"""
 
     @Test fun traceIsReadOnlyAndFiltersBaselinesAndStates() = runBlocking {
@@ -515,6 +515,119 @@ class CasesTest {
         assertEquals("c2", state.testCase!!.tag.trim('"'))
         // A current case cannot be rebased again.
         model.rebaseCase()
+        assertEquals(state, idle())
+    }
+
+    private val tester = project.replace("author", "tester")
+    private fun runJson(state: String = "assigned", outcome: String? = null, result: String = "null",
+                        canRecord: Boolean = true, canReassign: Boolean = true) = """{"id":"run1","code":"RUN-1","channel":"manual",
+        "state":"$state","outcome":${outcome?.let { "\"$it\"" } ?: "null"},"baseline":{"id":"b1","sequence":1,"current":true},
+        "requestedBy":{"membershipId":"m1","displayName":"Taylor"},"assignee":{"membershipId":"m2","displayName":"Casey"},
+        "createdAt":"2026-12-22T10:00:00Z","finishedAt":${if (state == "completed") "\"2026-12-22T11:00:00Z\"" else "null"},
+        "totals":{"steps":1,"passed":0,"failed":0,"blocked":${if (result == "null") 0 else 1},"skipped":0,
+        "unrecorded":${if (result == "null") 1 else 0}},
+        "summary":${if (state == "completed") """{"totals":{"steps":1,"passed":0,"failed":0,"blocked":1,"skipped":0,
+        "unrecorded":0},"unresolved":[{"caseCode":"TC-1","runCaseId":"rc1","stepId":"s1","step":1,"status":"blocked"}]}"""
+        else "null"},"viewer":{"canRecord":$canRecord,"canReassign":$canReassign},
+        "cases":[{"runCaseId":"rc1","caseId":"k1","caseCode":"TC-1","caseVersionId":"cv1","revision":1,"title":"Pay",
+        "preconditions":null,"approved":true,"steps":[{"stepId":"s1","ordinal":1,"action":"Pay",
+        "testData":[{"name":"seconds","value":"2"}],"expected":"Payment is confirmed",
+        "attempts":${if (result == "null") "[]" else "[$result]"},"result":$result}]}],"evidence":"disabled"}"""
+    private val blocked = """{"id":"a1","attempt":1,"status":"blocked","expected":"Payment is confirmed","actual":null,
+        "reason":"Sandbox down","recordedBy":"Casey","createdAt":"2026-12-22T10:30:00Z"}"""
+
+    @Test fun testerAssignsApprovedRevisionsFromTheLibrary() = runBlocking {
+        signIn(tester)
+        reply(tester)
+        reply("""{"items":[{"caseId":"k1","caseCode":"TC-1","requirementCode":"REQ-1","caseVersionId":"cv1","revision":1,
+            "title":"Pay","category":"functional","priority":null,"openRuns":0}],"nextCursor":null,"total":1}""")
+        reply("""{"items":[{"membershipId":"m2","displayName":"Casey"}]}""")
+        reply("""{"items":[],"nextCursor":null}""")
+        model.runs()
+        var state = idle()
+        drain(4)
+        assertTrue(state.tester)
+        assertEquals(listOf("cv1"), state.library!!.items.map { it.caseVersionId })
+        // Nothing chosen: no request.
+        model.runCommand(RunCommand.Create(ManualRunInput("m2", emptyList())))
+        assertEquals(state, idle())
+        reply(runJson(), 201, tag = "r1")
+        reply("""{"items":[{"membershipId":"m1","displayName":"Taylor"},{"membershipId":"m2","displayName":"Casey"}]}""")
+        model.runCommand(RunCommand.Create(ManualRunInput("m2", listOf("cv1"))))
+        state = idle()
+        val sent = request()
+        assertEquals("/api/v1/projects/one/manual-runs", sent.path)
+        assertNotNull(sent.getHeader("Idempotency-Key"))
+        val body = Json.parseToJsonElement(sent.body.readUtf8()).jsonObject
+        assertEquals("m2", body["assigneeId"]!!.jsonPrimitive.content)
+        assertEquals("cv1", body["caseVersionIds"]!!.jsonArray.single().jsonPrimitive.content)
+        assertEquals(Screen.Run, state.screen)
+        assertEquals("RUN-1", state.run!!.value.code)
+        assertEquals("r1", state.run!!.tag.trim('"'))
+    }
+
+    @Test fun assigneeRecordsReasonsAndFinishesIncompleteNeverPassed() = runBlocking {
+        signIn(tester)
+        reply(tester); reply(runJson(canReassign = false), tag = "r1")
+        model.openRun("run1")
+        var state = idle()
+        drain(2)
+        // A blocked step without a reason is refused before any request.
+        model.runCommand(RunCommand.Record("run1", StepResultInput("rc1", "s1", "blocked", null, " ")))
+        assertEquals(state, idle())
+        assertFalse(StepResultInput("rc1", "s1", "passed", null, "why").valid)
+        reply(runJson("in_progress", result = blocked, canReassign = false), 201, tag = "r2")
+        model.runCommand(RunCommand.Record("run1", StepResultInput("rc1", "s1", "blocked", null, "Sandbox down")))
+        state = idle()
+        val recorded = request()
+        assertEquals("/api/v1/projects/one/runs/run1/step-results", recorded.path)
+        assertNull(recorded.getHeader("If-Match"))
+        assertEquals("blocked", state.run!!.value.cases.single().steps.single().result!!.status)
+        reply(runJson("completed", "incomplete", blocked, canRecord = false, canReassign = false), tag = "r3")
+        model.runCommand(RunCommand.Complete("run1"))
+        state = idle()
+        val finished = request()
+        assertEquals("/api/v1/projects/one/runs/run1/completions", finished.path)
+        assertEquals("\"r2\"", finished.getHeader("If-Match"))
+        assertEquals("incomplete", state.run!!.value.outcome)
+        assertEquals("blocked", state.run!!.value.summary!!.unresolved.single().status)
+        assertTrue(state.notice!!.contains("Incomplete"))
+        // Finished runs are read-only.
+        model.runCommand(RunCommand.Complete("run1"))
+        assertEquals(state, idle())
+    }
+
+    @Test fun startedRunsCannotBeReassigned() = runBlocking {
+        signIn(tester)
+        reply(tester); reply(runJson(), tag = "r1")
+        reply("""{"items":[{"membershipId":"m1","displayName":"Taylor"},{"membershipId":"m2","displayName":"Casey"}]}""")
+        model.openRun("run1")
+        idle()
+        drain(3)
+        reply("""{"type":"about:blank","status":409,"code":"run_started","title":"Conflict","correlationId":"x"}""", 409)
+        model.runCommand(RunCommand.Reassign("run1", RunAssignmentInput("m1")))
+        val state = idle()
+        val sent = request()
+        assertEquals("/api/v1/projects/one/runs/run1/assignment", sent.path)
+        assertEquals("PUT", sent.method)
+        assertEquals("\"r1\"", sent.getHeader("If-Match"))
+        assertTrue(state.error!!.contains("can no longer be reassigned"))
+    }
+
+    @Test fun membersWithoutTheTesterRoleOnlyReadRuns() = runBlocking {
+        signIn()
+        reply(project)
+        reply("""{"items":[{"id":"run1","code":"RUN-1","state":"completed","outcome":"failed",
+            "assignee":{"membershipId":"m2","displayName":"Casey"},"caseCount":1,"baselineId":"b1",
+            "createdAt":"2026-12-22T10:00:00Z","finishedAt":"2026-12-22T11:00:00Z"}],"nextCursor":null}""")
+        model.runs()
+        val state = idle()
+        assertEquals("/api/v1/projects/one", request().path)
+        assertEquals("/api/v1/projects/one/runs?sort=-created_at", request().path)
+        assertFalse(state.tester)
+        assertNull(state.library)
+        assertEquals("failed", state.runs!!.items.single().outcome)
+        model.runCommand(RunCommand.Create(ManualRunInput("m2", listOf("cv1"))))
         assertEquals(state, idle())
     }
 }

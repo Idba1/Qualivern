@@ -20,6 +20,7 @@ enum class Screen(val title: String) {
     Cases("Test cases"), Case("Test case"), CaseEdit("Edit test case"),
     Reviews("Case reviews"), Review("Case review"),
     Trace("Traceability"), BaselineImpact("Baseline impact"), Impact("Impact comparison"),
+    Runs("Manual runs"), Run("Manual run"),
 }
 
 val Screen.caseArea get() = this in setOf(Screen.Cases, Screen.Case, Screen.CaseEdit)
@@ -86,7 +87,14 @@ data class WorkspaceState(
     val impactId: String? = null,
     val impact: Impact? = null,
     val impactClauses: List<ImpactClause> = emptyList(),
+    val library: LibraryPage? = null,
+    val testers: List<RunPerson> = emptyList(),
+    val runs: Page<RunSummary>? = null,
+    val runId: String? = null,
+    val run: Version<Run>? = null,
 ) {
+    // D2: authors and reviewers cannot test, so the tester role is never combined with either.
+    val tester get() = project?.roles?.contains("tester") == true
     val author get() = project?.roles?.contains("author") == true
     val reviewer get() = !author && project?.roles?.contains("independent_reviewer") == true
     val canSubmitReview get() = screen == Screen.Case && author && mayEdit && !offline &&
@@ -146,6 +154,9 @@ private val conflictMessages = mapOf(
     "already_reconciled" to "This comparison is already reconciled. Refresh to see the mapping.",
     "mapping_not_required" to "This comparison needed no mapping.",
     "baseline_superseded" to "A newer baseline replaced this one. Reconcile on the current baseline.",
+    "run_started" to "This run has started. It can no longer be reassigned.",
+    "run_completed" to "This run is finished. Its results are read-only.",
+    "case_not_approved" to "A chosen revision is no longer approved. Refresh the library.",
 )
 private fun String?.searchText() = this?.trim()?.takeIf { it.isNotEmpty() }
 
@@ -447,6 +458,16 @@ class WorkspaceModel(
                     Screen.Trace -> ui = ui.copy(trace = repository.trace(id, ui.traceFilter))
                     Screen.BaselineImpact -> ui = ui.copy(baselineImpact = repository.baselineImpact(id, checkNotNull(ui.baselineId)))
                     Screen.Impact -> loadImpact(id)
+                    Screen.Runs -> {
+                        val tester = "tester" in project.roles
+                        ui = ui.copy(library = if (tester) repository.manualLibrary(id) else null,
+                            testers = if (tester) repository.testers(id) else emptyList(), runs = repository.runs(id, null))
+                    }
+                    Screen.Run -> {
+                        val incoming = repository.run(id, checkNotNull(ui.runId))
+                        ui = ui.copy(run = incoming, conflict = false, testers =
+                            if (incoming.value.viewer.canReassign) repository.testers(id) else emptyList())
+                    }
                     Screen.Review -> ui = ui.copy(review = repository.review(id, checkNotNull(ui.reviewId)), conflict = false)
                     Screen.Cases -> ui = ui.copy(cases = repository.cases(id, ui.caseFilter, null))
                     Screen.Case -> showCase(repository.testCase(id, checkNotNull(ui.caseId)))
@@ -504,6 +525,27 @@ class WorkspaceModel(
         validation = null, attempts = null))
 
     fun trace(filter: TraceFilter = TraceFilter()) = go(ui.copy(screen = Screen.Trace, traceFilter = filter, trace = null))
+    fun runs() = go(ui.copy(screen = Screen.Runs, runs = null, library = null, runId = null, run = null))
+    fun openRun(id: String) = go(ui.copy(screen = Screen.Run, runId = id, run = null))
+    fun runCommand(command: RunCommand) {
+        if (ui.busy || ui.uncertain || ui.offline) return
+        val current = ui.run
+        val allowed = when (command) {
+            is RunCommand.Create -> ui.tester && command.input.caseVersionIds.isNotEmpty()
+            is RunCommand.Reassign -> current?.value?.viewer?.canReassign == true && !ui.conflict
+            is RunCommand.Record -> current?.value?.viewer?.canRecord == true && command.input.valid
+            is RunCommand.Complete -> current?.value?.viewer?.canRecord == true && !ui.conflict
+        }
+        if (!allowed) return
+        val path = "projects/${ui.projectId}/" + when (command) {
+            is RunCommand.Create -> "manual-runs"
+            is RunCommand.Reassign -> "runs/${command.runId}/assignment"
+            is RunCommand.Record -> "runs/${command.runId}/step-results"
+            is RunCommand.Complete -> "runs/${command.runId}/completions"
+        }
+        val tag = if (command is RunCommand.Reassign || command is RunCommand.Complete) current?.tag else null
+        send(WriteIntent(command, path, tag))
+    }
     fun baselineImpact(id: String) = go(ui.copy(screen = Screen.BaselineImpact, baselineId = id, baselineImpact = null))
     fun openImpact(id: String) = go(ui.copy(screen = Screen.Impact, impactId = id, impact = null, impactClauses = emptyList()))
     fun reconcile(command: ImpactCommand) {
@@ -625,7 +667,8 @@ class WorkspaceModel(
             Screen.Settings, Screen.Members, Screen.Requirements -> open(checkNotNull(ui.projectId))
             Screen.Access -> members()
             Screen.Requirement -> requirements()
-            Screen.Cases, Screen.Reviews, Screen.Trace -> open(checkNotNull(ui.projectId))
+            Screen.Cases, Screen.Reviews, Screen.Trace, Screen.Runs -> open(checkNotNull(ui.projectId))
+            Screen.Run -> runs()
             Screen.BaselineImpact -> trace(ui.traceFilter)
             Screen.Impact -> ui.baselineId?.let(::baselineImpact) ?: trace(ui.traceFilter)
             Screen.Review -> if (ui.fromQueue && ui.reviewer) reviews(ui.reviewFilter)
@@ -646,6 +689,10 @@ class WorkspaceModel(
             val current = checkNotNull(ui.queue)
             val page = repository.reviews(checkNotNull(ui.projectId), ui.reviewFilter, checkNotNull(current.nextCursor))
             ui = ui.copy(queue = page.copy(items = (current.items + page.items).distinctBy { it.id }))
+        } else if (ui.screen == Screen.Runs) {
+            val current = checkNotNull(ui.runs)
+            val page = repository.runs(checkNotNull(ui.projectId), checkNotNull(current.nextCursor))
+            ui = ui.copy(runs = page.copy(items = (current.items + page.items).distinctBy { it.id }))
         } else if (ui.screen == Screen.Cases) {
             val current = checkNotNull(ui.cases)
             val page = repository.cases(checkNotNull(ui.projectId), ui.caseFilter, checkNotNull(current.nextCursor))
@@ -805,6 +852,19 @@ class WorkspaceModel(
                     ui = ui.copy(uncertain = false, impact = saved, baselineImpact = null, trace = null,
                         notice = if (value.input.decision == "map") "Mapping recorded. The case still needs a rebase, " +
                             "fresh validation and fresh review." else "Clarification requested. The item stays held.")
+                }
+                is RunCommand -> {
+                    val saved = repository.runCommand(checkNotNull(id), intent, value)
+                    pending = null
+                    ui = ui.copy(uncertain = false, screen = Screen.Run, runId = saved.value.id, run = saved, runs = null,
+                        library = null, trace = null, notice = when (value) {
+                            is RunCommand.Create -> "Run ${saved.value.code} assigned to ${saved.value.assignee.displayName ?: "the tester"}."
+                            is RunCommand.Reassign -> "Run reassigned. The audit keeps the change."
+                            is RunCommand.Record -> "Step result recorded."
+                            is RunCommand.Complete -> "Run finished: ${saved.value.outcome?.outcomeText() ?: "Incomplete"}."
+                        })
+                    if (value is RunCommand.Create || value is RunCommand.Reassign) ui = ui.copy(testers =
+                        if (saved.value.viewer.canReassign) repository.testers(checkNotNull(id)) else emptyList())
                 }
                 is RebaseInput -> {
                     val saved = repository.rebaseCase(checkNotNull(id), checkNotNull(ui.caseId), intent, value)
