@@ -1,3 +1,30 @@
+# M10 • Release readiness, read-only view • 22 December 2026
+
+**Every project member sees the facts that would feed a release decision: gate evidence, blockers and the baseline they belong to.** No gate passes, no score exists and no decision can be recorded until the owner approves a release policy (D5).
+
+## Work
+
+- **API `8f38078`.** No migration. [OpenAPI 1.12.0](../api/openapi.json) adds `getReadiness` and `createReleaseDecision` (always 403 `release_policy_required`). The trace assembly moved into a shared `assemble` helper so readiness reads the same records as the trace.
+  - Gates for requirement coverage (M06), manual testing (M07), defects (M09) and regression (M12) are `available`, `stale` on a replaced baseline, or `unavailable` with a reason. They are never `passed`.
+  - M08, M11, M17 and M14 always show `unavailable` with the decisions they wait for.
+  - Blockers count uncovered clauses, unapproved cases, unreconciled impact checks, failed runs, confirmed defects and regressions, each with a link.
+  - `score` is null, `decision.state` is `withheld`, and the viewer can neither decide nor override.
+- **Web `72799b0`.** A Readiness page with a baseline selector, blockers and gates linking to their source pages.
+- **Android `f36b8e8`.** The same view in Compose. The client rejects a response that claims a decision, an override right or a passed gate.
+- **Browser run `a539b13`.** Casey opens Readiness after REG-1 ran: eight gates, regression evidence available, M11 unavailable and no release action. The M05 database check now counts the M12 approval of the rebased case too.
+
+## Verification
+
+| Work | Evidence and limitations | Human review | Commit |
+|---|---|---|---|
+| M10 API | `python scripts/m01.py test`: 126 passed (migrator), 119 passed and 7 skipped (runtime). | Pending | 8f38078 |
+| M10 web | 39 tests, typecheck and build passed. | Pending | 72799b0 |
+| M10 Android | Offline build, 39 unit tests and lint passed with the existing OldTargetApi warning. No device run. | Pending | f36b8e8 |
+| Browser run | Passed at 360 and 1440 px with a database check. The sweep found no leftover accounts. | Pending | a539b13 |
+| Handover | Recorded M10 read-only. | Pending | Resolve with `git log -1 --format=%h -- docs/project/PROGRESS.md` |
+
+Limitations: read-only. QRS, gate thresholds, release decisions and overrides need D5. Open to all members because analyst and release-reviewer roles are undecided (D2). No device run.
+
 # M12 • Regression testing, manual channel • 22 December 2026
 
 **After a baseline change, an independent reviewer freezes which approved cases to rerun, testers run exactly that scope, and the comparison shows what regressed or was fixed.** Automated channels wait for D4 and D6.
@@ -20,7 +47,7 @@
 | M12 API | `python scripts/m01.py test`: 124 passed (migrator), 117 passed and 7 skipped (runtime). Migration 0011 round-tripped on test and applied to dev. | Pending | 03d28a8 |
 | M12 web | 38 tests, typecheck and build passed. | Pending | 2ae097e |
 | M12 Android | Offline build, 38 unit tests and lint passed with the existing OldTargetApi warning. No device run. | Pending | ec84019 |
-| Browser run | Passed at 360 and 1440 px with a database check. The sweep found no leftover accounts. | Pending | Resolve with `git log -1 --format=%h -- scripts/browser_qa.py` |
+| Browser run | Passed at 360 and 1440 px with a database check. The sweep found no leftover accounts. | Pending | 875c616 |
 | Handover | Recorded M12 and the remaining blockers. | Pending | Resolve with `git log -1 --format=%h -- docs/project/PROGRESS.md` |
 
 Limitations: manual channel only. No operator dispatch, workers or automated runs (D4, D6). No device run.

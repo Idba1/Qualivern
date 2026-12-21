@@ -154,4 +154,14 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 |---|---|---|---|
 | Regression API | 124 migrator and 117 runtime API tests passed. Migration 0011 applied to test and dev. | Pending | 03d28a8 |
 | Clients | Web 38 tests, Android 38 unit tests, builds and lint passed. No device run. | Pending | 2ae097e, ec84019 |
-| Browser run | Freeze, scoped run and fixed comparison verified in Chrome and the database. | Pending | Resolve with `git log -1 --format=%h -- scripts/browser_qa.py` |
+| Browser run | Freeze, scoped run and fixed comparison verified in Chrome and the database. | Pending | 875c616 |
+
+## M10 • Release readiness, read-only view
+
+22 December 2026 (UTC+06). Continuing under the owner's instruction to keep working. Claude Code (Claude Opus 5.5) added a read-only readiness view across the API, web and Android. No score, threshold, decision or override was implemented (D5). No migration and no push.
+
+| Work | Evidence and limitations | Human review | Commit |
+|---|---|---|---|
+| Readiness API | 126 migrator and 119 runtime API tests passed. | Pending | 8f38078 |
+| Clients | Web 39 tests, Android 39 unit tests, builds and lint passed. No device run. | Pending | 72799b0, f36b8e8 |
+| Browser run | Readiness after a regression run verified in Chrome. | Pending | a539b13 |

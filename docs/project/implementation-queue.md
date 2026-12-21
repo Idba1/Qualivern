@@ -42,18 +42,18 @@ Later modules also carry their own gates (D4 execution workers, D5 QRS and overr
 | 13 | M12 Regression Testing, manual channel (FR-M12.01–04) | Implemented. Tested. Partially verified. | 124 migrator and 117 runtime API tests incl. ranking by changed impact outcomes, unresolved cases, independent-reviewer freezing, reasons for exclusions and additions, complete accounting, exact-scope runs, invalidation by a newer baseline and comparison. 38 web tests. 38 Android unit tests. Chrome run from freeze to a fixed comparison, verified in the database. Commits 03d28a8, 2ae097e, ec84019. | Automated channels and operator dispatch need D4 and D6. No device run. |
 | 14 | M13 Self-Healing | **Blocked** | — | M08 locator evidence. |
 | 15 | M15 DevOps and CI/CD | **Blocked** | — | D6. |
-| 16 | M10 Release Readiness | **Blocked** | — | Evidence from M07–M14. QRS and overrides stay disabled (D5). |
+| 16 | M10 Release Readiness, read-only view (FR-M10.01–03) | Implemented. Tested. Partially verified. | 126 migrator and 119 runtime API tests incl. stale evidence on a replaced baseline, pending modules, blocker counts, member-only access and the refused decision. 39 web tests. 39 Android unit tests. Chrome run after REG-1. Commits 8f38078, 72799b0, f36b8e8, a539b13. | QRS, thresholds, decisions and overrides need D5. Open to all members (D2 analyst and release-reviewer roles undecided). No device run. |
 | 17 | M16 Report Generation | **Blocked** | — | Export and publication need D7. |
 
 ## Next task
 
-**Owner decisions are needed before any further module.** M01–M07, M09 and the manual channel of M12 are done. Every remaining module is blocked:
+**Owner decisions are needed before any further module.** M01–M07, M09, the manual channel of M12 and the read-only M10 view are done. Every remaining module is blocked:
 
 - M08 Web Automation, M11 API Testing and M14 Non-Functional Testing need D4 (execution workers, artifact storage, redaction and retention) and D6 (permitted targets and environments).
 - M17 Mobile App Testing needs D4 and D8 (device controls).
 - M13 Self-Healing needs D3 (model calls) and D4.
 - M15 DevOps and CI/CD needs D6.
-- M10 Release Readiness needs D5 (QRS scoring and overrides).
+- M10 scoring, release decisions and overrides need D5.
 - M16 Reporting needs D7 (export) for its main paths.
 
 Independent work still available without decisions: a device or emulator run of the Android app, and OAuth checks once credentials exist.
