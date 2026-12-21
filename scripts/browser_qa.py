@@ -402,6 +402,57 @@ def exercise():
             page.get_by_text("This attempt is out of date", exact=False).wait_for()
             assert not button("Validate again").is_disabled()
             snapshot("rebased", [SIZES[0], SIZES[-1]])
+            # M12: Morgan corrects the stale limit in the rebased case, then it is validated and approved on the
+            # new baseline and rerun as a regression.
+            button("Edit").click()
+            page.locator("#expected-0").fill("Show the confirmation within 5 seconds")
+            page.locator("#claim-0").select_option("consequence")
+            button("Save revision").click()
+            page.get_by_text("Revision 4", exact=False).first.wait_for()
+            button("Validate again").click()
+            visible("No blocking findings")
+            button("Submit for review").click()
+            page.get_by_text("Submitted · revision", exact=False).first.wait_for()
+            button("Sign out").click()
+            visible("Sign in to Qualivern")
+            login(inputs["reviewer_password"], inputs["reviewer_email"])
+            page.get_by_text("Review workspace", exact=True).first.click()
+            link("Case reviews").click()
+            page.get_by_role("link", name="Timely confirmation", exact=False).click()
+            page.locator("#review-reason").fill("Rebased case still matches the criterion.")
+            button("Approve").click()
+            button("Confirm approval").click()
+            visible("Approved by Jamie")
+            link("Regression").click()
+            affected = page.get_by_role("list", name="Affected cases")
+            affected.get_by_text("Timely confirmation", exact=False).wait_for()
+            page.locator("#scope-rationale").fill("Confirmation limit raised to 5 seconds.")
+            snapshot("regression-candidates", [SIZES[0], SIZES[-1]])
+            page.get_by_role("button", name="Freeze scope (1)").click()
+            page.get_by_role("heading", name="REG-1").wait_for()
+            button("Sign out").click()
+            visible("Sign in to Qualivern")
+            login(inputs["tester_password"], inputs["tester_email"])
+            page.get_by_text("Review workspace", exact=True).first.click()
+            link("Regression").click()
+            link("REG-1").click()
+            page.get_by_role("option", name="Casey").wait_for(state="attached")
+            page.get_by_label("Tester", exact=True).select_option(label="Casey")
+            button("Create regression run").click()
+            page.get_by_role("heading", name="RUN-2").wait_for()
+            steps = page.get_by_role("group", name=re.compile(r"^Record step \d+$")).count()
+            for index in range(steps):
+                group = page.get_by_role("group", name=f"Record step {index + 1}")
+                group.get_by_label("Result").select_option("passed")
+                group.get_by_label("Actual result").fill("Confirmation appeared after 2 seconds.")
+                group.get_by_role("button", name="Save result").click()
+                page.get_by_role("group", name=f"Correct step {index + 1}").wait_for()
+            button("Finish run").click()
+            page.get_by_role("button", name="Finish run").wait_for(state="detached")
+            link("REG-1").click()
+            cases = page.get_by_role("list", name="Scope cases")
+            cases.get_by_text("Fixed", exact=True).wait_for()
+            snapshot("regression-scope", [SIZES[0], SIZES[-1]])
             button("Sign out").click()
             visible("Sign in to Qualivern")
             assert not errors, errors
@@ -528,11 +579,20 @@ def run():
                 m.CaseVersion.project_id == project_id, m.CaseVersion.origin == "rebased")) == 1
             # M07: Casey's run is finished, every step has one result and none came from anyone else.
             run = db.execute(select(m.TestRun.outcome, m.Membership.user_id).join(
-                m.Membership, m.Membership.id == m.TestRun.assigned_to).where(m.TestRun.project_id == project_id)).one()
+                m.Membership, m.Membership.id == m.TestRun.assigned_to).where(
+                m.TestRun.project_id == project_id, m.TestRun.code == "RUN-1")).one()
             assert run.user_id == tester and run.outcome == "failed", run
             bug = db.execute(select(m.Defect.state, m.Defect.severity, m.Defect.priority, m.Membership.user_id).join(
                 m.Membership, m.Membership.id == m.Defect.confirmed_by).where(m.Defect.project_id == project_id)).one()
             assert tuple(bug) == ("confirmed", "major", "high", tester), bug
+            # M12: Jamie froze one affected case and Casey's regression run cites the scope.
+            scope = db.execute(select(m.RegressionScope.id, m.Membership.user_id).join(
+                m.Membership, m.Membership.id == m.RegressionScope.reviewer_id).where(
+                m.RegressionScope.project_id == project_id)).one()
+            assert scope.user_id == peer, scope
+            assert db.scalar(select(func.count()).select_from(m.RegressionItem).where(
+                m.RegressionItem.scope_id == scope.id, m.RegressionItem.decision == "included")) == 1
+            assert db.scalar(select(m.TestRun.outcome).where(m.TestRun.scope_id == scope.id)) == "passed"
             recorders = db.execute(select(m.StepResult.attempt, m.Membership.user_id).join(
                 m.Membership, m.Membership.id == m.StepResult.recorded_by).where(
                 m.StepResult.project_id == project_id)).all()
@@ -567,7 +627,7 @@ def cleanup(engine, uid, *peers):
         cases = select(m.CaseVersion.id).where(m.CaseVersion.project_id.in_(projects))
         attempts = select(m.Validation.id).where(m.Validation.project_id.in_(projects))
         impacts = select(m.ImpactCheck.id).where(m.ImpactCheck.project_id.in_(projects))
-        for model in (m.Defect, m.StepResult, m.RunCase, m.TestRun):
+        for model in (m.Defect, m.StepResult, m.RunCase, m.TestRun, m.RegressionItem, m.RegressionScope):
             db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
         db.query(m.ImpactLink).filter(m.ImpactLink.impact_id.in_(impacts)).delete(synchronize_session=False)
         db.query(m.ImpactReconciliation).filter(m.ImpactReconciliation.project_id.in_(projects)).delete(
