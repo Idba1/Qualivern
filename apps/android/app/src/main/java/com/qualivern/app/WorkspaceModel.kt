@@ -19,7 +19,7 @@ enum class Screen(val title: String) {
     Requirements("Requirements"), Requirement("Requirement"), RequirementEdit("Edit requirement"),
     Cases("Test cases"), Case("Test case"), CaseEdit("Edit test case"),
     Reviews("Case reviews"), Review("Case review"),
-    Trace("Traceability"),
+    Trace("Traceability"), BaselineImpact("Baseline impact"), Impact("Impact comparison"),
 }
 
 val Screen.caseArea get() = this in setOf(Screen.Cases, Screen.Case, Screen.CaseEdit)
@@ -81,6 +81,11 @@ data class WorkspaceState(
     val fromQueue: Boolean = false,
     val traceFilter: TraceFilter = TraceFilter(),
     val trace: Trace? = null,
+    val baselineId: String? = null,
+    val baselineImpact: BaselineImpact? = null,
+    val impactId: String? = null,
+    val impact: Impact? = null,
+    val impactClauses: List<ImpactClause> = emptyList(),
 ) {
     val author get() = project?.roles?.contains("author") == true
     val reviewer get() = !author && project?.roles?.contains("independent_reviewer") == true
@@ -135,6 +140,12 @@ private val conflictMessages = mapOf(
     "already_submitted" to "This snapshot was already submitted. Refresh to open its review.",
     "review_closed" to "This review closed or became historical. Refresh to see its history.",
     "approval_held" to "This review needs a corrected revision before approval.",
+    "reconciliation_required" to "A cited clause changed. An independent reviewer must reconcile it before rebasing.",
+    "source_removed" to "A step has no remaining source in the approved revision. Edit or archive the case instead.",
+    "source_current" to "This case already cites the approved revision.",
+    "already_reconciled" to "This comparison is already reconciled. Refresh to see the mapping.",
+    "mapping_not_required" to "This comparison needed no mapping.",
+    "baseline_superseded" to "A newer baseline replaced this one. Reconcile on the current baseline.",
 )
 private fun String?.searchText() = this?.trim()?.takeIf { it.isNotEmpty() }
 
@@ -434,6 +445,8 @@ class WorkspaceModel(
                     }
                     Screen.Reviews -> ui = ui.copy(queue = repository.reviews(id, ui.reviewFilter, null))
                     Screen.Trace -> ui = ui.copy(trace = repository.trace(id, ui.traceFilter))
+                    Screen.BaselineImpact -> ui = ui.copy(baselineImpact = repository.baselineImpact(id, checkNotNull(ui.baselineId)))
+                    Screen.Impact -> loadImpact(id)
                     Screen.Review -> ui = ui.copy(review = repository.review(id, checkNotNull(ui.reviewId)), conflict = false)
                     Screen.Cases -> ui = ui.copy(cases = repository.cases(id, ui.caseFilter, null))
                     Screen.Case -> showCase(repository.testCase(id, checkNotNull(ui.caseId)))
@@ -491,6 +504,29 @@ class WorkspaceModel(
         validation = null, attempts = null))
 
     fun trace(filter: TraceFilter = TraceFilter()) = go(ui.copy(screen = Screen.Trace, traceFilter = filter, trace = null))
+    fun baselineImpact(id: String) = go(ui.copy(screen = Screen.BaselineImpact, baselineId = id, baselineImpact = null))
+    fun openImpact(id: String) = go(ui.copy(screen = Screen.Impact, impactId = id, impact = null, impactClauses = emptyList()))
+    fun reconcile(command: ImpactCommand) {
+        val current = ui.impact ?: return
+        if (ui.busy || ui.uncertain || ui.offline || !current.canReconcile || !command.input.validFor(current)) return
+        send(WriteIntent(command, "projects/${ui.projectId}/impact/${command.impactId}/reconciliations", null))
+    }
+    fun rebaseCase() {
+        val current = ui.testCase ?: return
+        val approved = current.value.approvedSourceRevision ?: return
+        if (ui.busy || ui.uncertain || ui.offline || !ui.author || current.value.archivedAt != null ||
+            approved == current.value.head.sourceRevision) return
+        send(WriteIntent(RebaseInput(current.value.head.id), "projects/${ui.projectId}/cases/${current.value.id}/rebases",
+            current.tag))
+    }
+
+    private suspend fun loadImpact(projectId: String) {
+        val detail = repository.impact(projectId, checkNotNull(ui.impactId))
+        // Reviewers choose among the new revision's clauses, from the same baseline comparison.
+        val clauses = if (detail.canReconcile) repository.baselineImpact(projectId, detail.baselineId).requirements
+            .firstOrNull { it.requirementId == detail.requirementId }?.clauses.orEmpty() else emptyList()
+        ui = ui.copy(impact = detail, impactClauses = clauses, baselineId = ui.baselineId ?: detail.baselineId)
+    }
 
     fun reviews(outcome: String? = null) {
         if (ui.reviewer) go(ui.copy(screen = Screen.Reviews, queue = null, reviewFilter = outcome, reviewId = null, review = null))
@@ -590,6 +626,8 @@ class WorkspaceModel(
             Screen.Access -> members()
             Screen.Requirement -> requirements()
             Screen.Cases, Screen.Reviews, Screen.Trace -> open(checkNotNull(ui.projectId))
+            Screen.BaselineImpact -> trace(ui.traceFilter)
+            Screen.Impact -> ui.baselineId?.let(::baselineImpact) ?: trace(ui.traceFilter)
             Screen.Review -> if (ui.fromQueue && ui.reviewer) reviews(ui.reviewFilter)
                 else (ui.review?.value?.review?.caseId ?: ui.caseId)?.let(::openCase) ?: cases()
             Screen.Case -> cases()
@@ -759,6 +797,20 @@ class WorkspaceModel(
                     val saved = repository.archiveCase(checkNotNull(id), value.caseId, intent)
                     pending = null
                     ui = ui.copy(uncertain = false, cases = null, notice = "Test case archived. Its history is kept.")
+                    showCase(saved)
+                }
+                is ImpactCommand -> {
+                    val saved = repository.reconcileImpact(checkNotNull(id), value, intent)
+                    pending = null
+                    ui = ui.copy(uncertain = false, impact = saved, baselineImpact = null, trace = null,
+                        notice = if (value.input.decision == "map") "Mapping recorded. The case still needs a rebase, " +
+                            "fresh validation and fresh review." else "Clarification requested. The item stays held.")
+                }
+                is RebaseInput -> {
+                    val saved = repository.rebaseCase(checkNotNull(id), checkNotNull(ui.caseId), intent, value)
+                    pending = null
+                    ui = ui.copy(uncertain = false, cases = null, trace = null,
+                        notice = "Rebased. Validate and submit this revision again.")
                     showCase(saved)
                 }
                 is ValidationInput -> {

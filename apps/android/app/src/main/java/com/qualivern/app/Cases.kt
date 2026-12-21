@@ -131,6 +131,7 @@ internal fun CaseDetails(state: WorkspaceState, model: WorkspaceModel) {
                 step.assertion.sources.forEach { Secondary("Source: \"${it.text}\" (${it.kind})") }
             }
         }
+        RebasePanel(state, model, value)
         ValidationPanel(state, model, value)
         if (value.reviews.isNotEmpty()) Panel("Review history") {
             value.reviews.forEach { item ->

@@ -165,7 +165,7 @@ internal fun ReviewDetails(state: WorkspaceState, model: WorkspaceModel) {
 }
 
 @Composable
-private fun ReviewField(title: String, value: String, enabled: Boolean, update: (String) -> Unit) {
+internal fun ReviewField(title: String, value: String, enabled: Boolean, update: (String) -> Unit) {
     OutlinedTextField(value, { if (it.length <= 2000) update(it) }, Modifier.fillMaxWidth(),
         enabled = enabled, label = { Text(title) }, minLines = 2)
 }

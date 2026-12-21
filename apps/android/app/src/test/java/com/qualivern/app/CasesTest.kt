@@ -436,4 +436,85 @@ class CasesTest {
         model.back()
         assertEquals(Screen.Dashboard, model.state.value.screen)
     }
+
+    private val reviewerProject = project.replace("\"member\",\"author\"", "\"member\",\"independent_reviewer\"")
+    private fun impactSummary(state: String, current: String) = """"id":"i1","baselineId":"b2","previousBaselineId":"b1",
+        "requirementId":"r1","requirementCode":"REQ-1","oldRevision":1,"newRevision":2,"newVersionId":"v2","caseId":"k1",
+        "caseCode":"TC-1","caseTitle":"REQ-1 boundary","caseRevision":1,"step":1,"assertionId":"a1","method":"impact-v1",
+        "prior":{"class":"supported","reason":"rule_agrees"},"current":$current,
+        "disposition":"unmapped","outcome":"${if (current == "null") "unmapped" else "changed"}","state":"$state",
+        "latestReconciliation":null,"canReconcile":${state == "needs_reconciliation"},"createdAt":"2026-12-21T10:00:00Z""""
+    private fun impact(state: String, current: String = "null", relation: String = "unmapped") = """{${impactSummary(state, current)},
+        "evidence":{},"evidenceHash":"h","links":[{"oldClauseId":"c1","oldText":"The page must load within 2 seconds.",
+        "newClauseId":${if (relation == "replaced") "\"n1\"" else "null"},
+        "newText":${if (relation == "replaced") "\"The page must load within 3 seconds.\"" else "null"},
+        "relation":"$relation","reconciliationId":null}],"reconciliations":[]}"""
+    private val baselineImpact = """{"baseline":{"id":"b2","sequence":2,"current":true,"previousBaselineId":"b1",
+        "createdAt":"2026-12-21T10:00:00Z"},"totals":{"equivalent":0,"changed":0,"indeterminate":0,"removed":0,
+        "unmapped":1,"clarificationRequested":0},"requirements":[{"requirementId":"r1","code":"REQ-1","newVersionId":"v2",
+        "newRevision":2,"clauses":[{"id":"n1","ordinal":1,"text":"The page must load within 3 seconds."}]}],
+        "items":[{${impactSummary("needs_reconciliation", "null")}}]}"""
+
+    @Test fun reviewerMapsAnUnmappedClauseOnlyWithCompleteInput() = runBlocking {
+        signIn(reviewerProject)
+        reply(reviewerProject); reply(baselineImpact)
+        model.baselineImpact("b2")
+        var state = idle()
+        drain(1)
+        assertEquals("/api/v1/projects/one/baselines/b2/impact", request().path)
+        assertEquals(1, state.baselineImpact!!.totals.unmapped)
+
+        reply(reviewerProject); reply(impact("needs_reconciliation")); reply(baselineImpact)
+        model.openImpact("i1")
+        state = idle()
+        drain(1)
+        assertEquals("/api/v1/projects/one/impact/i1", request().path)
+        assertEquals("/api/v1/projects/one/baselines/b2/impact", request().path)
+        assertEquals(listOf("n1"), state.impactClauses.map { it.id })
+        // A mapping must cover every unmapped clause and carry a reason.
+        model.reconcile(ImpactCommand("i1", ReconciliationInput("map", "Wording only.")))
+        model.reconcile(ImpactCommand("i1", ReconciliationInput("map", " ", listOf(ClauseMapping("c1", "n1")))))
+        assertEquals(state, idle())
+
+        reply(impact("reconciled", """{"class":"supported","reason":"rule_agrees"}""", "replaced"), 201)
+        model.reconcile(ImpactCommand("i1", ReconciliationInput("map", "Cap raised.", listOf(ClauseMapping("c1", "n1")))))
+        state = idle()
+        val sent = request()
+        assertEquals("/api/v1/projects/one/impact/i1/reconciliations", sent.path)
+        assertNotNull(sent.getHeader("Idempotency-Key"))
+        val body = Json.parseToJsonElement(sent.body.readUtf8()).jsonObject
+        assertEquals("n1", body["mappings"]!!.jsonArray[0].jsonObject["newClauseId"]!!.jsonPrimitive.content)
+        assertEquals("reconciled", state.impact!!.state)
+        assertFalse(state.impact!!.canReconcile)
+        assertTrue(state.notice!!.contains("fresh validation"))
+    }
+
+    @Test fun authorRebasesAStaleCaseWithItsTag() = runBlocking {
+        signIn()
+        val stale = case().replace("\"requirementCode\":\"REQ-1\",", "\"requirementCode\":\"REQ-1\",\"approvedSourceRevision\":2,")
+        reply(project); reply(stale, tag = "c1")
+        model.openCase("k1")
+        idle()
+        drain(2)
+        reply("""{"type":"about:blank","status":409,"code":"reconciliation_required","title":"Conflict",
+            "correlationId":"x"}""", 409)
+        model.rebaseCase()
+        var state = idle()
+        val first = request()
+        assertEquals("/api/v1/projects/one/cases/k1/rebases", first.path)
+        assertEquals("\"c1\"", first.getHeader("If-Match"))
+        assertEquals("cv1", Json.parseToJsonElement(first.body.readUtf8()).jsonObject["caseVersionId"]!!.jsonPrimitive.content)
+        assertTrue(state.error!!.contains("independent reviewer must reconcile"))
+
+        val moved = stale.replace("\"sourceRevision\":1,", "\"sourceRevision\":2,")
+        reply(moved, tag = "c2")
+        model.rebaseCase()
+        state = idle()
+        request()
+        assertEquals(2, state.testCase!!.value.head.sourceRevision)
+        assertEquals("c2", state.testCase!!.tag.trim('"'))
+        // A current case cannot be rebased again.
+        model.rebaseCase()
+        assertEquals(state, idle())
+    }
 }

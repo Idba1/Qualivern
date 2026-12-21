@@ -87,6 +87,8 @@ internal fun ScreenActions(
                     Action("Back to requirements", !state.busy, back, secondary = true)
                 }
                 Screen.Cases, Screen.Reviews, Screen.Trace -> Action("Back to dashboard", !state.busy, back, secondary = true)
+                Screen.BaselineImpact -> Action("Back to traceability", !state.busy, back, secondary = true)
+                Screen.Impact -> Action("Back to baseline impact", !state.busy, back, secondary = true)
                 Screen.Review -> Action(if (state.fromQueue && state.reviewer) "Back to case reviews" else "Back to test case",
                     !state.busy, back, secondary = true)
                 Screen.Case -> {

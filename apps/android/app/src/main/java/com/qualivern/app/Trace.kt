@@ -68,6 +68,7 @@ private val stateLabels = linkedMapOf(
 
 private fun String.reasonText() = when (this) {
     "independent_approval" -> "Approved by an independent reviewer on the current baseline."
+    "reconciliation_required" -> "Cites a changed clause. An independent reviewer must reconcile it before the case can be rebased."
     "source_not_in_baseline" -> "Cites a revision that is not in this baseline. Needs fresh validation and review."
     "not_validated" -> "Not validated yet."
     "validation_outdated" -> "The latest validation no longer matches the case, its source or its rules."
@@ -112,7 +113,11 @@ internal fun LazyListScope.traceList(state: WorkspaceState, model: WorkspaceMode
         item { Secondary("No requirement has been approved yet, so there is nothing to trace.") }
         return
     }
-    item { TraceTotalsPanel(baseline, data.totals) }
+    item {
+        TraceTotalsPanel(baseline, data.totals)
+        if (baseline.sequence > 1) Action("What changed in baseline ${baseline.sequence}", state.mayEdit,
+            { model.baselineImpact(baseline.id) }, secondary = true)
+    }
     if (data.requirements.isEmpty()) item { Secondary("No requirement matches this filter.") }
     items(data.requirements, key = { it.requirementId }) { TraceEntry(it, state, model) }
     item { Secondary("Export is disabled until the data owner approves how trace data may be distributed.") }

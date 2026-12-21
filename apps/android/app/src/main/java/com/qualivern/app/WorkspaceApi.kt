@@ -271,6 +271,7 @@ data class CaseGeneration(val id: String, val route: String, val method: String,
 data class TestCase(
     val id: String, val code: String, val projectId: String, val requirementId: String,
     val requirementCode: String, val archivedAt: String?, val reviewState: String,
+    val approvedSourceRevision: Int? = null,
     val generation: CaseGeneration, val head: CaseRevision, val revisions: List<CaseRevisionSummary>,
     val latestValidation: Validation? = null, val reviews: List<CaseReview> = emptyList(),
 ) {
@@ -494,6 +495,28 @@ interface WorkspaceApi {
     suspend fun validation(
         @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("validationId") validationId: String,
     ): Response<Validation>
+
+    @GET("projects/{projectId}/baselines/{baselineId}/impact")
+    suspend fun baselineImpact(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("baselineId") baselineId: String,
+    ): Response<BaselineImpact>
+
+    @GET("projects/{projectId}/impact/{impactId}")
+    suspend fun impact(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("impactId") impactId: String,
+    ): Response<Impact>
+
+    @POST("projects/{projectId}/impact/{impactId}/reconciliations")
+    suspend fun reconcileImpact(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("impactId") impactId: String,
+        @Header("Idempotency-Key") key: String, @Body body: ReconciliationInput,
+    ): Response<Impact>
+
+    @POST("projects/{projectId}/cases/{caseId}/rebases")
+    suspend fun rebaseCase(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("caseId") caseId: String,
+        @Header("Idempotency-Key") key: String, @Header("If-Match") tag: String, @Body body: RebaseInput,
+    ): Response<TestCase>
 
     @GET("projects/{projectId}/trace")
     suspend fun trace(
@@ -722,6 +745,18 @@ class WorkspaceRepository(private val api: WorkspaceApi) {
 
     suspend fun reviews(id: String, outcome: String?, cursor: String?) = api.reviews(auth, id, outcome, cursor).read()
     suspend fun trace(id: String, filter: TraceFilter) = api.trace(auth, id, filter.baselineId, filter.state).read()
+    suspend fun baselineImpact(id: String, baselineId: String) = api.baselineImpact(auth, id, baselineId).read().also {
+        if (it.baseline.id != baselineId) throw ApiError(403)
+    }
+    suspend fun impact(id: String, impactId: String) = api.impact(auth, id, impactId).read().also {
+        if (it.id != impactId) throw ApiError(403)
+    }
+    suspend fun reconcileImpact(id: String, command: ImpactCommand, intent: WriteIntent) =
+        api.reconcileImpact(auth, id, command.impactId, intent.key, command.input).read().also {
+            if (it.id != command.impactId) throw ApiError(403)
+        }
+    suspend fun rebaseCase(id: String, caseId: String, intent: WriteIntent, value: RebaseInput) =
+        api.rebaseCase(auth, id, caseId, intent.key, checkNotNull(intent.tag), value).versioned().caseIn(id, caseId)
 
     private fun Response<CaseReviewDetail>.snapshot(reviewId: String?) = versioned().also {
         val review = it.value.review
