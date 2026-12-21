@@ -616,6 +616,9 @@ interface WorkspaceApi {
         @Header("Idempotency-Key") key: String, @Body body: ScopeInput,
     ): Response<RegressionScope>
 
+    @GET("projects/{projectId}/readiness")
+    suspend fun readiness(@Header("Authorization") auth: String, @Path("projectId") id: String): Response<Readiness>
+
     @GET("projects/{projectId}/trace")
     suspend fun trace(
         @Header("Authorization") auth: String, @Path("projectId") id: String,
@@ -869,6 +872,7 @@ class WorkspaceRepository(private val api: WorkspaceApi) {
         is RunCommand.Complete -> api.completeRun(auth, id, command.runId, intent.key, checkNotNull(intent.tag),
             RunCompletionInput()).versioned().runIn(command.runId)
     }
+    suspend fun readiness(id: String) = api.readiness(auth, id).read().also { if (!it.withheld) throw ApiError(502) }
     suspend fun regressionCandidates(id: String) = api.regressionCandidates(auth, id).read()
     suspend fun regressionScopes(id: String, cursor: String?) = api.regressionScopes(auth, id, "-created_at", cursor).read()
     suspend fun regressionScope(id: String, scopeId: String) = api.regressionScope(auth, id, scopeId).versioned().also {

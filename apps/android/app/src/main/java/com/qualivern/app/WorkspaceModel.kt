@@ -21,7 +21,7 @@ enum class Screen(val title: String) {
     Reviews("Case reviews"), Review("Case review"),
     Trace("Traceability"), BaselineImpact("Baseline impact"), Impact("Impact comparison"),
     Runs("Manual runs"), Run("Manual run"), Defects("Defects"), Defect("Defect"),
-    Regression("Regression"), Scope("Regression scope"),
+    Regression("Regression"), Scope("Regression scope"), Readiness("Release readiness"),
 }
 
 val Screen.caseArea get() = this in setOf(Screen.Cases, Screen.Case, Screen.CaseEdit)
@@ -100,6 +100,7 @@ data class WorkspaceState(
     val scopes: Page<ScopeSummary>? = null,
     val scopeId: String? = null,
     val scope: Version<RegressionScope>? = null,
+    val readiness: Readiness? = null,
 ) {
     // D2: authors and reviewers cannot test, so the tester role is never combined with either.
     val tester get() = project?.roles?.contains("tester") == true
@@ -478,6 +479,7 @@ class WorkspaceModel(
                         ui = ui.copy(library = if (tester) repository.manualLibrary(id) else null,
                             testers = if (tester) repository.testers(id) else emptyList(), runs = repository.runs(id, null))
                     }
+                    Screen.Readiness -> ui = ui.copy(readiness = repository.readiness(id))
                     Screen.Regression -> ui = ui.copy(candidates = repository.regressionCandidates(id),
                         scopes = repository.regressionScopes(id, null))
                     Screen.Scope -> {
@@ -550,6 +552,7 @@ class WorkspaceModel(
     fun trace(filter: TraceFilter = TraceFilter()) = go(ui.copy(screen = Screen.Trace, traceFilter = filter, trace = null))
     fun runs() = go(ui.copy(screen = Screen.Runs, runs = null, library = null, runId = null, run = null))
     fun openRun(id: String) = go(ui.copy(screen = Screen.Run, runId = id, run = null))
+    fun readiness() = go(ui.copy(screen = Screen.Readiness, readiness = null))
     fun regression() = go(ui.copy(screen = Screen.Regression, candidates = null, scopes = null, scopeId = null, scope = null))
     fun openScope(id: String) = go(ui.copy(screen = Screen.Scope, scopeId = id, scope = null))
     fun freezeScope(input: ScopeInput) {
@@ -716,7 +719,7 @@ class WorkspaceModel(
             Screen.Settings, Screen.Members, Screen.Requirements -> open(checkNotNull(ui.projectId))
             Screen.Access -> members()
             Screen.Requirement -> requirements()
-            Screen.Cases, Screen.Reviews, Screen.Trace, Screen.Runs, Screen.Defects, Screen.Regression ->
+            Screen.Cases, Screen.Reviews, Screen.Trace, Screen.Runs, Screen.Defects, Screen.Regression, Screen.Readiness ->
                 open(checkNotNull(ui.projectId))
             Screen.Scope -> regression()
             Screen.Defect -> defects()

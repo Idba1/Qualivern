@@ -761,4 +761,30 @@ class CasesTest {
         // The returned run lists only one of the two scoped revisions, so the response is rejected.
         assertNull(state.run)
     }
+
+    private fun readinessJson(decision: String = "withheld") = """{"baseline":{"id":"b2","sequence":2,"current":true,
+        "createdAt":"2026-12-22T10:00:00Z"},"baselines":[{"id":"b2","sequence":2,"current":true,"createdAt":"2026-12-22T10:00:00Z"}],
+        "policy":{"id":null,"state":"not_approved","decision":"D5"},"score":null,
+        "decision":{"state":"$decision","reason":"release_policy_required"},
+        "gates":[{"key":"traceability","label":"Requirement coverage (M06)","state":"available","reason":"derived",
+        "figures":{"uncovered":1},"sourceTime":null,"link":"trace","decisions":[]},{"key":"api_testing","label":"API testing (M11)",
+        "state":"unavailable","reason":"decision_pending","figures":{},"sourceTime":null,"link":null,"decisions":["D4","D6"]}],
+        "blockers":[{"kind":"confirmed_defects","count":2,"link":"defects"}],"viewer":{"canDecide":false,"canOverride":false}}"""
+
+    @Test fun readinessIsReadOnlyAndRejectsInventedDecisions() = runBlocking {
+        signIn()
+        reply(project); reply(readinessJson())
+        model.readiness()
+        var state = idle()
+        assertEquals("/api/v1/projects/one", request().path)
+        assertEquals("/api/v1/projects/one/readiness", request().path)
+        val data = state.readiness!!
+        assertTrue(data.withheld)
+        assertEquals(listOf("available", "unavailable"), data.gates.map { it.state })
+        // A response that claims a decision is outside the contract and never shown.
+        reply(project); reply(readinessJson(decision = "approved"))
+        model.readiness()
+        state = idle()
+        assertNull(state.readiness)
+    }
 }
