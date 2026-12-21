@@ -111,7 +111,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 
 | Work | Evidence and limitations | Human review | Commit |
 |---|---|---|---|
-| M06 impact API | Migration 0008 round trip on test only. OpenAPI 1.8.0, 114 API tests. The browser run found a runtime-role privilege fault in reconciliation, which was fixed with a regression test. | Pending | d2b737b, 2b10c19, fab9f88 |
+| M06 impact API | Migration 0008 round trip on test, then applied to dev. OpenAPI 1.8.0, 114 API tests. The browser run found a runtime-role privilege fault in reconciliation, which was fixed with a regression test. | Pending | d2b737b, 2b10c19, fab9f88 |
 | M06 impact web | Typecheck, 26 tests and the build passed. Hid clause links superseded by a mapping after screenshot review. | Pending | 542867a, bef6700 |
 | M06 impact Android | Offline build, 30 unit tests and lint passed with the existing warning. No device run. | Pending | 159ffaa, bef6700 |
 | Browser run | Second approval, reconciliation and rebase at 360 and 1440 px, with a database check. Cleanup handles chained baselines. Added `--sweep` for interrupted runs. | Pending | 261fadd |

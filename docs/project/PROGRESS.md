@@ -24,7 +24,7 @@ The owner asked to proceed with M06 impact comparison. Main was clean at `1a0ccd
 
 ## Verification and limits
 
-- Migration 0008 was applied to `qualivern_test` and round-tripped (downgrade to 0007, upgrade, `alembic check` clean). It was not yet applied to `qualivern_dev`. Downgrade refuses to run if rebased revisions exist, rather than delete history.
+- Migration 0008 was applied to `qualivern_test` and round-tripped (downgrade to 0007, upgrade, `alembic check` clean). It was then applied to `qualivern_dev`, which reports 0008. Downgrade refuses to run if rebased revisions exist, rather than delete history.
 - `python scripts/m01.py test` passed 114 tests. The four tests in `test_impact.py` cover:
   - the SRS refund fixture: under V2 the 6000 rejection is changed (contradicted), and the 4000 approval and the unrelated receipt check are unchanged
   - unmapped clauses, independence, clarification, incomplete mappings, a superseded baseline, rebase, and a rule on a changed acceptance criterion
