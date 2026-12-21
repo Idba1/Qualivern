@@ -20,7 +20,7 @@ enum class Screen(val title: String) {
     Cases("Test cases"), Case("Test case"), CaseEdit("Edit test case"),
     Reviews("Case reviews"), Review("Case review"),
     Trace("Traceability"), BaselineImpact("Baseline impact"), Impact("Impact comparison"),
-    Runs("Manual runs"), Run("Manual run"),
+    Runs("Manual runs"), Run("Manual run"), Defects("Defects"), Defect("Defect"),
 }
 
 val Screen.caseArea get() = this in setOf(Screen.Cases, Screen.Case, Screen.CaseEdit)
@@ -92,6 +92,9 @@ data class WorkspaceState(
     val runs: Page<RunSummary>? = null,
     val runId: String? = null,
     val run: Version<Run>? = null,
+    val defects: DefectPage? = null,
+    val defectId: String? = null,
+    val defect: Version<Defect>? = null,
 ) {
     // D2: authors and reviewers cannot test, so the tester role is never combined with either.
     val tester get() = project?.roles?.contains("tester") == true
@@ -157,6 +160,10 @@ private val conflictMessages = mapOf(
     "run_started" to "This run has started. It can no longer be reassigned.",
     "run_completed" to "This run is finished. Its results are read-only.",
     "case_not_approved" to "A chosen revision is no longer approved. Refresh the library.",
+    "defect_exists" to "A defect already cites this failure. Refresh the run.",
+    "defect_closed" to "This defect is no longer a draft. It is read-only.",
+    "source_changed" to "A later attempt replaced this failure. Record the failure again before reporting it.",
+    "defect_incomplete" to "Set severity and priority before confirming.",
 )
 private fun String?.searchText() = this?.trim()?.takeIf { it.isNotEmpty() }
 
@@ -463,6 +470,8 @@ class WorkspaceModel(
                         ui = ui.copy(library = if (tester) repository.manualLibrary(id) else null,
                             testers = if (tester) repository.testers(id) else emptyList(), runs = repository.runs(id, null))
                     }
+                    Screen.Defects -> ui = ui.copy(defects = repository.defects(id, null))
+                    Screen.Defect -> ui = ui.copy(defect = repository.defect(id, checkNotNull(ui.defectId)), conflict = false)
                     Screen.Run -> {
                         val incoming = repository.run(id, checkNotNull(ui.runId))
                         ui = ui.copy(run = incoming, conflict = false, testers =
@@ -527,6 +536,26 @@ class WorkspaceModel(
     fun trace(filter: TraceFilter = TraceFilter()) = go(ui.copy(screen = Screen.Trace, traceFilter = filter, trace = null))
     fun runs() = go(ui.copy(screen = Screen.Runs, runs = null, library = null, runId = null, run = null))
     fun openRun(id: String) = go(ui.copy(screen = Screen.Run, runId = id, run = null))
+    fun defects() = go(ui.copy(screen = Screen.Defects, defects = null, defectId = null, defect = null))
+    fun openDefect(id: String) = go(ui.copy(screen = Screen.Defect, defectId = id, defect = null))
+    fun defectCommand(command: DefectCommand) {
+        if (ui.busy || ui.uncertain || ui.offline) return
+        val current = ui.defect
+        val allowed = when (command) {
+            is DefectCommand.Draft -> ui.tester && ui.run?.value?.viewer?.canReport == true
+            is DefectCommand.Edit -> current?.value?.viewer?.canEdit == true && command.input.valid && !ui.conflict
+            is DefectCommand.Confirm -> current?.value?.viewer?.canConfirm == true && !ui.conflict
+            is DefectCommand.Withdraw -> current?.value?.viewer?.canWithdraw == true && !ui.conflict
+        }
+        if (!allowed) return
+        val path = "projects/${ui.projectId}/" + when (command) {
+            is DefectCommand.Draft -> "defects"
+            is DefectCommand.Edit -> "defects/${command.defectId}"
+            is DefectCommand.Confirm -> "defects/${command.defectId}/confirmations"
+            is DefectCommand.Withdraw -> "defects/${command.defectId}/withdrawals"
+        }
+        send(WriteIntent(command, path, if (command is DefectCommand.Draft) null else current?.tag))
+    }
     fun runCommand(command: RunCommand) {
         if (ui.busy || ui.uncertain || ui.offline) return
         val current = ui.run
@@ -667,7 +696,8 @@ class WorkspaceModel(
             Screen.Settings, Screen.Members, Screen.Requirements -> open(checkNotNull(ui.projectId))
             Screen.Access -> members()
             Screen.Requirement -> requirements()
-            Screen.Cases, Screen.Reviews, Screen.Trace, Screen.Runs -> open(checkNotNull(ui.projectId))
+            Screen.Cases, Screen.Reviews, Screen.Trace, Screen.Runs, Screen.Defects -> open(checkNotNull(ui.projectId))
+            Screen.Defect -> defects()
             Screen.Run -> runs()
             Screen.BaselineImpact -> trace(ui.traceFilter)
             Screen.Impact -> ui.baselineId?.let(::baselineImpact) ?: trace(ui.traceFilter)
@@ -689,6 +719,10 @@ class WorkspaceModel(
             val current = checkNotNull(ui.queue)
             val page = repository.reviews(checkNotNull(ui.projectId), ui.reviewFilter, checkNotNull(current.nextCursor))
             ui = ui.copy(queue = page.copy(items = (current.items + page.items).distinctBy { it.id }))
+        } else if (ui.screen == Screen.Defects) {
+            val current = checkNotNull(ui.defects)
+            val page = repository.defects(checkNotNull(ui.projectId), checkNotNull(current.nextCursor))
+            ui = ui.copy(defects = page.copy(items = (current.items + page.items).distinctBy { it.id }))
         } else if (ui.screen == Screen.Runs) {
             val current = checkNotNull(ui.runs)
             val page = repository.runs(checkNotNull(ui.projectId), checkNotNull(current.nextCursor))
@@ -852,6 +886,17 @@ class WorkspaceModel(
                     ui = ui.copy(uncertain = false, impact = saved, baselineImpact = null, trace = null,
                         notice = if (value.input.decision == "map") "Mapping recorded. The case still needs a rebase, " +
                             "fresh validation and fresh review." else "Clarification requested. The item stays held.")
+                }
+                is DefectCommand -> {
+                    val saved = repository.defectCommand(checkNotNull(id), intent, value)
+                    pending = null
+                    ui = ui.copy(uncertain = false, screen = Screen.Defect, defectId = saved.value.id, defect = saved,
+                        defects = null, run = null, trace = null, notice = when (value) {
+                            is DefectCommand.Draft -> "Defect ${saved.value.code} drafted from the failed step."
+                            is DefectCommand.Edit -> "Draft saved."
+                            is DefectCommand.Confirm -> "Defect ${saved.value.code} confirmed."
+                            is DefectCommand.Withdraw -> "Draft withdrawn. It stays readable as history."
+                        })
                 }
                 is RunCommand -> {
                     val saved = repository.runCommand(checkNotNull(id), intent, value)

@@ -561,6 +561,41 @@ interface WorkspaceApi {
         @Header("Idempotency-Key") key: String, @Header("If-Match") tag: String, @Body body: RunCompletionInput,
     ): Response<Run>
 
+    @GET("projects/{projectId}/defects")
+    suspend fun defects(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Query("sort") order: String,
+        @Query("cursor") cursor: String?,
+    ): Response<DefectPage>
+
+    @GET("projects/{projectId}/defects/{defectId}")
+    suspend fun defect(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("defectId") defectId: String,
+    ): Response<Defect>
+
+    @POST("projects/{projectId}/defects")
+    suspend fun draftDefect(
+        @Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Header("Idempotency-Key") key: String, @Body body: DefectDraftInput,
+    ): Response<Defect>
+
+    @PUT("projects/{projectId}/defects/{defectId}")
+    suspend fun editDefect(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("defectId") defectId: String,
+        @Header("Idempotency-Key") key: String, @Header("If-Match") tag: String, @Body body: DefectInput,
+    ): Response<Defect>
+
+    @POST("projects/{projectId}/defects/{defectId}/confirmations")
+    suspend fun confirmDefect(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("defectId") defectId: String,
+        @Header("Idempotency-Key") key: String, @Header("If-Match") tag: String, @Body body: DefectDecisionInput,
+    ): Response<Defect>
+
+    @POST("projects/{projectId}/defects/{defectId}/withdrawals")
+    suspend fun withdrawDefect(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("defectId") defectId: String,
+        @Header("Idempotency-Key") key: String, @Header("If-Match") tag: String, @Body body: DefectDecisionInput,
+    ): Response<Defect>
+
     @GET("projects/{projectId}/trace")
     suspend fun trace(
         @Header("Authorization") auth: String, @Path("projectId") id: String,
@@ -813,6 +848,21 @@ class WorkspaceRepository(private val api: WorkspaceApi) {
         is RunCommand.Record -> api.recordStep(auth, id, command.runId, intent.key, command.input).versioned().runIn(command.runId)
         is RunCommand.Complete -> api.completeRun(auth, id, command.runId, intent.key, checkNotNull(intent.tag),
             RunCompletionInput()).versioned().runIn(command.runId)
+    }
+    suspend fun defects(id: String, cursor: String?) = api.defects(auth, id, "-created_at", cursor).read()
+    private fun Version<Defect>.defectIn(defectId: String?) =
+        also { if (defectId != null && it.value.id != defectId) throw ApiError(403) }
+    suspend fun defect(id: String, defectId: String) = api.defect(auth, id, defectId).versioned().defectIn(defectId)
+    suspend fun defectCommand(id: String, intent: WriteIntent, command: DefectCommand) = when (command) {
+        is DefectCommand.Draft -> api.draftDefect(auth, id, intent.key, command.input).versioned().also {
+            if (it.value.source.stepResultId != command.input.stepResultId) throw ApiError(502)
+        }
+        is DefectCommand.Edit -> api.editDefect(auth, id, command.defectId, intent.key, checkNotNull(intent.tag),
+            command.input).versioned().defectIn(command.defectId)
+        is DefectCommand.Confirm -> api.confirmDefect(auth, id, command.defectId, intent.key, checkNotNull(intent.tag),
+            DefectDecisionInput()).versioned().defectIn(command.defectId)
+        is DefectCommand.Withdraw -> api.withdrawDefect(auth, id, command.defectId, intent.key, checkNotNull(intent.tag),
+            DefectDecisionInput()).versioned().defectIn(command.defectId)
     }
     suspend fun rebaseCase(id: String, caseId: String, intent: WriteIntent, value: RebaseInput) =
         api.rebaseCase(auth, id, caseId, intent.key, checkNotNull(intent.tag), value).versioned().caseIn(id, caseId)

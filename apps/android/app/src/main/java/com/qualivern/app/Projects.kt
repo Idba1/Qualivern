@@ -46,6 +46,7 @@ internal fun ScreenActions(
                     if (state.project != null) Action("Test cases", state.mayEdit, model::cases, secondary = true)
                     if (state.project != null) Action("Traceability", state.mayEdit, { model.trace() }, secondary = true)
                     if (state.project != null) Action("Manual runs", state.mayEdit, model::runs, secondary = true)
+                    if (state.project != null) Action("Defects", state.mayEdit, model::defects, secondary = true)
                 if (state.reviewer) Action("Case reviews", state.mayEdit, { model.reviews() }, secondary = true)
                     if (state.project != null) Action("Project settings", state.mayEdit, model::settings, secondary = true)
                     Action("Switch project", state.mayEdit, model::projects, secondary = true)

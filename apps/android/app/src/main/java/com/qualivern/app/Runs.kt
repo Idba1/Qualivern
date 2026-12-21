@@ -53,7 +53,7 @@ data class StepAttempt(
 @Serializable
 data class RunStep(
     val stepId: String, val ordinal: Int, val action: String, val testData: List<DataItem>, val expected: String,
-    val attempts: List<StepAttempt>, val result: StepAttempt?,
+    val attempts: List<StepAttempt>, val result: StepAttempt?, val defect: DefectLink?,
 )
 
 @Serializable
@@ -72,7 +72,7 @@ data class RunUnresolved(val caseCode: String, val runCaseId: String, val stepId
 data class RunOutcomeSummary(val totals: RunTotals, val unresolved: List<RunUnresolved>)
 
 @Serializable
-data class RunViewer(val canRecord: Boolean, val canReassign: Boolean)
+data class RunViewer(val canRecord: Boolean, val canReassign: Boolean, val canReport: Boolean)
 
 @Serializable
 data class Run(
@@ -183,6 +183,12 @@ internal fun RunDetails(state: WorkspaceState, model: WorkspaceModel) {
                 Secondary(if (result == null) "Not recorded" else "${result.status.statusText()}: " +
                     (result.actual ?: result.reason.orEmpty()) +
                     if (step.attempts.size > 1) " (attempt ${result.attempt} of ${step.attempts.size})" else "")
+                step.defect?.let { link ->
+                    Entry("Defect ${link.code}", link.state.defectStateText(), state.mayEdit) { model.openDefect(link.id) }
+                }
+                if (step.defect == null && run.viewer.canReport && state.tester && result?.status == "failed")
+                    Action("Report defect", state.mayEdit && !state.offline,
+                        { model.defectCommand(DefectCommand.Draft(DefectDraftInput(result.id))) }, secondary = true)
                 if (run.viewer.canRecord) RecordStep(state, model, run.id, entry.runCaseId, step)
             }
         }

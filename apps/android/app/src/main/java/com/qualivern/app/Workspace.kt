@@ -106,6 +106,8 @@ internal fun Workspace(state: WorkspaceState, model: WorkspaceModel) {
                         state.screen == Screen.Impact -> item { ImpactDetails(state, model) }
                         state.screen == Screen.Runs -> runList(state, model)
                         state.screen == Screen.Run -> item { RunDetails(state, model) }
+                        state.screen == Screen.Defects -> defectList(state, model)
+                        state.screen == Screen.Defect -> item { DefectDetails(state, model) }
                     }
                     if (!pinned && signedIn) item { ScreenActions(state, model, back, leave) }
                 }
@@ -164,6 +166,7 @@ private fun Title(state: WorkspaceState) {
             state.screen == Screen.Trace || state.screen == Screen.BaselineImpact || state.screen == Screen.Impact ->
                 "M06   /   Requirement Traceability"
             state.screen == Screen.Runs || state.screen == Screen.Run -> "M07   /   Manual Testing"
+            state.screen == Screen.Defects || state.screen == Screen.Defect -> "M09   /   Bug Reporter"
             else -> "M01   /   Project Workspace"
         }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)

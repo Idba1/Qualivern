@@ -30,7 +30,7 @@ data class TraceCase(
 
 // FR-M06.02. The newest manual run of this exact revision. Open runs carry no outcome.
 @Serializable
-data class TraceRun(val id: String, val code: String, val state: String, val outcome: String?)
+data class TraceRun(val id: String, val code: String, val state: String, val outcome: String?, val defects: List<DefectLink>)
 
 @Serializable
 data class TraceLink(val caseId: String, val caseCode: String, val state: String, val steps: List<Int>)
@@ -160,7 +160,8 @@ private fun TraceEntry(entry: TraceRequirement, state: WorkspaceState, model: Wo
         entry.cases.forEach { item ->
             Entry("${item.code} • ${stateLabels.getValue(item.state)}",
                 "${item.title} • revision ${item.revision} • ${item.reason.reasonText()}" +
-                    (item.run?.let { " • ${it.code} ${it.outcome?.outcomeText()?.lowercase() ?: "not finished"}" } ?: ""),
+                    (item.run?.let { " • ${it.code} ${it.outcome?.outcomeText()?.lowercase() ?: "not finished"}" +
+                        it.defects.joinToString("") { defect -> " • ${defect.code} ${defect.state}" } } ?: ""),
                 state.mayEdit) { model.openCase(item.id) }
         }
     }

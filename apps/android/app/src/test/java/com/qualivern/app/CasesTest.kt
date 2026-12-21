@@ -410,7 +410,7 @@ class CasesTest {
         {"id":"c2","ordinal":2,"source":"body","text":"Receipts are emailed.","rule":null,"covered":false,"cases":[]}],
         "cases":[{"id":"k1","code":"TC-1","title":"REQ-1 boundary","category":"boundary","revision":1,"sourceRevision":1,
         "state":"${if (approved == 1) "approved" else "stale"}","reason":"independent_approval",
-        "validation":{"id":"a1","outcome":"clear","current":true},"run":{"id":"r1","code":"RUN-1","state":"completed","outcome":"failed"}}],"unresolved":[]}],
+        "validation":{"id":"a1","outcome":"clear","current":true},"run":{"id":"r1","code":"RUN-1","state":"completed","outcome":"failed","defects":[{"id":"d1","code":"BUG-1","state":"confirmed"}]}}],"unresolved":[]}],
         "export":{"status":"disabled","reason":"distribution_policy_required"}}"""
 
     @Test fun traceIsReadOnlyAndFiltersBaselinesAndStates() = runBlocking {
@@ -528,11 +528,11 @@ class CasesTest {
         "unrecorded":${if (result == "null") 1 else 0}},
         "summary":${if (state == "completed") """{"totals":{"steps":1,"passed":0,"failed":0,"blocked":1,"skipped":0,
         "unrecorded":0},"unresolved":[{"caseCode":"TC-1","runCaseId":"rc1","stepId":"s1","step":1,"status":"blocked"}]}"""
-        else "null"},"viewer":{"canRecord":$canRecord,"canReassign":$canReassign},
+        else "null"},"viewer":{"canRecord":$canRecord,"canReassign":$canReassign,"canReport":true},
         "cases":[{"runCaseId":"rc1","caseId":"k1","caseCode":"TC-1","caseVersionId":"cv1","revision":1,"title":"Pay",
         "preconditions":null,"approved":true,"steps":[{"stepId":"s1","ordinal":1,"action":"Pay",
         "testData":[{"name":"seconds","value":"2"}],"expected":"Payment is confirmed",
-        "attempts":${if (result == "null") "[]" else "[$result]"},"result":$result}]}],"evidence":"disabled"}"""
+        "attempts":${if (result == "null") "[]" else "[$result]"},"result":$result,"defect":null}]}],"evidence":"disabled"}"""
     private val blocked = """{"id":"a1","attempt":1,"status":"blocked","expected":"Payment is confirmed","actual":null,
         "reason":"Sandbox down","recordedBy":"Casey","createdAt":"2026-12-22T10:30:00Z"}"""
 
@@ -629,5 +629,71 @@ class CasesTest {
         assertEquals("failed", state.runs!!.items.single().outcome)
         model.runCommand(RunCommand.Create(ManualRunInput("m2", listOf("cv1"))))
         assertEquals(state, idle())
+    }
+
+    private fun defectJson(state: String = "draft", severity: String? = null, priority: String? = null,
+                           canEdit: Boolean = true, canConfirm: Boolean = false) = """{"id":"d1","code":"BUG-1","state":"$state",
+        "summary":"TC-1 step 1 failed","reproduction":"1. Pay","expected":"Payment is confirmed","actual":"No confirmation",
+        "severity":${severity?.let { "\"$it\"" } ?: "null"},"priority":${priority?.let { "\"$it\"" } ?: "null"},
+        "author":{"membershipId":"m2","displayName":"Casey"},
+        "confirmedBy":${if (state == "confirmed") """{"membershipId":"m2","displayName":"Casey"}""" else "null"},
+        "confirmedAt":${if (state == "confirmed") "\"2026-12-22T12:00:00Z\"" else "null"},"withdrawnBy":null,"withdrawnAt":null,
+        "createdAt":"2026-12-22T11:00:00Z","source":{"runId":"run1","runCode":"RUN-1","runCaseId":"rc1","caseId":"k1",
+        "caseCode":"TC-1","caseVersionId":"cv1","revision":1,"stepId":"s1","step":1,"stepResultId":"a1","attempt":1,
+        "status":"failed","actual":"No confirmation","recordedAt":"2026-12-22T10:30:00Z"},
+        "missing":${if (severity == null) "[\"severity\",\"priority\"]" else "[]"},"blockers":[],
+        "viewer":{"canEdit":$canEdit,"canConfirm":$canConfirm,"canWithdraw":$canEdit},"suggestions":"disabled","evidence":"disabled"}"""
+    private val failed = """{"id":"a1","attempt":1,"status":"failed","expected":"Payment is confirmed","actual":"No confirmation",
+        "reason":null,"recordedBy":"Casey","createdAt":"2026-12-22T10:30:00Z"}"""
+
+    @Test fun assigneeReportsAFailureThenConfirmsWithSeverityAndPriority() = runBlocking {
+        signIn(tester)
+        reply(tester); reply(runJson("in_progress", result = failed, canReassign = false), tag = "r1")
+        model.openRun("run1")
+        idle()
+        drain(2)
+        reply(defectJson(), 201, tag = "d1")
+        model.defectCommand(DefectCommand.Draft(DefectDraftInput("a1")))
+        var state = idle()
+        val drafted = request()
+        assertEquals("/api/v1/projects/one/defects", drafted.path)
+        assertEquals("a1", Json.parseToJsonElement(drafted.body.readUtf8()).jsonObject["stepResultId"]!!.jsonPrimitive.content)
+        assertEquals(Screen.Defect, state.screen)
+        assertEquals(listOf("severity", "priority"), state.defect!!.value.missing)
+        // Not confirmable yet: no request.
+        model.defectCommand(DefectCommand.Confirm("d1"))
+        assertEquals(state, idle())
+        // An incomplete edit is refused locally.
+        model.defectCommand(DefectCommand.Edit("d1", state.defect!!.value.input.copy(actual = " ")))
+        assertEquals(state, idle())
+        reply(defectJson(severity = "major", priority = "high", canConfirm = true), tag = "d2")
+        model.defectCommand(DefectCommand.Edit("d1", state.defect!!.value.input.copy(severity = "major", priority = "high")))
+        state = idle()
+        val edited = request()
+        assertEquals("PUT", edited.method)
+        assertEquals("\"d1\"", edited.getHeader("If-Match"))
+        reply(defectJson("confirmed", "major", "high", canEdit = false), tag = "d3")
+        model.defectCommand(DefectCommand.Confirm("d1"))
+        state = idle()
+        val confirmed = request()
+        assertEquals("/api/v1/projects/one/defects/d1/confirmations", confirmed.path)
+        assertEquals("\"d2\"", confirmed.getHeader("If-Match"))
+        assertEquals("confirmed", state.defect!!.value.state)
+        assertTrue(state.notice!!.contains("BUG-1 confirmed"))
+        model.defectCommand(DefectCommand.Withdraw("d1"))
+        assertEquals(state, idle())
+    }
+
+    @Test fun defectListDecodesStrictly() = runBlocking {
+        signIn()
+        reply(project)
+        reply("""{"items":[{"id":"d1","code":"BUG-1","state":"confirmed","summary":"No confirmation","severity":"major",
+            "priority":"high","caseCode":"TC-1","step":1,"runId":"run1","createdAt":"2026-12-22T11:00:00Z"}],
+            "nextCursor":null,"total":1}""")
+        model.defects()
+        val state = idle()
+        assertEquals("/api/v1/projects/one", request().path)
+        assertEquals("/api/v1/projects/one/defects?sort=-created_at", request().path)
+        assertEquals("BUG-1", state.defects!!.items.single().code)
     }
 }
