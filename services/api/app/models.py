@@ -916,3 +916,21 @@ class RegressionItem(Base):
                         "AND ((basis = 'discretionary' OR decision = 'excluded') "
                         "= (reason IS NOT NULL AND btrim(reason) <> ''))", name="regression_items_reason"),
     )
+
+
+class ReportSnapshot(Base):
+    """M16 protected preview. The content is frozen at creation and never distributed (D7)."""
+    __tablename__ = "report_snapshots"
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id"))
+    code: Mapped[str]
+    template: Mapped[str]
+    baseline_id: Mapped[UUID] = mapped_column(ForeignKey("baselines.id"))
+    created_by: Mapped[UUID]
+    content: Mapped[dict] = mapped_column(JSONB)
+    content_hash: Mapped[str]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "created_by"], ["memberships.project_id", "memberships.id"]),
+        UniqueConstraint("project_id", "id"), UniqueConstraint("project_id", "code"),
+        CheckConstraint("template in ('test_summary','defects','coverage','readiness')", name="report_snapshots_template"),
+        Index("report_snapshots_created", "project_id", "created_at", "id"),
+    )

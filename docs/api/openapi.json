@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Qualivern M01 to M05 workspace, requirements, generation, validation and independent case review",
-    "version": "1.12.0",
+    "version": "1.13.0",
     "description": "QV-005A. Browser sessions require secure cookies, CSRF and exact origin on mutations. Native sessions use bearer credentials. OAuth requires an explicit link to a provisioned account."
   },
   "servers": [
@@ -6145,6 +6145,387 @@
           }
         }
       }
+    },
+    "/projects/{projectId}/report-previews": {
+      "get": {
+        "operationId": "listReportPreviews",
+        "summary": "List report previews",
+        "description": "FR-M16.02. Snapshot history. Any project member while analyst grants are open (D2).",
+        "security": [
+          {
+            "WebCookie": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Search"
+          },
+          {
+            "$ref": "#/components/parameters/Order"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List report previews",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportPreviewPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createReportPreview",
+        "summary": "Create a report preview",
+        "description": "FR-M16.01. Binds a template to an exact baseline (default current) and freezes the assembled sections. 409 baseline_required without an approved baseline. Planned and executed totals stay separate and no score is inferred.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Create a report preview",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "Location": {
+                "description": "Created resource URI",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                },
+                "required": true
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/report-previews/{reportId}": {
+      "get": {
+        "operationId": "getReportPreview",
+        "summary": "Reopen a report preview",
+        "description": "FR-M16.02. Returns the frozen snapshot with its original time. Freshness says whether its baseline was replaced since.",
+        "security": [
+          {
+            "WebCookie": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/ReportId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reopen a report preview",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/report-previews/{reportId}/exports": {
+      "post": {
+        "operationId": "exportReport",
+        "summary": "Export a report (disabled)",
+        "description": "FR-M16.03. Always 403 export_disabled until D7 approves formats, recipients, publication rights and expiry. Nothing is produced.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/ReportId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Export a report (disabled)",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/report-previews/{reportId}/publications": {
+      "post": {
+        "operationId": "publishReport",
+        "summary": "Publish a report (disabled)",
+        "description": "FR-M16.03. Always 403 publication_disabled until D7 approves formats, recipients, publication rights and expiry. Nothing is produced.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/ReportId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Publish a report (disabled)",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6607,6 +6988,16 @@
           "format": "uuid"
         },
         "description": "scopeId"
+      },
+      "ReportId": {
+        "name": "reportId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "description": "reportId"
       }
     },
     "responses": {
@@ -13572,6 +13963,360 @@
           "gates",
           "blockers",
           "viewer"
+        ],
+        "additionalProperties": false
+      },
+      "ReportInput": {
+        "type": "object",
+        "properties": {
+          "template": {
+            "type": "string",
+            "enum": [
+              "test_summary",
+              "defects",
+              "coverage",
+              "readiness"
+            ]
+          },
+          "baselineId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "template"
+        ],
+        "additionalProperties": false
+      },
+      "ReportSection": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "available",
+              "stale",
+              "unavailable"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "derived",
+              "baseline_superseded",
+              "no_completed_run",
+              "release_policy_required"
+            ]
+          },
+          "figures": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "sourceTime": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "link": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cells": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "link": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "cells",
+                "link"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "state",
+          "reason",
+          "figures",
+          "sourceTime",
+          "link",
+          "columns",
+          "rows"
+        ],
+        "additionalProperties": false
+      },
+      "ReportPreview": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "test_summary",
+              "defects",
+              "coverage",
+              "readiness"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "contentHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "object",
+            "properties": {
+              "membershipId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "displayName": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "membershipId",
+              "displayName"
+            ],
+            "additionalProperties": false
+          },
+          "baseline": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "sequence": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "current": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "sequence",
+              "current"
+            ],
+            "additionalProperties": false
+          },
+          "freshness": {
+            "type": "string",
+            "enum": [
+              "current",
+              "baseline_superseded"
+            ]
+          },
+          "score": {
+            "type": "null",
+            "description": "No score is inferred (QR-05, D5)."
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportSection"
+            }
+          },
+          "distribution": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "disabled"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              },
+              "decision": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "status",
+              "reason",
+              "decision"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "template",
+          "title",
+          "contentHash",
+          "createdAt",
+          "createdBy",
+          "baseline",
+          "freshness",
+          "score",
+          "sections",
+          "distribution"
+        ],
+        "additionalProperties": false
+      },
+      "ReportPreviewSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "test_summary",
+              "defects",
+              "coverage",
+              "readiness"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "baseline": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "sequence": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "current": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "sequence",
+              "current"
+            ],
+            "additionalProperties": false
+          },
+          "createdBy": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "template",
+          "title",
+          "baseline",
+          "createdBy",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "ReportPreviewPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportPreviewSummary"
+            }
+          },
+          "nextCursor": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
         ],
         "additionalProperties": false
       }

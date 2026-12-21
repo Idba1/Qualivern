@@ -43,7 +43,12 @@ def _gate(key, label, state, reason, figures=None, source_time=None, link=None, 
 @router.get("/readiness", operation_id="getReadiness")
 def get_readiness(projectId: UUID, db: Db, actor: Actor, query: Annotated[ReadinessQuery, Query()]):
     _member(db, actor, projectId)
-    trace = assemble(db, projectId, query.baselineId)
+    return readiness_body(db, projectId, query.baselineId)
+
+
+def readiness_body(db, projectId, baseline_id=None, trace=None):
+    """The readiness facts for one baseline. M16 reports snapshot the same body."""
+    trace = trace or assemble(db, projectId, baseline_id)
     body = {"baseline": trace["baseline"], "baselines": trace["baselines"],
             "policy": {"id": None, "state": "not_approved", "decision": "D5"},
             "score": None, "decision": {"state": "withheld", "reason": "release_policy_required"},
