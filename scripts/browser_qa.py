@@ -453,6 +453,16 @@ def exercise():
             cases = page.get_by_role("list", name="Scope cases")
             cases.get_by_text("Fixed", exact=True).wait_for()
             snapshot("regression-scope", [SIZES[0], SIZES[-1]])
+            # M10 read-only: facts only; no gate passes and no decision is offered without a release policy (D5).
+            link("Readiness").click()
+            visible("Release policy not approved. Score and decision are withheld.")
+            gates = page.get_by_role("list", name="Gates").get_by_role("listitem")
+            assert gates.count() == 8, gates.count()
+            regression = gates.filter(has_text="Regression (M12)")
+            regression.get_by_text("Evidence available", exact=True).wait_for()
+            assert gates.filter(has_text="API testing (M11)").get_by_text("Unavailable", exact=True).count() == 1
+            assert page.get_by_role("button", name=re.compile("approve|release|override", re.I)).count() == 0
+            snapshot("readiness", [SIZES[0], SIZES[-1]])
             button("Sign out").click()
             visible("Sign in to Qualivern")
             assert not errors, errors
@@ -566,8 +576,10 @@ def run():
                                          m.CaseReview.snapshot_hash, m.Membership.user_id).join_from(
                 m.CaseDecision, m.CaseReview).join_from(
                 m.CaseDecision, m.Membership, m.Membership.id == m.CaseDecision.reviewer_id).where(
-                m.CaseDecision.project_id == project_id)).one()
-            assert decision[0] == "approved" and decision[1] == decision[2] and decision[3] == peer
+                m.CaseDecision.project_id == project_id)).all()
+            # M05 approval of the first case, then M12 approval of the rebased revision; both by Jamie.
+            assert len(decision) == 2 and all(
+                row[0] == "approved" and row[1] == row[2] and row[3] == peer for row in decision), decision
             # M06: six comparisons at the replacement baseline, one mapping by Jamie, one rebased revision.
             assert db.scalar(select(func.count()).select_from(m.ImpactCheck).where(
                 m.ImpactCheck.project_id == project_id, m.ImpactCheck.disposition == "unmapped")) == 6
