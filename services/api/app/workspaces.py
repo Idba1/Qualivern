@@ -22,9 +22,11 @@ ROLES = get_args(Role)
 # Local policy m01-local-v1: the creator administers. Administrators assign authorship or
 # independent review to other members. D2 (owner, 20 December 2026): authors cannot approve,
 # so one member never holds both roles. Review independence is also checked per requirement.
+# D2 (owner, 22 December 2026): administrators assign testers, and authors and reviewers cannot
+# test, so the tester role never combines with either. M07 also checks independence per case.
 CREATOR_ROLES = ["member", "administrator"]
 ASSIGNABLE = {frozenset({"member"}), frozenset({"member", "author"}),
-              frozenset({"member", "independent_reviewer"})}
+              frozenset({"member", "independent_reviewer"}), frozenset({"member", "tester"})}
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Description = Annotated[str | None, Field(max_length=4000)]
@@ -255,7 +257,7 @@ def replace_membership(projectId: UUID, membershipId: UUID, payload: GrantChange
         raise Problem(403, "self_escalation")
     if not settings().manage_roles:
         raise Problem(403, "roles_not_configured")
-    # Only active members, authors and reviewers are assignable. Administrators stay untouched.
+    # Only active members, authors, reviewers and testers are assignable. Administrators stay untouched.
     if target.status != "active" or frozenset(current) not in ASSIGNABLE:
         raise Problem(403, "membership_not_editable")
     wanted = set(payload.roles)

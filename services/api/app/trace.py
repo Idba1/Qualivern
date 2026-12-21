@@ -1,6 +1,6 @@
 """M06 trace matrix (FR-M06.01) and the disabled export (FR-M06.06).
 
-Read-only and derived from append-only M02 to M05 records, so nothing here can approve,
+Read-only and derived from append-only M02 to M05 records and M07 runs, so nothing here can approve,
 clear or carry evidence forward. Any project member may read it while analyst grants stay
 open under D2. Approval counts only on the current baseline. Export stays denied under D7.
 """
@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 
-from app import reviews, validations
+from app import reviews, runs, validations
 from app.auth import Db, current_user
 from app.cases import _head
 from app.core import Problem
@@ -100,6 +100,7 @@ def _item(db, project_id, baseline, item, approved_ids):
                                                   TestCase.archived_at.is_(None)).order_by(TestCase.code)):
         head = _head(db, case.id)
         state, reason, attempt = _case_state(db, case, head, version.id, approved_ids)
+        run = runs.latest_runs(db, [head.id], baseline.id).get(head.id)
         source = db.get(RequirementVersion, head.source_version_id)
         cited = {}
         for step, clause_id in _citations(db, head):
@@ -121,6 +122,9 @@ def _item(db, project_id, baseline, item, approved_ids):
             "revision": head.revision, "sourceRevision": source.revision, "state": state, "reason": reason,
             "validation": None if attempt is None else {
                 "id": attempt["id"], "outcome": attempt["outcome"], "current": attempt["current"]},
+            # FR-M06.02. The newest manual run of this exact revision on this baseline. Open runs
+            # carry no outcome, so planned work never reads as a pass.
+            "run": run,
         })
     trace_clauses = []
     for clause in clauses:

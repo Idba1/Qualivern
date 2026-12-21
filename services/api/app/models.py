@@ -753,3 +753,75 @@ class ImpactLink(Base):
         Index("impact_links_impact", "impact_id", "old_clause_id"),
     )
 
+
+
+# M07 manual testing (FR-M07.01 to FR-M07.05). A run binds exact approved case revisions on one
+# baseline to one tester. Step results are append-only with a per-step attempt; the latest counts.
+# Evidence files wait for D4 storage controls, so no artifact rows exist yet.
+
+class TestRun(Base):
+    __tablename__ = "test_runs"
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id"))
+    code: Mapped[str]
+    channel: Mapped[str] = mapped_column(default="manual")
+    baseline_id: Mapped[UUID] = mapped_column(ForeignKey("baselines.id"))
+    requested_by: Mapped[UUID]
+    assigned_to: Mapped[UUID]
+    state: Mapped[str] = mapped_column(default="assigned")
+    outcome: Mapped[str | None]
+    summary: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    finished_at: Mapped[datetime | None]
+    version: Mapped[int] = mapped_column(BigInteger, default=1)
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "requested_by"], ["memberships.project_id", "memberships.id"]),
+        ForeignKeyConstraint(["project_id", "assigned_to"], ["memberships.project_id", "memberships.id"]),
+        UniqueConstraint("project_id", "id"), UniqueConstraint("project_id", "code"),
+        CheckConstraint("channel = 'manual' AND version > 0 AND state in ('assigned','in_progress','completed') "
+                        "AND (state = 'completed') = (finished_at IS NOT NULL) "
+                        "AND (state = 'completed') = (outcome IS NOT NULL) "
+                        "AND (state = 'completed') = (summary IS NOT NULL) "
+                        "AND (outcome IS NULL OR outcome in ('passed','failed','incomplete'))",
+                        name="test_runs_state"),
+        Index("test_runs_created", "project_id", "created_at", "id"),
+    )
+
+
+class RunCase(Base):
+    __tablename__ = "run_cases"
+    project_id: Mapped[UUID]
+    run_id: Mapped[UUID]
+    case_id: Mapped[UUID]
+    case_version_id: Mapped[UUID]
+    ordinal: Mapped[int]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "run_id"], ["test_runs.project_id", "test_runs.id"]),
+        ForeignKeyConstraint(["project_id", "case_id"], ["test_cases.project_id", "test_cases.id"]),
+        ForeignKeyConstraint(["case_id", "case_version_id"], ["case_versions.case_id", "case_versions.id"]),
+        UniqueConstraint("run_id", "ordinal"), UniqueConstraint("run_id", "case_id"),
+        CheckConstraint("ordinal > 0", name="run_cases_ordinal"),
+        Index("run_cases_version", "case_version_id"),
+    )
+
+
+class StepResult(Base):
+    __tablename__ = "step_results"
+    project_id: Mapped[UUID]
+    run_id: Mapped[UUID]
+    run_case_id: Mapped[UUID] = mapped_column(ForeignKey("run_cases.id"))
+    step_id: Mapped[UUID] = mapped_column(ForeignKey("test_steps.id"))
+    attempt: Mapped[int]
+    status: Mapped[str]
+    expected: Mapped[str]
+    actual: Mapped[str | None]
+    reason: Mapped[str | None]
+    recorded_by: Mapped[UUID]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "run_id"], ["test_runs.project_id", "test_runs.id"]),
+        ForeignKeyConstraint(["project_id", "recorded_by"], ["memberships.project_id", "memberships.id"]),
+        UniqueConstraint("run_case_id", "step_id", "attempt"),
+        CheckConstraint("attempt > 0 AND status in ('passed','failed','blocked','skipped') "
+                        "AND (status in ('passed','failed')) = (actual IS NOT NULL AND btrim(actual) <> '') "
+                        "AND (status in ('blocked','skipped')) = (reason IS NOT NULL AND btrim(reason) <> '')",
+                        name="step_results_status"),
+        Index("step_results_run", "run_id", "run_case_id"),
+    )

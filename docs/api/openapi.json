@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Qualivern M01 to M05 workspace, requirements, generation, validation and independent case review",
-    "version": "1.8.0",
+    "version": "1.9.0",
     "description": "QV-005A. Browser sessions require secure cookies, CSRF and exact origin on mutations. Native sessions use bearer credentials. OAuth requires an explicit link to a provisioned account."
   },
   "servers": [
@@ -4302,6 +4302,717 @@
           }
         }
       }
+    },
+    "/projects/{projectId}/manual-library": {
+      "get": {
+        "operationId": "listManualLibrary",
+        "summary": "List the approved manual library",
+        "description": "FR-M07.01. Project members. Only case revisions approved on the current baseline, filtered by requirement, category and whether an open run already includes them.",
+        "security": [
+          {
+            "WebCookie": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Search"
+          },
+          {
+            "$ref": "#/components/parameters/Order"
+          },
+          {
+            "$ref": "#/components/parameters/RequirementFilter"
+          },
+          {
+            "$ref": "#/components/parameters/CategoryFilter"
+          },
+          {
+            "$ref": "#/components/parameters/AssignmentFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List the approved manual library",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualLibraryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/runs": {
+      "get": {
+        "operationId": "listRuns",
+        "summary": "List manual runs",
+        "description": "FR-M07.05. Project members. Finished runs stay readable as history.",
+        "security": [
+          {
+            "WebCookie": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Search"
+          },
+          {
+            "$ref": "#/components/parameters/Order"
+          },
+          {
+            "$ref": "#/components/parameters/RunStateFilter"
+          },
+          {
+            "$ref": "#/components/parameters/Mine"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List manual runs",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/manual-runs": {
+      "post": {
+        "operationId": "createManualRun",
+        "summary": "Assign a manual run",
+        "description": "FR-M07.02. Tester role only (D2: administrators assign testers, never with author or reviewer). Binds exact revisions approved on the current baseline to an active tester who was never involved with the case or its requirement.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Assign a manual run",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "Location": {
+                "description": "Created resource URI",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                },
+                "required": true
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualRunInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/runs/{runId}": {
+      "get": {
+        "operationId": "getRun",
+        "summary": "Get a manual run",
+        "description": "FR-M07.03, FR-M07.05. Steps show the approved expected text and every attempt.",
+        "security": [
+          {
+            "WebCookie": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/RunId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get a manual run",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/runs/{runId}/assignment": {
+      "put": {
+        "operationId": "reassignRun",
+        "summary": "Reassign a run before it starts",
+        "description": "FR-M07.02. Tester role only. Allowed until the first step is recorded, with the same independence checks. The audit keeps the change.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/RunId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          },
+          {
+            "$ref": "#/components/parameters/Match"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reassign a run before it starts",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunAssignmentInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/runs/{runId}/step-results": {
+      "post": {
+        "operationId": "recordStepResult",
+        "summary": "Record a step result",
+        "description": "FR-M07.03. Assigned tester only, on the current baseline. Passed and failed need an actual result, blocked and skipped need a reason. Append-only: a correction adds an attempt and the latest counts.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/RunId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Record a step result",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "Location": {
+                "description": "Created resource URI",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                },
+                "required": true
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepResultInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/runs/{runId}/completions": {
+      "post": {
+        "operationId": "completeRun",
+        "summary": "Finish a run",
+        "description": "FR-M07.05. Assigned tester only. Any failed step fails the run. Blocked, skipped or unrecorded steps make it incomplete, never passed. Unresolved steps are listed.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/RunId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          },
+          {
+            "$ref": "#/components/parameters/Match"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Finish a run",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunCompletionInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/runs/{runId}/artifacts": {
+      "post": {
+        "operationId": "attachRunEvidence",
+        "summary": "Attach run evidence (disabled)",
+        "description": "FR-M07.04. Always 403 evidence_storage_disabled until D4 storage, redaction and retention controls exist.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/RunId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Attach run evidence (disabled)",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4674,6 +5385,47 @@
         "schema": {
           "type": "string",
           "format": "uuid"
+        }
+      },
+      "RunId": {
+        "name": "runId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "description": "runId"
+      },
+      "AssignmentFilter": {
+        "name": "assignment",
+        "in": "query",
+        "required": false,
+        "description": "assignment",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "open",
+            "none"
+          ]
+        }
+      },
+      "RunStateFilter": {
+        "name": "state",
+        "in": "query",
+        "required": false,
+        "description": "state",
+        "schema": {
+          "$ref": "#/components/schemas/RunState"
+        }
+      },
+      "Mine": {
+        "name": "mine",
+        "in": "query",
+        "required": false,
+        "description": "mine",
+        "schema": {
+          "type": "boolean"
         }
       }
     },
@@ -8158,6 +8910,45 @@
                 "type": "null"
               }
             ]
+          },
+          "run": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "$ref": "#/components/schemas/RunState"
+                  },
+                  "outcome": {
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/RunOutcome"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "code",
+                  "state",
+                  "outcome"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -8169,7 +8960,8 @@
           "sourceRevision",
           "state",
           "reason",
-          "validation"
+          "validation",
+          "run"
         ],
         "additionalProperties": false
       },
@@ -9194,6 +9986,818 @@
         "required": [
           "caseVersionId"
         ],
+        "additionalProperties": false
+      },
+      "RunState": {
+        "type": "string",
+        "enum": [
+          "assigned",
+          "in_progress",
+          "completed"
+        ]
+      },
+      "RunOutcome": {
+        "type": "string",
+        "enum": [
+          "passed",
+          "failed",
+          "incomplete"
+        ]
+      },
+      "StepStatus": {
+        "type": "string",
+        "enum": [
+          "passed",
+          "failed",
+          "blocked",
+          "skipped"
+        ]
+      },
+      "ManualLibraryItem": {
+        "type": "object",
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseCode": {
+            "type": "string"
+          },
+          "requirementCode": {
+            "type": "string"
+          },
+          "caseVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/CaseCategory"
+          },
+          "priority": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "openRuns": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "caseId",
+          "caseCode",
+          "requirementCode",
+          "caseVersionId",
+          "revision",
+          "title",
+          "category",
+          "priority",
+          "openRuns"
+        ],
+        "additionalProperties": false
+      },
+      "ManualLibraryPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManualLibraryItem"
+            }
+          },
+          "nextCursor": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "RunSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RunState"
+          },
+          "outcome": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RunOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assignee": {
+            "type": "object",
+            "properties": {
+              "membershipId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "displayName": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "membershipId",
+              "displayName"
+            ],
+            "additionalProperties": false
+          },
+          "caseCount": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "baselineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "state",
+          "outcome",
+          "assignee",
+          "caseCount",
+          "baselineId",
+          "createdAt",
+          "finishedAt"
+        ],
+        "additionalProperties": false
+      },
+      "RunPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunSummary"
+            }
+          },
+          "nextCursor": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "Run": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "manual"
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/RunState"
+          },
+          "outcome": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RunOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "baseline": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "sequence": {
+                "type": "integer"
+              },
+              "current": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "sequence",
+              "current"
+            ],
+            "additionalProperties": false
+          },
+          "requestedBy": {
+            "type": "object",
+            "properties": {
+              "membershipId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "displayName": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "membershipId",
+              "displayName"
+            ],
+            "additionalProperties": false
+          },
+          "assignee": {
+            "type": "object",
+            "properties": {
+              "membershipId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "displayName": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "membershipId",
+              "displayName"
+            ],
+            "additionalProperties": false
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "steps": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "passed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "failed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "blocked": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "skipped": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unrecorded": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "steps",
+              "passed",
+              "failed",
+              "blocked",
+              "skipped",
+              "unrecorded"
+            ],
+            "additionalProperties": false
+          },
+          "summary": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "totals": {
+                    "type": "object",
+                    "properties": {
+                      "steps": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "passed": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "failed": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "blocked": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "skipped": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "unrecorded": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "steps",
+                      "passed",
+                      "failed",
+                      "blocked",
+                      "skipped",
+                      "unrecorded"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "unresolved": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "caseCode": {
+                          "type": "string"
+                        },
+                        "runCaseId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "stepId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "step": {
+                          "type": "integer"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "failed",
+                            "blocked",
+                            "skipped",
+                            "unrecorded"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "caseCode",
+                        "runCaseId",
+                        "stepId",
+                        "step",
+                        "status"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "totals",
+                  "unresolved"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "viewer": {
+            "type": "object",
+            "properties": {
+              "canRecord": {
+                "type": "boolean"
+              },
+              "canReassign": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "canRecord",
+              "canReassign"
+            ],
+            "additionalProperties": false
+          },
+          "cases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "runCaseId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "caseId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "caseCode": {
+                  "type": "string"
+                },
+                "caseVersionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "revision": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "preconditions": {},
+                "approved": {
+                  "type": "boolean"
+                },
+                "steps": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "stepId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "ordinal": {
+                        "type": "integer"
+                      },
+                      "action": {
+                        "type": "string"
+                      },
+                      "testData": {},
+                      "expected": {
+                        "type": "string"
+                      },
+                      "attempts": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "attempt": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "status": {
+                              "$ref": "#/components/schemas/StepStatus"
+                            },
+                            "expected": {
+                              "type": "string"
+                            },
+                            "actual": {
+                              "oneOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "reason": {
+                              "oneOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "recordedBy": {
+                              "oneOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "attempt",
+                            "status",
+                            "expected",
+                            "actual",
+                            "reason",
+                            "recordedBy",
+                            "createdAt"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "result": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "attempt": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "status": {
+                                "$ref": "#/components/schemas/StepStatus"
+                              },
+                              "expected": {
+                                "type": "string"
+                              },
+                              "actual": {
+                                "oneOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "reason": {
+                                "oneOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "recordedBy": {
+                                "oneOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "attempt",
+                              "status",
+                              "expected",
+                              "actual",
+                              "reason",
+                              "recordedBy",
+                              "createdAt"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "stepId",
+                      "ordinal",
+                      "action",
+                      "testData",
+                      "expected",
+                      "attempts",
+                      "result"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "runCaseId",
+                "caseId",
+                "caseCode",
+                "caseVersionId",
+                "revision",
+                "title",
+                "preconditions",
+                "approved",
+                "steps"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "evidence": {
+            "type": "string",
+            "enum": [
+              "disabled"
+            ],
+            "description": "Evidence files wait for D4 storage, redaction and retention controls."
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "channel",
+          "state",
+          "outcome",
+          "baseline",
+          "requestedBy",
+          "assignee",
+          "createdAt",
+          "finishedAt",
+          "totals",
+          "summary",
+          "viewer",
+          "cases",
+          "evidence"
+        ],
+        "additionalProperties": false
+      },
+      "ManualRunInput": {
+        "type": "object",
+        "properties": {
+          "assigneeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseVersionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1,
+            "maxItems": 100,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "assigneeId",
+          "caseVersionIds"
+        ],
+        "additionalProperties": false
+      },
+      "RunAssignmentInput": {
+        "type": "object",
+        "properties": {
+          "assigneeId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "assigneeId"
+        ],
+        "additionalProperties": false
+      },
+      "StepResultInput": {
+        "type": "object",
+        "properties": {
+          "runCaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stepId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StepStatus"
+          },
+          "actual": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "\\S",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "runCaseId",
+          "stepId",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "RunCompletionInput": {
+        "type": "object",
+        "properties": {},
+        "required": [],
         "additionalProperties": false
       }
     }

@@ -22,7 +22,8 @@ OPERATIONS = {name: value for name, value in ALL_OPERATIONS.items()
                                           "/projects/{projectId}/generations", "/projects/{projectId}/cases",
                                           "/projects/{projectId}/validations", "/projects/{projectId}/reviews",
                                           "/projects/{projectId}/trace", "/projects/{projectId}/baselines",
-                                          "/projects/{projectId}/impact"))}
+                                          "/projects/{projectId}/impact", "/projects/{projectId}/manual-",
+                                          "/projects/{projectId}/runs"))}
 ORIGIN = "https://localhost:8443"
 LOGIN = {"email": "morgan@example.com", "password": "correct synthetic password"}
 

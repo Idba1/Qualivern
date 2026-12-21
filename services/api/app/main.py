@@ -11,7 +11,7 @@ from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
-from app import auth, cases, impact, oauth, requirements, reviews, trace, validations, workspaces
+from app import auth, cases, impact, oauth, requirements, reviews, runs, trace, validations, workspaces
 from app.core import Problem, audit
 from app.database import runtime_engine
 
@@ -26,6 +26,7 @@ app.include_router(validations.router, prefix="/api/v1")
 app.include_router(reviews.router, prefix="/api/v1")
 app.include_router(trace.router, prefix="/api/v1")
 app.include_router(impact.router, prefix="/api/v1")
+app.include_router(runs.router, prefix="/api/v1")
 
 
 def problem_response(request: Request, exc: Problem):
