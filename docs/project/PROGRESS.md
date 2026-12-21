@@ -1,3 +1,42 @@
+# M06 • Impact comparison and reconciliation • 21 December 2026
+
+**When a replacement baseline is approved, every assertion of a case on the replaced revision is compared for the same input. Independent reviewers reconcile changed clauses, and authors rebase cases.** Nothing restores approval. Rebased cases need fresh M04 validation and M05 review. [M07 needs an owner decision on testers](implementation-queue.md). Human acceptance is pending.
+
+## Work
+
+The owner asked to proceed with M06 impact comparison. Main was clean at `1a0ccd3`.
+
+- **API `d2b737b`, `2b10c19`, `fab9f88`.** Migration 0008 adds append-only `impact_checks`, `impact_reconciliations` and `impact_links`, plus the `rebased` case origin. [OpenAPI 1.8.0](../api/openapi.json) adds `getBaselineImpact`, `getImpact`, `reconcileImpact` and `rebaseCase`, and adds `approvedSourceRevision` to test cases.
+  - Comparisons are written in the same transaction as baseline activation.
+  - A clause with the same lineage is compared automatically under the new confirmed rules. Changed wording is `unmapped` and held.
+  - Only an independent reviewer on the current baseline may map or ask for clarification. The reviewer must not have contributed to the requirement or the case.
+  - A mapping recomputes the outcome for the same input.
+  - Rebase is author-only. It needs every changed clause mapped and creates a new revision with no eligibility.
+  - The trace matrix now reports `reconciliation_required`.
+- **Web `542867a`, `bef6700` and Android `159ffaa`, `bef6700`.** Both clients show:
+  - the baseline impact with totals, from the Traceability page
+  - each comparison with before and after truth, clause links and history
+  - a reconcile form for eligible reviewers
+  - an "Out of date" panel with a rebase action on stale cases
+- **Browser run `261fadd`.** The author changes the criterion from 3 to 5 seconds, and the reviewer approves it.
+  - The impact page shows 6 comparisons that need reconciliation. The reviewer maps one, and the author rebases that case.
+  - A separate database connection verified the 6 comparisons, Jamie's mapping and 1 rebased revision.
+
+## Verification and limits
+
+- Migration 0008 was applied to `qualivern_test` and round-tripped (downgrade to 0007, upgrade, `alembic check` clean). It was not yet applied to `qualivern_dev`. Downgrade refuses to run if rebased revisions exist, rather than delete history.
+- `python scripts/m01.py test` passed 114 tests. The four tests in `test_impact.py` cover:
+  - the SRS refund fixture: under V2 the 6000 rejection is changed (contradicted), and the 4000 approval and the unrelated receipt check are unchanged
+  - unmapped clauses, independence, clarification, incomplete mappings, a superseded baseline, rebase, and a rule on a changed acceptance criterion
+- In `apps/web`, typecheck, 26 Vitest tests and the build passed. In `apps/android`, offline `assembleDebug`, `testDebugUnitTest` (30 passed) and `lintDebug` passed, with 0 errors and the existing OldTargetApi warning. No emulator or device run.
+- `python scripts/browser_qa.py` passed. I reviewed the impact screenshots at 360 and 1440 px and the rebased case.
+- **Defect found by the browser run and fixed in `fab9f88`.** Reconciling returned 503. `SELECT ... FOR UPDATE` on insert-only `impact_checks` needs an UPDATE privilege the runtime role does not have.
+  - Pytest missed it because the suite connects as `qualivern_test_migrator`, and that role cannot switch to the runtime role.
+  - Privilege faults therefore show only in the browser run. A runtime-role test connection would need a role grant, which I did not make.
+- **Interrupted runs.** Two failed cleanups left synthetic QA accounts on `qualivern_test`. `python scripts/browser_qa.py --sweep` removed exactly those two pairs. It removes only `qa-<32 hex>@example.com` accounts on `qualivern_test`.
+- **Behavior to note.** Generated expected text quotes the old limit, for example "at most 3 seconds". After a limit change it is reported as unsupported, so the author must edit it after rebasing.
+- **Not done.** FR-M06.02 run and defect evidence waits for M07 and M09. Analyst grants, carry-forward, automatic clearance and export stay disabled.
+
 # M06 • Trace matrix • 21 December 2026
 
 **Project members can open a read-only trace matrix on web and Android. It links each baseline clause to the active cases citing it.** Approval counts only on the current baseline, and export is denied. [M06 impact comparison is next](implementation-queue.md). Human acceptance is pending.

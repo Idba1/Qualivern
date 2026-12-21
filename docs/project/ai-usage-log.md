@@ -104,3 +104,15 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 | M06 web and Chrome | Typecheck, 23 tests and the build passed. The first Chrome screenshots showed an unlabelled reason and poor wrapping at 360 px. Fixed and rerun at five widths. | Pending | 80baf4d, 084b14a |
 | M06 Android | Offline build, 28 unit tests and lint passed with the existing warning. No device run. | Pending | 13abd96, 084b14a |
 | Handover | Recorded M06 impact comparison as next. | Pending | Resolve with `git log -1 --format=%h -- docs/project/PROGRESS.md` |
+
+## M06 • Impact comparison
+
+21 December 2026 (UTC+06). The project owner asked Claude Code (Claude Opus 5.5) to proceed with M06 impact comparison. Main was clean at `1a0ccd3`. The session covered FR-M06.03–05. It made no push, no remote change, no product model call and no role grant. It removed only its own interrupted synthetic QA accounts from `qualivern_test`. Human review and acceptance remain pending. See [progress](PROGRESS.md) for commands and limits.
+
+| Work | Evidence and limitations | Human review | Commit |
+|---|---|---|---|
+| M06 impact API | Migration 0008 round trip on test only. OpenAPI 1.8.0, 114 API tests. The browser run found a runtime-role privilege fault in reconciliation, which was fixed with a regression test. | Pending | d2b737b, 2b10c19, fab9f88 |
+| M06 impact web | Typecheck, 26 tests and the build passed. Hid clause links superseded by a mapping after screenshot review. | Pending | 542867a, bef6700 |
+| M06 impact Android | Offline build, 30 unit tests and lint passed with the existing warning. No device run. | Pending | 159ffaa, bef6700 |
+| Browser run | Second approval, reconciliation and rebase at 360 and 1440 px, with a database check. Cleanup handles chained baselines. Added `--sweep` for interrupted runs. | Pending | 261fadd |
+| Handover | Recorded M07 as blocked on an owner tester decision. | Pending | Resolve with `git log -1 --format=%h -- docs/project/PROGRESS.md` |
