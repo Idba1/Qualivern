@@ -771,10 +771,14 @@ class TestRun(Base):
     outcome: Mapped[str | None]
     summary: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     finished_at: Mapped[datetime | None]
+    # M12. Set when the run executes a frozen regression scope.
+    scope_id: Mapped[UUID | None]
     version: Mapped[int] = mapped_column(BigInteger, default=1)
     __table_args__ = (
         ForeignKeyConstraint(["project_id", "requested_by"], ["memberships.project_id", "memberships.id"]),
         ForeignKeyConstraint(["project_id", "assigned_to"], ["memberships.project_id", "memberships.id"]),
+        ForeignKeyConstraint(["project_id", "scope_id"], ["regression_scopes.project_id", "regression_scopes.id"],
+                             name="test_runs_scope"),
         UniqueConstraint("project_id", "id"), UniqueConstraint("project_id", "code"),
         CheckConstraint("channel = 'manual' AND version > 0 AND state in ('assigned','in_progress','completed') "
                         "AND (state = 'completed') = (finished_at IS NOT NULL) "
@@ -867,4 +871,48 @@ class Defect(Base):
         # One open report per failure. A withdrawn draft frees the failure for a new one.
         Index("defects_one_open", "step_result_id", unique=True, postgresql_where=text("state <> 'withdrawn'")),
         Index("defects_created", "project_id", "created_at", "id"),
+    )
+
+
+# M12 regression selection on the manual channel (FR-M12.01, FR-M12.02, FR-M12.04). An independent
+# reviewer freezes the exact approved revisions to rerun on one baseline. Rows never change.
+
+class RegressionScope(Base):
+    __tablename__ = "regression_scopes"
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id"))
+    code: Mapped[str]
+    baseline_id: Mapped[UUID] = mapped_column(ForeignKey("baselines.id"))
+    reviewer_id: Mapped[UUID]
+    rationale: Mapped[str]
+    scope_hash: Mapped[str]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "reviewer_id"], ["memberships.project_id", "memberships.id"]),
+        UniqueConstraint("project_id", "id"), UniqueConstraint("project_id", "code"),
+        CheckConstraint("btrim(rationale) <> ''", name="regression_scopes_rationale"),
+        Index("regression_scopes_created", "project_id", "created_at", "id"),
+    )
+
+
+class RegressionItem(Base):
+    __tablename__ = "regression_items"
+    project_id: Mapped[UUID]
+    scope_id: Mapped[UUID]
+    case_id: Mapped[UUID]
+    case_version_id: Mapped[UUID]
+    # included cases run. Excluded impact candidates are kept with the reviewer's reason.
+    decision: Mapped[str]
+    # impact: directly affected by the baseline change. discretionary: added by the reviewer.
+    basis: Mapped[str]
+    rank: Mapped[int | None]
+    reason: Mapped[str | None]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "scope_id"], ["regression_scopes.project_id", "regression_scopes.id"]),
+        ForeignKeyConstraint(["project_id", "case_id"], ["test_cases.project_id", "test_cases.id"]),
+        ForeignKeyConstraint(["case_id", "case_version_id"], ["case_versions.case_id", "case_versions.id"]),
+        UniqueConstraint("scope_id", "case_id"),
+        CheckConstraint("decision in ('included','excluded') AND basis in ('impact','discretionary') "
+                        "AND (basis = 'impact') = (rank IS NOT NULL) AND (rank IS NULL OR rank > 0) "
+                        "AND NOT (basis = 'discretionary' AND decision = 'excluded') "
+                        "AND ((basis = 'discretionary' OR decision = 'excluded') "
+                        "= (reason IS NOT NULL AND btrim(reason) <> ''))", name="regression_items_reason"),
     )

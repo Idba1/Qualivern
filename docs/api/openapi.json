@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Qualivern M01 to M05 workspace, requirements, generation, validation and independent case review",
-    "version": "1.10.0",
+    "version": "1.11.0",
     "description": "QV-005A. Browser sessions require secure cookies, CSRF and exact origin on mutations. Native sessions use bearer credentials. OAuth requires an explicit link to a provisioned account."
   },
   "servers": [
@@ -4474,7 +4474,7 @@
       "post": {
         "operationId": "createManualRun",
         "summary": "Assign a manual run",
-        "description": "FR-M07.02. Tester role only (D2: administrators assign testers, never with author or reviewer). Binds exact revisions approved on the current baseline to an active tester who was never involved with the case or its requirement.",
+        "description": "FR-M07.02. Tester role only (D2: administrators assign testers, never with author or reviewer). Binds exact revisions approved on the current baseline to an active tester who was never involved with the case or its requirement. M12: with scopeId, caseVersionIds must equal the current scope's included revisions.",
         "security": [
           {
             "WebCookie": [],
@@ -5697,6 +5697,312 @@
           }
         }
       }
+    },
+    "/projects/{projectId}/regression-candidates": {
+      "get": {
+        "operationId": "listRegressionCandidates",
+        "summary": "List regression candidates",
+        "description": "FR-M12.01. Project members. Approved cases of requirements the current baseline added or replaced, ranked by changed impact outcomes, plus unaffected approved cases and unresolved cases that cannot run.",
+        "security": [
+          {
+            "WebCookie": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List regression candidates",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegressionCandidates"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/regression-scopes": {
+      "get": {
+        "operationId": "listRegressionScopes",
+        "summary": "List regression scopes",
+        "description": "FR-M12.02. Project members.",
+        "security": [
+          {
+            "WebCookie": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Search"
+          },
+          {
+            "$ref": "#/components/parameters/Order"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List regression scopes",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegressionScopePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createRegressionScope",
+        "summary": "Freeze a regression scope",
+        "description": "FR-M12.02. Independent reviewer who never contributed to a changed requirement. Every affected case is included or excluded with a reason. Unaffected cases join only with a reason. Frozen at creation.",
+        "security": [
+          {
+            "WebCookie": [],
+            "Csrf": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Freeze a regression scope",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "Location": {
+                "description": "Created resource URI",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                },
+                "required": true
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegressionScope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegressionScopeInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{projectId}/regression-scopes/{scopeId}": {
+      "get": {
+        "operationId": "getRegressionScope",
+        "summary": "Get a regression scope and its comparison",
+        "description": "FR-M12.02, FR-M12.04. The frozen selection, its runs and a per-case comparison with the previous baseline's newest finished runs. Unobserved cases stay unobserved; selection never creates a pass.",
+        "security": [
+          {
+            "WebCookie": []
+          },
+          {
+            "NativeBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectId"
+          },
+          {
+            "$ref": "#/components/parameters/ScopeId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get a regression scope and its comparison",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegressionScope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          },
+          "default": {
+            "$ref": "#/components/responses/Edefault"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6149,6 +6455,16 @@
           "type": "string",
           "format": "uuid"
         }
+      },
+      "ScopeId": {
+        "name": "scopeId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "description": "scopeId"
       }
     },
     "responses": {
@@ -11470,6 +11786,30 @@
               "disabled"
             ],
             "description": "Evidence files wait for D4 storage, redaction and retention controls."
+          },
+          "scope": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "code"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -11487,7 +11827,8 @@
           "summary",
           "viewer",
           "cases",
-          "evidence"
+          "evidence",
+          "scope"
         ],
         "additionalProperties": false
       },
@@ -11505,8 +11846,19 @@
               "format": "uuid"
             },
             "minItems": 1,
-            "maxItems": 100,
+            "maxItems": 200,
             "uniqueItems": true
+          },
+          "scopeId": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -12166,6 +12518,671 @@
         "type": "object",
         "properties": {},
         "required": [],
+        "additionalProperties": false
+      },
+      "RegressionCandidates": {
+        "type": "object",
+        "properties": {
+          "baseline": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "sequence": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "sequence"
+            ],
+            "additionalProperties": false
+          },
+          "changedRequirements": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "affected": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "caseId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "caseCode": {
+                  "type": "string"
+                },
+                "caseVersionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "revision": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "requirementCode": {
+                  "type": "string"
+                },
+                "changedOutcomes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "rank": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "requirement_added",
+                      "requirement_changed",
+                      "outcome_changed"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "caseId",
+                "caseCode",
+                "caseVersionId",
+                "revision",
+                "title",
+                "requirementCode",
+                "changedOutcomes",
+                "rank",
+                "reasons"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "unaffected": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "caseId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "caseCode": {
+                  "type": "string"
+                },
+                "caseVersionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "revision": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "requirementCode": {
+                  "type": "string"
+                },
+                "changedOutcomes": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "caseId",
+                "caseCode",
+                "caseVersionId",
+                "revision",
+                "title",
+                "requirementCode",
+                "changedOutcomes"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "unresolved": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "caseId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "caseCode": {
+                  "type": "string"
+                },
+                "requirementCode": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "caseId",
+                "caseCode",
+                "requirementCode"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "viewer": {
+            "type": "object",
+            "properties": {
+              "canSelect": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "canSelect"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "baseline",
+          "changedRequirements",
+          "affected",
+          "unaffected",
+          "unresolved",
+          "viewer"
+        ],
+        "additionalProperties": false
+      },
+      "RegressionScope": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "scopeHash": {
+            "type": "string"
+          },
+          "baseline": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "sequence": {
+                "type": "integer"
+              },
+              "current": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "sequence",
+              "current"
+            ],
+            "additionalProperties": false
+          },
+          "reviewer": {
+            "type": "object",
+            "properties": {
+              "membershipId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "displayName": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "membershipId",
+              "displayName"
+            ],
+            "additionalProperties": false
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "caseId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "caseCode": {
+                  "type": "string"
+                },
+                "caseVersionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "revision": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "decision": {
+                  "type": "string",
+                  "enum": [
+                    "included",
+                    "excluded"
+                  ]
+                },
+                "basis": {
+                  "type": "string",
+                  "enum": [
+                    "impact",
+                    "discretionary"
+                  ]
+                },
+                "rank": {
+                  "oneOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reason": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "caseId",
+                "caseCode",
+                "caseVersionId",
+                "revision",
+                "title",
+                "decision",
+                "basis",
+                "rank",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "state": {
+                  "$ref": "#/components/schemas/RunState"
+                },
+                "outcome": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RunOutcome"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "code",
+                "state",
+                "outcome"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "comparison": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "caseId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "current": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "runId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "runCode": {
+                              "type": "string"
+                            },
+                            "caseVersionId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "outcome": {
+                              "$ref": "#/components/schemas/RunOutcome"
+                            }
+                          },
+                          "required": [
+                            "runId",
+                            "runCode",
+                            "caseVersionId",
+                            "outcome"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "previous": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "runId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "runCode": {
+                              "type": "string"
+                            },
+                            "caseVersionId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "outcome": {
+                              "$ref": "#/components/schemas/RunOutcome"
+                            }
+                          },
+                          "required": [
+                            "runId",
+                            "runCode",
+                            "caseVersionId",
+                            "outcome"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "change": {
+                      "type": "string",
+                      "enum": [
+                        "unobserved",
+                        "new",
+                        "regressed",
+                        "fixed",
+                        "same",
+                        "changed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "caseId",
+                    "current",
+                    "previous",
+                    "change"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "totals": {
+                "type": "object",
+                "properties": {
+                  "included": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "observed": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "passed": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "failed": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "incomplete": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "unobserved": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "regressed": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "fixed": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "new": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "included",
+                  "observed",
+                  "passed",
+                  "failed",
+                  "incomplete",
+                  "unobserved",
+                  "regressed",
+                  "fixed",
+                  "new"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "items",
+              "totals"
+            ],
+            "additionalProperties": false
+          },
+          "viewer": {
+            "type": "object",
+            "properties": {
+              "canRun": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "canRun"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "rationale",
+          "scopeHash",
+          "baseline",
+          "reviewer",
+          "createdAt",
+          "items",
+          "runs",
+          "comparison",
+          "viewer"
+        ],
+        "additionalProperties": false
+      },
+      "RegressionScopeSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "included": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "rationale",
+          "included",
+          "current",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "RegressionScopePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegressionScopeSummary"
+            }
+          },
+          "nextCursor": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "RegressionScopeInput": {
+        "type": "object",
+        "properties": {
+          "rationale": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 2000
+          },
+          "included": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "caseVersionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "reason": {
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "pattern": "\\S",
+                      "maxLength": 2000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "caseVersionId"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 200
+          },
+          "excluded": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "caseVersionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "reason": {
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "pattern": "\\S",
+                      "maxLength": 2000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "caseVersionId"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "rationale",
+          "included"
+        ],
         "additionalProperties": false
       }
     }

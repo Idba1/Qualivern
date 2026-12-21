@@ -22,7 +22,7 @@ from app import reviews
 from app.auth import Db, current_user
 from app.core import Problem
 from app.models import (
-    Assertion, Baseline, CaseAssessment, CaseDecision, CaseReview, CaseVersion, Defect, ImpactCheck,
+    Assertion, Baseline, CaseAssessment, CaseDecision, CaseReview, CaseVersion, Defect, ImpactCheck, RegressionScope,
     ImpactReconciliation, Membership, Requirement, ReviewDecision, RunCase, StepResult, TestCase,
     TestRun, TestStep, User, Validation,
 )
@@ -52,7 +52,9 @@ class RunPage(Page):
 class RunInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     assigneeId: UUID
-    caseVersionIds: list[UUID] = Field(min_length=1, max_length=100)
+    caseVersionIds: list[UUID] = Field(min_length=1, max_length=200)
+    # M12. A regression run must list exactly the scope's included revisions.
+    scopeId: UUID | None = None
 
 
 class AssignmentInput(BaseModel):
@@ -201,6 +203,8 @@ def _body(db, run, membership):
         "createdAt": run.created_at.isoformat(),
         "finishedAt": run.finished_at.isoformat() if run.finished_at else None,
         "totals": _totals(statuses), "summary": run.summary,
+        "scope": {"id": str(scope.id), "code": scope.code} if (scope := run.scope_id and db.get(RegressionScope, run.scope_id))
+        else None,
         "viewer": {"canRecord": open_ and membership.id == run.assigned_to,
                    "canReassign": open_ and run.state == "assigned",
                    # M09. The assignee drafts defects from failed steps while the baseline is current.
@@ -307,6 +311,14 @@ def create_run(projectId: UUID, payload: RunInput, request: Request, response: R
     lock_baseline(db, projectId)
     if len(set(payload.caseVersionIds)) != len(payload.caseVersionIds):
         raise Problem(422, "duplicate_case", errors=[{"pointer": "/caseVersionIds", "code": "duplicate"}])
+    # A scope from a replaced baseline is invalid before any revision is checked.
+    if payload.scopeId:
+        from app.regression import included_versions, load_scope  # M12 builds on this module.
+        scope = load_scope(db, projectId, payload.scopeId)
+        if scope.baseline_id != _current_baseline(db, projectId):
+            raise Problem(409, "scope_invalidated")
+        if set(payload.caseVersionIds) != included_versions(db, scope):
+            raise Problem(409, "scope_mismatch", errors=[{"pointer": "/caseVersionIds", "code": "not_scope"}])
     approved = set(db.scalars(reviews.approved_versions(projectId)))
     stale = [{"pointer": f"/caseVersionIds/{index}", "code": "not_approved"}
              for index, item in enumerate(payload.caseVersionIds) if item not in approved]
@@ -322,7 +334,7 @@ def create_run(projectId: UUID, payload: RunInput, request: Request, response: R
     count = db.scalar(select(func.count()).select_from(TestRun).where(TestRun.project_id == projectId))
     run = TestRun(id=uuid4(), project_id=projectId, code=f"RUN-{count + 1}",
                   baseline_id=_current_baseline(db, projectId), requested_by=membership.id,
-                  assigned_to=assignee.id)
+                  assigned_to=assignee.id, scope_id=payload.scopeId)
     db.add(run)
     db.flush()
     db.add_all(RunCase(project_id=projectId, run_id=run.id, case_id=case.id, case_version_id=version.id,
