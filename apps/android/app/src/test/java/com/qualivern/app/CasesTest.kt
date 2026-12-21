@@ -532,7 +532,7 @@ class CasesTest {
         "cases":[{"runCaseId":"rc1","caseId":"k1","caseCode":"TC-1","caseVersionId":"cv1","revision":1,"title":"Pay",
         "preconditions":null,"approved":true,"steps":[{"stepId":"s1","ordinal":1,"action":"Pay",
         "testData":[{"name":"seconds","value":"2"}],"expected":"Payment is confirmed",
-        "attempts":${if (result == "null") "[]" else "[$result]"},"result":$result,"defect":null}]}],"evidence":"disabled"}"""
+        "attempts":${if (result == "null") "[]" else "[$result]"},"result":$result,"defect":null}]}],"evidence":"disabled","scope":null}"""
     private val blocked = """{"id":"a1","attempt":1,"status":"blocked","expected":"Payment is confirmed","actual":null,
         "reason":"Sandbox down","recordedBy":"Casey","createdAt":"2026-12-22T10:30:00Z"}"""
 
@@ -695,5 +695,70 @@ class CasesTest {
         assertEquals("/api/v1/projects/one", request().path)
         assertEquals("/api/v1/projects/one/defects?sort=-created_at", request().path)
         assertEquals("BUG-1", state.defects!!.items.single().code)
+    }
+
+    private val candidatesJson = """{"baseline":{"id":"b2","sequence":2},"changedRequirements":1,
+        "affected":[{"caseId":"k2","caseCode":"TC-2","caseVersionId":"v2","revision":2,"title":"Receipt",
+        "requirementCode":"REQ-1","changedOutcomes":0,"rank":1,"reasons":["requirement_changed"]}],
+        "unaffected":[{"caseId":"k3","caseCode":"TC-3","caseVersionId":"v3","revision":1,"title":"Partial",
+        "requirementCode":"REQ-2","changedOutcomes":0}],"unresolved":[{"caseId":"k1","caseCode":"TC-1","requirementCode":"REQ-1"}],
+        "viewer":{"canSelect":true}}"""
+    private fun scopeJson(canRun: Boolean = false) = """{"id":"s1","code":"REG-1","rationale":"Cap raised","scopeHash":"h",
+        "baseline":{"id":"b2","sequence":2,"current":true},"reviewer":{"membershipId":"m1","displayName":"Jamie"},
+        "createdAt":"2026-12-22T10:00:00Z","items":[{"caseId":"k2","caseCode":"TC-2","caseVersionId":"v2","revision":2,
+        "title":"Receipt","decision":"included","basis":"impact","rank":1,"reason":null},{"caseId":"k3","caseCode":"TC-3",
+        "caseVersionId":"v3","revision":1,"title":"Partial","decision":"included","basis":"discretionary","rank":null,
+        "reason":"Shares the receipt"}],"runs":[],"comparison":{"items":[{"caseId":"k2","current":null,
+        "previous":{"runId":"r0","runCode":"RUN-1","caseVersionId":"v1","outcome":"passed"},"change":"unobserved"}],
+        "totals":{"included":2,"observed":0,"passed":0,"failed":0,"incomplete":0,"unobserved":2,"regressed":0,"fixed":0,"new":0}},
+        "viewer":{"canRun":$canRun}}"""
+
+    @Test fun reviewerFreezesAScopeWithReasons() = runBlocking {
+        signIn(reviewerProject)
+        reply(reviewerProject); reply(candidatesJson); reply("""{"items":[],"nextCursor":null}""")
+        model.regression()
+        var state = idle()
+        drain(3)
+        val candidates = state.candidates!!
+        assertTrue(candidates.viewer.canSelect)
+        // An unaffected case without a reason, or an empty rationale, never leaves the device.
+        val incomplete = scopeInput(candidates, "Cap raised", emptyMap(), mapOf("v3" to " "))
+        assertFalse(incomplete.valid)
+        model.freezeScope(scopeInput(candidates, " ", emptyMap(), emptyMap()))
+        assertEquals(state, idle())
+        val input = scopeInput(candidates, "Cap raised", emptyMap(), mapOf("v3" to "Shares the receipt"))
+        assertEquals(listOf("v2", "v3"), input.included.map { it.caseVersionId })
+        assertEquals(listOf(null, "Shares the receipt"), input.included.map { it.reason })
+        reply(scopeJson(), 201, tag = "s1")
+        model.freezeScope(input)
+        state = idle()
+        val sent = request()
+        assertEquals("/api/v1/projects/one/regression-scopes", sent.path)
+        val body = Json.parseToJsonElement(sent.body.readUtf8()).jsonObject
+        assertEquals("Cap raised", body["rationale"]!!.jsonPrimitive.content)
+        assertEquals(2, body["included"]!!.jsonArray.size)
+        assertEquals(Screen.Scope, state.screen)
+        assertEquals("REG-1", state.scope!!.value.code)
+        assertEquals("unobserved", state.scope!!.value.comparison.items.single().change)
+    }
+
+    @Test fun testerRunsExactlyTheScope() = runBlocking {
+        signIn(tester)
+        reply(tester); reply(scopeJson(canRun = true), tag = "s1")
+        reply("""{"items":[{"membershipId":"m2","displayName":"Casey"}]}""")
+        model.openScope("s1")
+        idle()
+        drain(3)
+        reply(runJson().replace("\"scope\":null", "\"scope\":{\"id\":\"s1\",\"code\":\"REG-1\"}")
+            .replace("\"cases\":[{\"runCaseId\":\"rc1\",\"caseId\":\"k1\",\"caseCode\":\"TC-1\",\"caseVersionId\":\"cv1\"",
+                "\"cases\":[{\"runCaseId\":\"rc1\",\"caseId\":\"k2\",\"caseCode\":\"TC-2\",\"caseVersionId\":\"v2\""),
+            201, tag = "r1")
+        model.runCommand(RunCommand.Create(ManualRunInput("m2", listOf("v2", "v3"), "s1")))
+        val state = idle()
+        val body = Json.parseToJsonElement(request().body.readUtf8()).jsonObject
+        assertEquals("s1", body["scopeId"]!!.jsonPrimitive.content)
+        assertEquals(listOf("v2", "v3"), body["caseVersionIds"]!!.jsonArray.map { it.jsonPrimitive.content })
+        // The returned run lists only one of the two scoped revisions, so the response is rejected.
+        assertNull(state.run)
     }
 }

@@ -108,6 +108,8 @@ internal fun Workspace(state: WorkspaceState, model: WorkspaceModel) {
                         state.screen == Screen.Run -> item { RunDetails(state, model) }
                         state.screen == Screen.Defects -> defectList(state, model)
                         state.screen == Screen.Defect -> item { DefectDetails(state, model) }
+                        state.screen == Screen.Regression -> regressionList(state, model)
+                        state.screen == Screen.Scope -> item { ScopeDetails(state, model) }
                     }
                     if (!pinned && signedIn) item { ScreenActions(state, model, back, leave) }
                 }
@@ -167,6 +169,7 @@ private fun Title(state: WorkspaceState) {
                 "M06   /   Requirement Traceability"
             state.screen == Screen.Runs || state.screen == Screen.Run -> "M07   /   Manual Testing"
             state.screen == Screen.Defects || state.screen == Screen.Defect -> "M09   /   Bug Reporter"
+            state.screen == Screen.Regression || state.screen == Screen.Scope -> "M12   /   Regression Testing"
             else -> "M01   /   Project Workspace"
         }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)

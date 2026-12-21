@@ -21,6 +21,7 @@ enum class Screen(val title: String) {
     Reviews("Case reviews"), Review("Case review"),
     Trace("Traceability"), BaselineImpact("Baseline impact"), Impact("Impact comparison"),
     Runs("Manual runs"), Run("Manual run"), Defects("Defects"), Defect("Defect"),
+    Regression("Regression"), Scope("Regression scope"),
 }
 
 val Screen.caseArea get() = this in setOf(Screen.Cases, Screen.Case, Screen.CaseEdit)
@@ -95,6 +96,10 @@ data class WorkspaceState(
     val defects: DefectPage? = null,
     val defectId: String? = null,
     val defect: Version<Defect>? = null,
+    val candidates: RegressionCandidates? = null,
+    val scopes: Page<ScopeSummary>? = null,
+    val scopeId: String? = null,
+    val scope: Version<RegressionScope>? = null,
 ) {
     // D2: authors and reviewers cannot test, so the tester role is never combined with either.
     val tester get() = project?.roles?.contains("tester") == true
@@ -164,6 +169,9 @@ private val conflictMessages = mapOf(
     "defect_closed" to "This defect is no longer a draft. It is read-only.",
     "source_changed" to "A later attempt replaced this failure. Record the failure again before reporting it.",
     "defect_incomplete" to "Set severity and priority before confirming.",
+    "selection_incomplete" to "Include or exclude every affected case.",
+    "scope_invalidated" to "A newer baseline replaced this scope.",
+    "scope_mismatch" to "The run must list exactly the scope's included cases.",
 )
 private fun String?.searchText() = this?.trim()?.takeIf { it.isNotEmpty() }
 
@@ -470,6 +478,12 @@ class WorkspaceModel(
                         ui = ui.copy(library = if (tester) repository.manualLibrary(id) else null,
                             testers = if (tester) repository.testers(id) else emptyList(), runs = repository.runs(id, null))
                     }
+                    Screen.Regression -> ui = ui.copy(candidates = repository.regressionCandidates(id),
+                        scopes = repository.regressionScopes(id, null))
+                    Screen.Scope -> {
+                        val incoming = repository.regressionScope(id, checkNotNull(ui.scopeId))
+                        ui = ui.copy(scope = incoming, testers = if (incoming.value.viewer.canRun) repository.testers(id) else emptyList())
+                    }
                     Screen.Defects -> ui = ui.copy(defects = repository.defects(id, null))
                     Screen.Defect -> ui = ui.copy(defect = repository.defect(id, checkNotNull(ui.defectId)), conflict = false)
                     Screen.Run -> {
@@ -536,6 +550,12 @@ class WorkspaceModel(
     fun trace(filter: TraceFilter = TraceFilter()) = go(ui.copy(screen = Screen.Trace, traceFilter = filter, trace = null))
     fun runs() = go(ui.copy(screen = Screen.Runs, runs = null, library = null, runId = null, run = null))
     fun openRun(id: String) = go(ui.copy(screen = Screen.Run, runId = id, run = null))
+    fun regression() = go(ui.copy(screen = Screen.Regression, candidates = null, scopes = null, scopeId = null, scope = null))
+    fun openScope(id: String) = go(ui.copy(screen = Screen.Scope, scopeId = id, scope = null))
+    fun freezeScope(input: ScopeInput) {
+        if (ui.busy || ui.uncertain || ui.offline || ui.candidates?.viewer?.canSelect != true || !input.valid) return
+        send(WriteIntent(input, "projects/${ui.projectId}/regression-scopes", null))
+    }
     fun defects() = go(ui.copy(screen = Screen.Defects, defects = null, defectId = null, defect = null))
     fun openDefect(id: String) = go(ui.copy(screen = Screen.Defect, defectId = id, defect = null))
     fun defectCommand(command: DefectCommand) {
@@ -560,7 +580,7 @@ class WorkspaceModel(
         if (ui.busy || ui.uncertain || ui.offline) return
         val current = ui.run
         val allowed = when (command) {
-            is RunCommand.Create -> ui.tester && command.input.caseVersionIds.isNotEmpty()
+            is RunCommand.Create -> (ui.tester || ui.scope?.value?.viewer?.canRun == true) && command.input.caseVersionIds.isNotEmpty()
             is RunCommand.Reassign -> current?.value?.viewer?.canReassign == true && !ui.conflict
             is RunCommand.Record -> current?.value?.viewer?.canRecord == true && command.input.valid
             is RunCommand.Complete -> current?.value?.viewer?.canRecord == true && !ui.conflict
@@ -696,7 +716,9 @@ class WorkspaceModel(
             Screen.Settings, Screen.Members, Screen.Requirements -> open(checkNotNull(ui.projectId))
             Screen.Access -> members()
             Screen.Requirement -> requirements()
-            Screen.Cases, Screen.Reviews, Screen.Trace, Screen.Runs, Screen.Defects -> open(checkNotNull(ui.projectId))
+            Screen.Cases, Screen.Reviews, Screen.Trace, Screen.Runs, Screen.Defects, Screen.Regression ->
+                open(checkNotNull(ui.projectId))
+            Screen.Scope -> regression()
             Screen.Defect -> defects()
             Screen.Run -> runs()
             Screen.BaselineImpact -> trace(ui.traceFilter)
@@ -719,6 +741,10 @@ class WorkspaceModel(
             val current = checkNotNull(ui.queue)
             val page = repository.reviews(checkNotNull(ui.projectId), ui.reviewFilter, checkNotNull(current.nextCursor))
             ui = ui.copy(queue = page.copy(items = (current.items + page.items).distinctBy { it.id }))
+        } else if (ui.screen == Screen.Regression) {
+            val current = checkNotNull(ui.scopes)
+            val page = repository.regressionScopes(checkNotNull(ui.projectId), checkNotNull(current.nextCursor))
+            ui = ui.copy(scopes = page.copy(items = (current.items + page.items).distinctBy { it.id }))
         } else if (ui.screen == Screen.Defects) {
             val current = checkNotNull(ui.defects)
             val page = repository.defects(checkNotNull(ui.projectId), checkNotNull(current.nextCursor))
@@ -886,6 +912,13 @@ class WorkspaceModel(
                     ui = ui.copy(uncertain = false, impact = saved, baselineImpact = null, trace = null,
                         notice = if (value.input.decision == "map") "Mapping recorded. The case still needs a rebase, " +
                             "fresh validation and fresh review." else "Clarification requested. The item stays held.")
+                }
+                is ScopeInput -> {
+                    val saved = repository.freezeScope(checkNotNull(id), intent, value)
+                    pending = null
+                    ui = ui.copy(uncertain = false, screen = Screen.Scope, scopeId = saved.value.id, scope = saved,
+                        candidates = null, scopes = null, notice = "Scope ${saved.value.code} frozen.",
+                        testers = if (saved.value.viewer.canRun) repository.testers(checkNotNull(id)) else emptyList())
                 }
                 is DefectCommand -> {
                     val saved = repository.defectCommand(checkNotNull(id), intent, value)

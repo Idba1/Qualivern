@@ -596,6 +596,26 @@ interface WorkspaceApi {
         @Header("Idempotency-Key") key: String, @Header("If-Match") tag: String, @Body body: DefectDecisionInput,
     ): Response<Defect>
 
+    @GET("projects/{projectId}/regression-candidates")
+    suspend fun regressionCandidates(@Header("Authorization") auth: String, @Path("projectId") id: String): Response<RegressionCandidates>
+
+    @GET("projects/{projectId}/regression-scopes")
+    suspend fun regressionScopes(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Query("sort") order: String,
+        @Query("cursor") cursor: String?,
+    ): Response<Page<ScopeSummary>>
+
+    @GET("projects/{projectId}/regression-scopes/{scopeId}")
+    suspend fun regressionScope(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("scopeId") scopeId: String,
+    ): Response<RegressionScope>
+
+    @POST("projects/{projectId}/regression-scopes")
+    suspend fun freezeScope(
+        @Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Header("Idempotency-Key") key: String, @Body body: ScopeInput,
+    ): Response<RegressionScope>
+
     @GET("projects/{projectId}/trace")
     suspend fun trace(
         @Header("Authorization") auth: String, @Path("projectId") id: String,
@@ -840,7 +860,7 @@ class WorkspaceRepository(private val api: WorkspaceApi) {
     suspend fun run(id: String, runId: String) = api.run(auth, id, runId).versioned().runIn(runId)
     suspend fun runCommand(id: String, intent: WriteIntent, command: RunCommand) = when (command) {
         is RunCommand.Create -> api.createRun(auth, id, intent.key, command.input).versioned().also { saved ->
-            if (saved.value.assignee.membershipId != command.input.assigneeId ||
+            if (saved.value.assignee.membershipId != command.input.assigneeId || saved.value.scope?.id != command.input.scopeId ||
                 saved.value.cases.map { it.caseVersionId }.toSet() != command.input.caseVersionIds.toSet()) throw ApiError(502)
         }
         is RunCommand.Reassign -> api.reassignRun(auth, id, command.runId, intent.key, checkNotNull(intent.tag),
@@ -849,6 +869,17 @@ class WorkspaceRepository(private val api: WorkspaceApi) {
         is RunCommand.Complete -> api.completeRun(auth, id, command.runId, intent.key, checkNotNull(intent.tag),
             RunCompletionInput()).versioned().runIn(command.runId)
     }
+    suspend fun regressionCandidates(id: String) = api.regressionCandidates(auth, id).read()
+    suspend fun regressionScopes(id: String, cursor: String?) = api.regressionScopes(auth, id, "-created_at", cursor).read()
+    suspend fun regressionScope(id: String, scopeId: String) = api.regressionScope(auth, id, scopeId).versioned().also {
+        if (it.value.id != scopeId) throw ApiError(403)
+    }
+    suspend fun freezeScope(id: String, intent: WriteIntent, value: ScopeInput) =
+        api.freezeScope(auth, id, intent.key, value).versioned().also { saved ->
+            // The frozen list must be exactly what the reviewer chose.
+            val sent = (value.included.map { it.caseVersionId to "included" } + value.excluded.map { it.caseVersionId to "excluded" }).toSet()
+            if (saved.value.items.map { it.caseVersionId to it.decision }.toSet() != sent) throw ApiError(502)
+        }
     suspend fun defects(id: String, cursor: String?) = api.defects(auth, id, "-created_at", cursor).read()
     private fun Version<Defect>.defectIn(defectId: String?) =
         also { if (defectId != null && it.value.id != defectId) throw ApiError(403) }

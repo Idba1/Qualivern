@@ -79,11 +79,14 @@ data class Run(
     val id: String, val code: String, val channel: String, val state: String, val outcome: String?,
     val baseline: RunBaseline, val requestedBy: RunPerson, val assignee: RunPerson, val createdAt: String,
     val finishedAt: String?, val totals: RunTotals, val summary: RunOutcomeSummary?, val viewer: RunViewer,
-    val cases: List<RunCase>, val evidence: String,
+    val cases: List<RunCase>, val evidence: String, val scope: RunScopeLink?,
 )
 
 @Serializable
-data class ManualRunInput(val assigneeId: String, val caseVersionIds: List<String>)
+data class RunScopeLink(val id: String, val code: String)
+
+@Serializable
+data class ManualRunInput(val assigneeId: String, val caseVersionIds: List<String>, val scopeId: String? = null)
 
 @Serializable
 data class RunAssignmentInput(val assigneeId: String)
@@ -168,6 +171,7 @@ internal fun RunDetails(state: WorkspaceState, model: WorkspaceModel) {
             Text("Unresolved steps", style = MaterialTheme.typography.titleSmall)
             unresolved.forEach { Secondary("${it.caseCode} step ${it.step}: ${it.status.statusText()}") }
         }
+        run.scope?.let { scope -> Entry("Regression run for ${scope.code}", "Open the scope", state.mayEdit) { model.openScope(scope.id) } }
         Secondary("Evidence files are disabled until storage, redaction and retention controls are approved.")
     }
     if (run.viewer.canReassign) ReassignPanel(state, model, run)
