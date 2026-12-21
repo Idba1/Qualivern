@@ -87,6 +87,11 @@ def exercise():
             page.locator("#role").select_option("independent_reviewer")
             button("Save access").click()
             page.locator("#role").wait_for(state="hidden")
+            # D2: administrators assign testers too. Casey never writes or reviews, so Casey may test.
+            button("Edit access for Casey").click()
+            page.locator("#role").select_option("tester")
+            button("Save access").click()
+            page.locator("#role").wait_for(state="hidden")
             button("Edit access for Jamie").wait_for()
             snapshot("members", [SIZES[1], SIZES[-1]])
             # M02: create, analyze, clarify and submit a requirement in the seeded workspace.
@@ -271,6 +276,42 @@ def exercise():
             visible("Approved by an independent reviewer on the current baseline.")
             assert page.get_by_role("button", name="Export").is_disabled()
             snapshot("trace")
+            # M07: Casey assigns the approved case to themself, records every step and finishes the run.
+            button("Sign out").click()
+            visible("Sign in to Qualivern")
+            login(inputs["tester_password"], inputs["tester_email"])
+            page.get_by_text("Review workspace", exact=True).first.click()
+            link("Manual runs").click()
+            library = page.get_by_role("list", name="Approved case revisions")
+            library.get_by_text("Timely confirmation", exact=False).wait_for()
+            assert library.get_by_role("checkbox").count() == 1
+            library.get_by_role("checkbox").check()
+            page.get_by_label("Tester", exact=True).select_option(label="Casey")
+            snapshot("run-library", [SIZES[0], SIZES[-1]])
+            page.get_by_role("button", name="Assign run (1)").click()
+            page.get_by_role("heading", name="RUN-1").wait_for()
+            steps = page.get_by_role("group", name=re.compile(r"^Record step \d+$"))
+            count = steps.count()
+            assert count >= 1, count
+            for index in range(count):
+                group = page.get_by_role("group", name=f"Record step {index + 1}")
+                if index == 0:
+                    group.get_by_label("Result").select_option("passed")
+                    group.get_by_label("Actual result").fill("Confirmation appeared after 2 seconds.")
+                else:
+                    group.get_by_label("Result").select_option("blocked")
+                    group.get_by_label("Reason").fill("Payment sandbox unavailable.")
+                group.get_by_role("button", name="Save result").click()
+                page.get_by_role("group", name=f"Correct step {index + 1}").wait_for()
+            button("Finish run").click()
+            page.get_by_role("button", name="Finish run").wait_for(state="detached")
+            outcome = "Passed" if count == 1 else "Incomplete"
+            assert page.locator(".page-title .tag").inner_text() == outcome, outcome
+            if count > 1:
+                page.get_by_role("heading", name="Unresolved steps").wait_for()
+            snapshot("run-finished", [SIZES[0], SIZES[-1]])
+            link("Traceability").click()
+            page.get_by_role("link", name="RUN-1").wait_for()
             # M06 impact: Morgan changes the criterion from 3 to 5 seconds and submits it.
             button("Sign out").click()
             visible("Sign in to Qualivern")
@@ -378,18 +419,24 @@ def run():
         probe.bind(("127.0.0.1", 8443))
     engine = create_engine(m01.environment("test", migration=True)["MIGRATION_DATABASE_URL"],
                            hide_parameters=True)
-    uid, peer, project_id = uuid4(), uuid4(), uuid4()
+    uid, peer, tester, project_id = uuid4(), uuid4(), uuid4(), uuid4()
     email = f"qa-{uid.hex}@example.com"
     password = secrets.token_urlsafe(24)
     reviewer_email = f"qa-{peer.hex}@example.com"
     reviewer_password = secrets.token_urlsafe(24)
+    tester_email = f"qa-{tester.hex}@example.com"
+    tester_password = secrets.token_urlsafe(24)
     with Session(engine) as db, db.begin():
         assert db.scalar(text("SELECT current_database()")) == "qualivern_test"
-        db.add_all([m.User(id=uid, display_name="Morgan"), m.User(id=peer, display_name="Jamie")])
+        db.add_all([m.User(id=uid, display_name="Morgan"), m.User(id=peer, display_name="Jamie"),
+                    m.User(id=tester, display_name="Casey")])
         db.flush()
         db.add_all([m.AuthIdentity(user_id=uid, email_normalized=email, password_hash=hash_password(password)),
                     m.AuthIdentity(user_id=peer, email_normalized=reviewer_email,
                                    password_hash=hash_password(reviewer_password)),
+                    m.AuthIdentity(user_id=tester, email_normalized=tester_email,
+                                   password_hash=hash_password(tester_password)),
+                    m.Appearance(user_id=tester),
                     m.AccountGrant(user_id=uid, capability="create_project", policy_version=POLICY),
                     m.Appearance(user_id=uid), m.Appearance(user_id=peer),
                     m.Project(id=project_id, name="Review workspace", creator_id=uid,
@@ -397,7 +444,7 @@ def run():
                               governance_policy_id=INDEPENDENT, policy_version=POLICY)])
         db.flush()
         # Morgan also authors in the seeded workspace so the M02 flow can run.
-        for user, roles in ((uid, ["member", "administrator", "author"]), (peer, ["member"])):
+        for user, roles in ((uid, ["member", "administrator", "author"]), (peer, ["member"]), (tester, ["member"])):
             member = m.Membership(user_id=user, project_id=project_id)
             db.add(member)
             db.flush()
@@ -424,7 +471,8 @@ def run():
             raise RuntimeError("QA server did not start")
         subprocess.run(["py", "-3.13", str(Path(__file__).resolve()), "--driver"],
                        input=json.dumps(dict(email=email, password=password, reviewer_email=reviewer_email,
-                                             reviewer_password=reviewer_password)), text=True, check=True)
+                                             reviewer_password=reviewer_password, tester_email=tester_email,
+                                             tester_password=tester_password)), text=True, check=True)
         with Session(engine) as db:
             assert db.scalar(select(m.Project.name).where(m.Project.creator_id == uid,
                                                           m.Project.id != project_id)) == "Checkout QA"
@@ -463,6 +511,17 @@ def run():
             assert mapping == ("map", peer), mapping
             assert db.scalar(select(func.count()).select_from(m.CaseVersion).where(
                 m.CaseVersion.project_id == project_id, m.CaseVersion.origin == "rebased")) == 1
+            # M07: Casey's run is finished, every step has one result and none came from anyone else.
+            run = db.execute(select(m.TestRun.outcome, m.Membership.user_id).join(
+                m.Membership, m.Membership.id == m.TestRun.assigned_to).where(m.TestRun.project_id == project_id)).one()
+            assert run.user_id == tester and run.outcome in ("passed", "incomplete"), run
+            recorders = db.execute(select(m.StepResult.attempt, m.Membership.user_id).join(
+                m.Membership, m.Membership.id == m.StepResult.recorded_by).where(
+                m.StepResult.project_id == project_id)).all()
+            assert recorders and all(row == (1, tester) for row in recorders), recorders
+            assert db.scalar(select(m.MembershipRole.role).join(m.Membership).where(
+                m.Membership.user_id == tester, m.Membership.project_id == project_id,
+                m.MembershipRole.ended_at.is_(None), m.MembershipRole.role != "member")) == "tester"
             assert db.scalar(select(m.BaselineItem.requirement_version_id).join(m.Baseline).where(
                 m.Baseline.project_id == project_id, m.Baseline.superseded_at.is_(None))) is not None
             assert db.scalar(select(m.Clarification.id).where(m.Clarification.project_id == project_id))
@@ -474,12 +533,12 @@ def run():
             process.terminate()
             process.wait(timeout=15)
         # Only remove the test records belonging to the random IDs created above.
-        cleanup(engine, uid, peer)
+        cleanup(engine, uid, peer, tester)
         engine.dispose()
 
 
-def cleanup(engine, uid, peer):
-    """Remove only the synthetic records owned by these two QA accounts. run() has set the import path."""
+def cleanup(engine, uid, *peers):
+    """Remove only the synthetic records owned by these QA accounts. run() has set the import path."""
     from sqlalchemy import select, text
     from sqlalchemy.orm import Session
     from app import models as m
@@ -490,6 +549,8 @@ def cleanup(engine, uid, peer):
         cases = select(m.CaseVersion.id).where(m.CaseVersion.project_id.in_(projects))
         attempts = select(m.Validation.id).where(m.Validation.project_id.in_(projects))
         impacts = select(m.ImpactCheck.id).where(m.ImpactCheck.project_id.in_(projects))
+        for model in (m.StepResult, m.RunCase, m.TestRun):
+            db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
         db.query(m.ImpactLink).filter(m.ImpactLink.impact_id.in_(impacts)).delete(synchronize_session=False)
         db.query(m.ImpactReconciliation).filter(m.ImpactReconciliation.project_id.in_(projects)).delete(
             synchronize_session=False)
@@ -521,13 +582,13 @@ def cleanup(engine, uid, peer):
             db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
         for model in (m.MembershipRole, m.Membership, m.AuditEvent, m.Receipt):
             db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
-        for actor in (uid, peer):
+        for actor in (uid, *peers):
             db.query(m.AuditEvent).filter_by(actor_id=actor).delete()
             db.query(m.Receipt).filter_by(actor_id=actor).delete()
         db.query(m.Project).filter_by(creator_id=uid).delete()
         for model in (m.LoginSession, m.AccountGrant, m.Appearance, m.AuthIdentity):
-            db.query(model).filter(model.user_id.in_([uid, peer])).delete()
-        db.query(m.User).filter(m.User.id.in_([uid, peer])).delete()
+            db.query(model).filter(model.user_id.in_([uid, *peers])).delete()
+        db.query(m.User).filter(m.User.id.in_([uid, *peers])).delete()
 
 
 

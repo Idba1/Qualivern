@@ -57,7 +57,7 @@ function RunRows({ project, path }: { project: Project; path: string }) {
   return <>
     <ul className="trace-cases" aria-label="Manual runs">{items.map(run => <li key={run.id}>
       <div><Link to={base(project) + '/runs/' + run.id}><strong>{run.code}</strong></Link>
-        <small> {run.caseCount} {run.caseCount === 1 ? 'case' : 'cases'} · {name(run.assignee)}</small></div>
+        <p className="help-text">{run.caseCount} {run.caseCount === 1 ? 'case' : 'cases'} · {name(run.assignee)}</p></div>
       <RunTag state={run.state} outcome={run.outcome}/>
     </li>)}</ul>
     {controls}
@@ -108,8 +108,8 @@ function ManualLibrary({ project }: { project: Project }) {
           }}/>
           <span><strong>{item.caseCode}</strong> · {item.title}</span>
         </label>
-        <small>{item.requirementCode} · revision {item.revision} · {label(item.category)}
-          {item.openRuns > 0 && ` · in ${item.openRuns} open ${item.openRuns === 1 ? 'run' : 'runs'}`}</small></div>
+        <p className="help-text">{item.requirementCode} · revision {item.revision} · {label(item.category)}
+          {item.openRuns > 0 && ` · in ${item.openRuns} open ${item.openRuns === 1 ? 'run' : 'runs'}`}</p></div>
       </li>)}</ul>
       {controls}
     </>}
@@ -125,7 +125,7 @@ function ManualLibrary({ project }: { project: Project }) {
       : code === 'assignee_not_tester' ? 'Choose an active member with the tester role.'
       : create.error.message}</Notice>}
     <div className="actions">
-      <button type="button" disabled={!selected.length || !assignee || create.busy || offline} onClick={assign}>
+      <button type="button" className="primary" disabled={!selected.length || !assignee || create.busy || offline} onClick={assign}>
         <PlayCircle/>Assign run ({selected.length})</button>
       {selected.length > 0 && <button type="button" className="ghost" onClick={() => setChosen({})}><X/>Clear selection</button>}
     </div>
@@ -266,6 +266,6 @@ function Finish({ path, current, onSaved, reload }: {
     {stale && <div className="stack"><Notice>The run changed since you opened it.</Notice>
       <button type="button" className="secondary fit" onClick={reload}>Reload run</button></div>}
     {save.error && !stale && <Notice>{save.error.message}</Notice>}
-    <button type="button" className="fit" disabled={save.busy || offline} onClick={send}>Finish run</button>
+    <button type="button" className="primary fit" disabled={save.busy || offline} onClick={send}>Finish run</button>
   </section>
 }
