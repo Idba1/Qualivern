@@ -21,7 +21,7 @@ enum class Screen(val title: String) {
     Reviews("Case reviews"), Review("Case review"),
     Trace("Traceability"), BaselineImpact("Baseline impact"), Impact("Impact comparison"),
     Runs("Manual runs"), Run("Manual run"), Defects("Defects"), Defect("Defect"),
-    Regression("Regression"), Scope("Regression scope"), Readiness("Release readiness"),
+    Regression("Regression"), Scope("Regression scope"), Readiness("Release readiness"), Reports("Reports"), Report("Report preview"),
 }
 
 val Screen.caseArea get() = this in setOf(Screen.Cases, Screen.Case, Screen.CaseEdit)
@@ -101,6 +101,10 @@ data class WorkspaceState(
     val scopeId: String? = null,
     val scope: Version<RegressionScope>? = null,
     val readiness: Readiness? = null,
+    val reports: Page<ReportSummary>? = null,
+    val reportBaselines: List<TraceBaseline> = emptyList(),
+    val reportId: String? = null,
+    val report: Version<ReportPreview>? = null,
 ) {
     // D2: authors and reviewers cannot test, so the tester role is never combined with either.
     val tester get() = project?.roles?.contains("tester") == true
@@ -480,6 +484,9 @@ class WorkspaceModel(
                             testers = if (tester) repository.testers(id) else emptyList(), runs = repository.runs(id, null))
                     }
                     Screen.Readiness -> ui = ui.copy(readiness = repository.readiness(id))
+                    Screen.Reports -> ui = ui.copy(reports = repository.reports(id, null),
+                        reportBaselines = repository.trace(id, TraceFilter()).baselines)
+                    Screen.Report -> ui = ui.copy(report = repository.report(id, checkNotNull(ui.reportId)))
                     Screen.Regression -> ui = ui.copy(candidates = repository.regressionCandidates(id),
                         scopes = repository.regressionScopes(id, null))
                     Screen.Scope -> {
@@ -553,6 +560,16 @@ class WorkspaceModel(
     fun runs() = go(ui.copy(screen = Screen.Runs, runs = null, library = null, runId = null, run = null))
     fun openRun(id: String) = go(ui.copy(screen = Screen.Run, runId = id, run = null))
     fun readiness() = go(ui.copy(screen = Screen.Readiness, readiness = null))
+    fun reports() = go(ui.copy(screen = Screen.Reports, reports = null, reportId = null, report = null))
+    fun openReport(id: String) = go(ui.copy(screen = Screen.Report, reportId = id, report = null))
+    fun freezeReport(input: ReportInput) {
+        if (ui.busy || ui.uncertain || ui.offline || input.template !in reportTemplates) return
+        send(WriteIntent(input, "projects/${ui.projectId}/report-previews", null))
+    }
+    fun openReportLink(link: String) {
+        val (kind, id) = link.split('/', limit = 2).takeIf { it.size == 2 } ?: return
+        when (kind) { "runs" -> openRun(id); "defects" -> openDefect(id); "cases" -> openCase(id) }
+    }
     fun regression() = go(ui.copy(screen = Screen.Regression, candidates = null, scopes = null, scopeId = null, scope = null))
     fun openScope(id: String) = go(ui.copy(screen = Screen.Scope, scopeId = id, scope = null))
     fun freezeScope(input: ScopeInput) {
@@ -719,8 +736,9 @@ class WorkspaceModel(
             Screen.Settings, Screen.Members, Screen.Requirements -> open(checkNotNull(ui.projectId))
             Screen.Access -> members()
             Screen.Requirement -> requirements()
-            Screen.Cases, Screen.Reviews, Screen.Trace, Screen.Runs, Screen.Defects, Screen.Regression, Screen.Readiness ->
-                open(checkNotNull(ui.projectId))
+            Screen.Cases, Screen.Reviews, Screen.Trace, Screen.Runs, Screen.Defects, Screen.Regression, Screen.Readiness,
+            Screen.Reports -> open(checkNotNull(ui.projectId))
+            Screen.Report -> reports()
             Screen.Scope -> regression()
             Screen.Defect -> defects()
             Screen.Run -> runs()
@@ -744,6 +762,10 @@ class WorkspaceModel(
             val current = checkNotNull(ui.queue)
             val page = repository.reviews(checkNotNull(ui.projectId), ui.reviewFilter, checkNotNull(current.nextCursor))
             ui = ui.copy(queue = page.copy(items = (current.items + page.items).distinctBy { it.id }))
+        } else if (ui.screen == Screen.Reports) {
+            val current = checkNotNull(ui.reports)
+            val page = repository.reports(checkNotNull(ui.projectId), checkNotNull(current.nextCursor))
+            ui = ui.copy(reports = page.copy(items = (current.items + page.items).distinctBy { it.id }))
         } else if (ui.screen == Screen.Regression) {
             val current = checkNotNull(ui.scopes)
             val page = repository.regressionScopes(checkNotNull(ui.projectId), checkNotNull(current.nextCursor))
@@ -915,6 +937,12 @@ class WorkspaceModel(
                     ui = ui.copy(uncertain = false, impact = saved, baselineImpact = null, trace = null,
                         notice = if (value.input.decision == "map") "Mapping recorded. The case still needs a rebase, " +
                             "fresh validation and fresh review." else "Clarification requested. The item stays held.")
+                }
+                is ReportInput -> {
+                    val saved = repository.freezeReport(checkNotNull(id), intent, value)
+                    pending = null
+                    ui = ui.copy(uncertain = false, screen = Screen.Report, reportId = saved.value.id, report = saved,
+                        reports = null, notice = "Preview ${saved.value.code} frozen.")
                 }
                 is ScopeInput -> {
                     val saved = repository.freezeScope(checkNotNull(id), intent, value)

@@ -49,6 +49,7 @@ internal fun ScreenActions(
                     if (state.project != null) Action("Defects", state.mayEdit, model::defects, secondary = true)
                     if (state.project != null) Action("Regression", state.mayEdit, model::regression, secondary = true)
                     if (state.project != null) Action("Release readiness", state.mayEdit, model::readiness, secondary = true)
+                    if (state.project != null) Action("Reports", state.mayEdit, model::reports, secondary = true)
                 if (state.reviewer) Action("Case reviews", state.mayEdit, { model.reviews() }, secondary = true)
                     if (state.project != null) Action("Project settings", state.mayEdit, model::settings, secondary = true)
                     Action("Switch project", state.mayEdit, model::projects, secondary = true)
@@ -90,7 +91,7 @@ internal fun ScreenActions(
                     if (state.author && value != null) Action("Edit", state.mayEdit && !state.offline, model::editRequirement, secondary = true)
                     Action("Back to requirements", !state.busy, back, secondary = true)
                 }
-                Screen.Cases, Screen.Reviews, Screen.Trace, Screen.Readiness -> Action("Back to dashboard", !state.busy, back, secondary = true)
+                Screen.Cases, Screen.Reviews, Screen.Trace, Screen.Readiness, Screen.Reports -> Action("Back to dashboard", !state.busy, back, secondary = true)
                 Screen.BaselineImpact -> Action("Back to traceability", !state.busy, back, secondary = true)
                 Screen.Impact -> Action("Back to baseline impact", !state.busy, back, secondary = true)
                 Screen.Review -> Action(if (state.fromQueue && state.reviewer) "Back to case reviews" else "Back to test case",

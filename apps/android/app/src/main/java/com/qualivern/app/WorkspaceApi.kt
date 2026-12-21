@@ -616,6 +616,23 @@ interface WorkspaceApi {
         @Header("Idempotency-Key") key: String, @Body body: ScopeInput,
     ): Response<RegressionScope>
 
+    @GET("projects/{projectId}/report-previews")
+    suspend fun reports(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Query("sort") order: String,
+        @Query("cursor") cursor: String?,
+    ): Response<Page<ReportSummary>>
+
+    @GET("projects/{projectId}/report-previews/{reportId}")
+    suspend fun report(
+        @Header("Authorization") auth: String, @Path("projectId") id: String, @Path("reportId") reportId: String,
+    ): Response<ReportPreview>
+
+    @POST("projects/{projectId}/report-previews")
+    suspend fun freezeReport(
+        @Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Header("Idempotency-Key") key: String, @Body body: ReportInput,
+    ): Response<ReportPreview>
+
     @GET("projects/{projectId}/readiness")
     suspend fun readiness(@Header("Authorization") auth: String, @Path("projectId") id: String): Response<Readiness>
 
@@ -872,6 +889,16 @@ class WorkspaceRepository(private val api: WorkspaceApi) {
         is RunCommand.Complete -> api.completeRun(auth, id, command.runId, intent.key, checkNotNull(intent.tag),
             RunCompletionInput()).versioned().runIn(command.runId)
     }
+    suspend fun reports(id: String, cursor: String?) = api.reports(auth, id, "-created_at", cursor).read()
+    suspend fun report(id: String, reportId: String) = api.report(auth, id, reportId).versioned().also {
+        if (it.value.id != reportId || !it.value.protected) throw ApiError(502)
+    }
+    suspend fun freezeReport(id: String, intent: WriteIntent, value: ReportInput) =
+        api.freezeReport(auth, id, intent.key, value).versioned().also { saved ->
+            // The snapshot must describe the template and baseline that were asked for.
+            if (saved.value.template != value.template || !saved.value.protected ||
+                (value.baselineId != null && saved.value.baseline.id != value.baselineId)) throw ApiError(502)
+        }
     suspend fun readiness(id: String) = api.readiness(auth, id).read().also { if (!it.withheld) throw ApiError(502) }
     suspend fun regressionCandidates(id: String) = api.regressionCandidates(auth, id).read()
     suspend fun regressionScopes(id: String, cursor: String?) = api.regressionScopes(auth, id, "-created_at", cursor).read()

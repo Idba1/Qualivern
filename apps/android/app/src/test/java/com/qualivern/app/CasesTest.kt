@@ -787,4 +787,36 @@ class CasesTest {
         state = idle()
         assertNull(state.readiness)
     }
+
+    private fun reportJson(baseline: String = "b1", distribution: String = "disabled") = """{"id":"p1","code":"RPT-1",
+        "template":"test_summary","title":"Test summary","contentHash":"${"a".repeat(64)}","createdAt":"2026-12-22T10:00:00Z",
+        "createdBy":{"membershipId":"m1","displayName":"Riley"},"baseline":{"id":"$baseline","sequence":1,"current":false},
+        "freshness":"baseline_superseded","score":null,"sections":[{"key":"executed","title":"Executed runs",
+        "state":"stale","reason":"baseline_superseded","figures":{"passed":1},"sourceTime":"2026-12-21T10:00:00Z",
+        "link":"runs","columns":["Run","State","Outcome","Cases","Finished"],
+        "rows":[{"cells":["RUN-1","completed","passed","1","2026-12-21T10:00:00Z"],"link":"runs/u1"}]}],
+        "distribution":{"status":"$distribution","reason":"distribution_policy_required","decision":"D7"}}"""
+
+    @Test fun reportPreviewsFreezeTheChosenBaselineAndStayProtected() = runBlocking {
+        signIn()
+        reply(project); reply("""{"items":[],"nextCursor":null}"""); reply(trace("b2", true, 1))
+        model.reports()
+        var state = idle()
+        drain(3)
+        assertEquals(listOf("b2", "b1"), state.reportBaselines.map { it.id })
+        reply(reportJson(), 201, tag = "p1")
+        model.freezeReport(ReportInput("test_summary", "b1"))
+        state = idle()
+        val body = Json.parseToJsonElement(request().body.readUtf8()).jsonObject
+        assertEquals("b1", body["baselineId"]!!.jsonPrimitive.content)
+        assertEquals(Screen.Report, state.screen)
+        val section = state.report!!.value.sections.single()
+        assertEquals("stale" to 1, section.state to section.figures["passed"])
+        // A snapshot offering distribution is outside the contract and never shown.
+        reply(project); reply(reportJson(distribution = "enabled"), tag = "p1")
+        model.openReport("p1")
+        state = idle()
+        drain(2)
+        assertNull(state.report)
+    }
 }
