@@ -145,3 +145,13 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 | Defects API | 121 migrator and 114 runtime API tests passed. Migration 0010 applied to test and dev. | Pending | 4d5f7a4 |
 | Clients | Web 34 tests, Android 36 unit tests, builds and lint passed. No device run. | Pending | fdcbaa8, 9465786 |
 | Browser run | Report, edit, confirm and trace link verified in Chrome and the database. | Pending | 926d7a4 |
+
+## M12 • Regression testing, manual channel
+
+22 December 2026 (UTC+06). Continuing under the owner's instruction to keep working. Claude Code (Claude Opus 5.5) implemented manual-channel regression selection, scoped runs and comparison. No dispatch, workers or push.
+
+| Work | Evidence and limitations | Human review | Commit |
+|---|---|---|---|
+| Regression API | 124 migrator and 117 runtime API tests passed. Migration 0011 applied to test and dev. | Pending | 03d28a8 |
+| Clients | Web 38 tests, Android 38 unit tests, builds and lint passed. No device run. | Pending | 2ae097e, ec84019 |
+| Browser run | Freeze, scoped run and fixed comparison verified in Chrome and the database. | Pending | Resolve with `git log -1 --format=%h -- scripts/browser_qa.py` |

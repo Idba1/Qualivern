@@ -1,3 +1,30 @@
+# M12 • Regression testing, manual channel • 22 December 2026
+
+**After a baseline change, an independent reviewer freezes which approved cases to rerun, testers run exactly that scope, and the comparison shows what regressed or was fixed.** Automated channels wait for D4 and D6.
+
+## Work
+
+- **API `03d28a8`.** Migration 0011 adds `regression_scopes`, `regression_items` and `test_runs.scope_id`. [OpenAPI 1.11.0](../api/openapi.json) adds `listRegressionCandidates`, `listRegressionScopes`, `createRegressionScope` and `getRegressionScope`. `createManualRun` accepts `scopeId`.
+  - Candidates: approved cases of requirements the current baseline added or replaced, ranked by changed M06 impact outcomes. Unaffected approved cases are listed separately. Live cases without a current approval are unresolved and never selectable.
+  - Only an independent reviewer who never contributed to a changed requirement freezes a scope. Every affected case is included or excluded with a reason. Unaffected cases join only with a reason. Scopes and items never change and carry a hash.
+  - A scoped run is allowed only on the scope's baseline and only with exactly the included revisions (`scope_invalidated`, `scope_mismatch`).
+  - Comparison reads the newest finished run per case on the scope and on the previous baseline: regressed, fixed, same, changed, new or unobserved. A case is passed only when every step's latest attempt passed.
+- **Web `2ae097e`.** Regression page with candidates, include and exclude choices with reasons, frozen scopes, scope detail with comparison totals and per-case changes, and "Create regression run". Fixed a draft guard that blocked navigation after a successful freeze.
+- **Android `ec84019`.** The same flows in Compose. The client rejects a created run whose cases or scope differ from the request.
+- **Browser run `926d7a4` onwards.** Morgan corrects the rebased case's stale limit, Jamie approves it and freezes REG-1, Casey runs it, and the comparison shows TC-2 fixed against RUN-1. Verified in the database.
+
+## Verification
+
+| Work | Evidence and limitations | Human review | Commit |
+|---|---|---|---|
+| M12 API | `python scripts/m01.py test`: 124 passed (migrator), 117 passed and 7 skipped (runtime). Migration 0011 round-tripped on test and applied to dev. | Pending | 03d28a8 |
+| M12 web | 38 tests, typecheck and build passed. | Pending | 2ae097e |
+| M12 Android | Offline build, 38 unit tests and lint passed with the existing OldTargetApi warning. No device run. | Pending | ec84019 |
+| Browser run | Passed at 360 and 1440 px with a database check. The sweep found no leftover accounts. | Pending | Resolve with `git log -1 --format=%h -- scripts/browser_qa.py` |
+| Handover | Recorded M12 and the remaining blockers. | Pending | Resolve with `git log -1 --format=%h -- docs/project/PROGRESS.md` |
+
+Limitations: manual channel only. No operator dispatch, workers or automated runs (D4, D6). No device run.
+
 # M09 • Bug reporter, manual paths • 22 December 2026
 
 **Testers turn a failed manual step into a defect report and confirm it themselves after the server rechecks the source.** AI wording (D3) and evidence files (D4) stay disabled.

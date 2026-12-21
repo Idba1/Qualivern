@@ -39,7 +39,7 @@ Later modules also carry their own gates (D4 execution workers, D5 QRS and overr
 | 10 | M11 API Testing | **Blocked** | — | Approved cases, D4, D6. |
 | 11 | M17 Mobile App Testing | **Blocked** | — | Approved cases, D4, D8 device controls. |
 | 12 | M14 Non-Functional Testing | **Blocked** | — | Approved cases, D4, D6. |
-| 13 | M12 Regression Testing, manual channel | **Next** | M06 impact, approved cases and M07 manual runs exist. | Automated channels need D4 and D6. |
+| 13 | M12 Regression Testing, manual channel (FR-M12.01–04) | Implemented. Tested. Partially verified. | 124 migrator and 117 runtime API tests incl. ranking by changed impact outcomes, unresolved cases, independent-reviewer freezing, reasons for exclusions and additions, complete accounting, exact-scope runs, invalidation by a newer baseline and comparison. 38 web tests. 38 Android unit tests. Chrome run from freeze to a fixed comparison, verified in the database. Commits 03d28a8, 2ae097e, ec84019. | Automated channels and operator dispatch need D4 and D6. No device run. |
 | 14 | M13 Self-Healing | **Blocked** | — | M08 locator evidence. |
 | 15 | M15 DevOps and CI/CD | **Blocked** | — | D6. |
 | 16 | M10 Release Readiness | **Blocked** | — | Evidence from M07–M14. QRS and overrides stay disabled (D5). |
@@ -47,4 +47,13 @@ Later modules also carry their own gates (D4 execution workers, D5 QRS and overr
 
 ## Next task
 
-**M12 Regression Testing on the manual channel.** M08, M11, M17 and M14 stay blocked on D4 workers and D6 targets, so M12 is the next eligible module. An independent reviewer opens the impact of the current baseline, sees directly affected approved cases ranked with reasons, adds unaffected cases only with a written reason, and freezes the exact case revisions, baseline and rationale (FR-M12.01–02). A tester then creates a manual run from the frozen scope only (FR-M12.03, manual channel). Results compare against the previous baseline's runs per case, with new, removed and unobserved cases marked (FR-M12.04). Selection never creates a pass. A changed baseline invalidates the selection.
+**Owner decisions are needed before any further module.** M01–M07, M09 and the manual channel of M12 are done. Every remaining module is blocked:
+
+- M08 Web Automation, M11 API Testing and M14 Non-Functional Testing need D4 (execution workers, artifact storage, redaction and retention) and D6 (permitted targets and environments).
+- M17 Mobile App Testing needs D4 and D8 (device controls).
+- M13 Self-Healing needs D3 (model calls) and D4.
+- M15 DevOps and CI/CD needs D6.
+- M10 Release Readiness needs D5 (QRS scoring and overrides).
+- M16 Reporting needs D7 (export) for its main paths.
+
+Independent work still available without decisions: a device or emulator run of the Android app, and OAuth checks once credentials exist.
