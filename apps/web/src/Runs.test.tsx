@@ -22,13 +22,13 @@ const item: LibraryItem = {
 }
 const totals = { steps: 2, passed: 0, failed: 0, blocked: 0, skipped: 0, unrecorded: 2 }
 const step = (id: string, ordinal: number) => ({ stepId: id, ordinal, action: 'Pay', testData: [{ name: 'seconds', value: '2' }],
-  expected: 'Payment is confirmed', attempts: [], result: null })
+  expected: 'Payment is confirmed', attempts: [], result: null, defect: null })
 const run: Run = {
   id: 'run1', code: 'RUN-1', channel: 'manual', state: 'assigned', outcome: null,
   baseline: { id: 'b1', sequence: 1, current: true },
   requestedBy: { membershipId: 'm1', displayName: 'Taylor Tester' }, assignee: { membershipId: 'm1', displayName: 'Taylor Tester' },
   createdAt: '2026-12-22T10:00:00Z', finishedAt: null, totals, summary: null,
-  viewer: { canRecord: true, canReassign: true },
+  viewer: { canRecord: true, canReassign: true, canReport: true },
   cases: [{ runCaseId: 'rc1', caseId: 'k1', caseCode: 'TC-1', caseVersionId: 'cv1', revision: 1, title: 'Confirm payment',
     preconditions: null, approved: true, steps: [step('s1', 1), step('s2', 2)] }],
   evidence: 'disabled',
@@ -128,12 +128,12 @@ test('members without the tester role see runs but cannot assign', async () => {
 
 test('the assignee records results, corrections need text and blocked steps leave the run incomplete', async () => {
   const user = userEvent.setup()
-  const recorded = { ...run, state: 'in_progress' as const, viewer: { canRecord: true, canReassign: false },
+  const recorded = { ...run, state: 'in_progress' as const, viewer: { canRecord: true, canReassign: false, canReport: true },
     totals: { ...totals, blocked: 1, unrecorded: 1 },
     cases: [{ ...run.cases[0]!, steps: [{ ...step('s1', 1), result: { id: 'a1', attempt: 1, status: 'blocked' as const,
       expected: 'Payment is confirmed', actual: null, reason: 'Sandbox down', recordedBy: 'Taylor Tester',
       createdAt: run.createdAt } }, step('s2', 2)] }] }
-  const finished = { ...recorded, state: 'completed' as const, outcome: 'incomplete' as const, viewer: { canRecord: false, canReassign: false },
+  const finished = { ...recorded, state: 'completed' as const, outcome: 'incomplete' as const, viewer: { canRecord: false, canReassign: false, canReport: true },
     finishedAt: run.createdAt, summary: { totals: recorded.totals, unresolved: [
       { caseCode: 'TC-1', runCaseId: 'rc1', stepId: 's1', step: 1, status: 'blocked' as const },
       { caseCode: 'TC-1', runCaseId: 'rc1', stepId: 's2', step: 2, status: 'unrecorded' as const }] } }

@@ -96,7 +96,9 @@ function TraceBody({ project, data }: { project: Project; data: Trace }) {
             <small> {label(item.category)} · revision {item.revision} · source revision {item.sourceRevision}</small>
             <p className="help-text">{reasonLabel[item.reason] ?? label(item.reason)}</p>
             {item.run && <p className="help-text">Manual run <Link to={base(project) + '/runs/' + item.run.id}>{item.run.code}</Link>
-              {' · '}{item.run.outcome ? label(item.run.outcome).toLowerCase() : 'not finished'}</p>}</div>
+              {' · '}{item.run.outcome ? label(item.run.outcome).toLowerCase() : 'not finished'}
+              {item.run.defects.map(defect => <span key={defect.id}>{' · '}<Link to={base(project) + '/defects/' + defect.id}>{defect.code}</Link>
+                {' '}{label(defect.state).toLowerCase()}</span>)}</p>}</div>
           <span className={'tag ' + stateTag[item.state]}>{stateLabel[item.state]}</span>
         </li>)}</ul>}
       {entry.unresolved.length > 0 && <Notice>{entry.unresolved.length} citation(s) point to clauses that are not in this

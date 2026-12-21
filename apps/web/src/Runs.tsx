@@ -6,6 +6,7 @@ import {
   type RunState, type RunStep, type RunSummary, type StepStatus,
 } from './api'
 import { label, Notice, PageTitle, useAccount, useList, useResource, useWrite } from './ui'
+import { DefectTag, ReportDefect } from './Defects'
 
 // M07 manual testing. Runs bind exact approved revisions to one tester. Blocked, skipped and unrecorded
 // steps never count as passed. Evidence files stay disabled until D4 storage controls exist.
@@ -164,6 +165,10 @@ export function RunDetail({ project, runId }: { project: Project; runId: string 
       {entry.preconditions && <p><strong>Preconditions:</strong> {entry.preconditions}</p>}
       <ol className="stack">{entry.steps.map(step => <li key={step.stepId}>
         <RunStepView step={step}/>
+        {step.defect ? <p className="help-text">Defect <Link to={base(project) + '/defects/' + step.defect.id}>{step.defect.code}</Link>
+          {' '}<DefectTag state={step.defect.state}/></p>
+          : run.viewer.canReport && isTester(project) && step.result?.status === 'failed' &&
+            <ReportDefect project={project} stepResultId={step.result.id}/>}
         {run.viewer.canRecord && <RecordStep path={path} runCaseId={entry.runCaseId} step={step} onSaved={update}/>}
       </li>)}</ol>
     </section>)}

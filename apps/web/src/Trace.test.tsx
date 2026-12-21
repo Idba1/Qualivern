@@ -34,7 +34,8 @@ const trace: Trace = {
     cases: [
       { id: 'k1', code: 'TC-1', title: 'Valid partition', category: 'functional', revision: 1, sourceRevision: 1,
         state: 'approved', reason: 'independent_approval', validation: { id: 'x1', outcome: 'clear', current: true },
-        run: { id: 'r1', code: 'RUN-1', state: 'completed', outcome: 'failed' } },
+        run: { id: 'r1', code: 'RUN-1', state: 'completed', outcome: 'failed',
+          defects: [{ id: 'd1', code: 'BUG-1', state: 'confirmed' }] } },
       { id: 'k2', code: 'TC-2', title: 'Boundary', category: 'boundary', revision: 1, sourceRevision: 1,
         state: 'pending', reason: 'validated_held', validation: { id: 'x2', outcome: 'held', current: true }, run: null },
     ],
@@ -78,6 +79,7 @@ test('a member sees clause links, distinct totals and a disabled export', async 
   expect(screen.getAllByRole('link', { name: 'TC-2' })[0]?.getAttribute('href')).toBe('/projects/' + project.id + '/cases/k2')
   expect((screen.getByRole('button', { name: 'Export' }) as HTMLButtonElement).disabled).toBe(true)
   expect(screen.getByRole('link', { name: 'RUN-1' }).getAttribute('href')).toBe('/projects/' + project.id + '/runs/r1')
+  expect(screen.getByRole('link', { name: 'BUG-1' }).getAttribute('href')).toBe('/projects/' + project.id + '/defects/d1')
   expect(screen.getByText(/RUN-1/).parentElement?.textContent).toContain('failed')
   screen.getByText(/Export is disabled until the data owner approves/)
 })

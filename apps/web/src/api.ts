@@ -210,7 +210,7 @@ export type TraceState = 'approved' | 'blocked' | 'stale' | 'pending'
 export type TraceBaseline = { id: string; sequence: number; current: boolean; createdAt: string }
 export type TraceCase = { id: string; code: string; title: string; category: string; revision: number; sourceRevision: number
   state: TraceState; reason: string; validation: { id: string; outcome: 'blocked' | 'held' | 'clear'; current: boolean } | null
-  run: { id: string; code: string; state: RunState; outcome: RunOutcome | null } | null }
+  run: { id: string; code: string; state: RunState; outcome: RunOutcome | null; defects: DefectLink[] } | null }
 export type TraceClause = { id: string; ordinal: number; source: string; text: string; rule: 'confirmed' | 'informal' | null
   covered: boolean; cases: { caseId: string; caseCode: string; state: TraceState; steps: number[] }[] }
 export type TraceRequirement = { requirementId: string; code: string; title: string; versionId: string; revision: number
@@ -254,7 +254,7 @@ export type RunTotals = Record<'steps' | 'passed' | 'failed' | 'blocked' | 'skip
 export type StepAttempt = { id: string; attempt: number; status: StepStatus; expected: string; actual: string | null
   reason: string | null; recordedBy: string | null; createdAt: string }
 export type RunStep = { stepId: string; ordinal: number; action: string; testData: DataItem[]; expected: string
-  attempts: StepAttempt[]; result: StepAttempt | null }
+  attempts: StepAttempt[]; result: StepAttempt | null; defect: DefectLink | null }
 export type RunCase = { runCaseId: string; caseId: string; caseCode: string; caseVersionId: string; revision: number
   title: string; preconditions: string | null; approved: boolean; steps: RunStep[] }
 export type Run = { id: string; code: string; channel: 'manual'; state: RunState; outcome: RunOutcome | null
@@ -262,4 +262,22 @@ export type Run = { id: string; code: string; channel: 'manual'; state: RunState
   createdAt: string; finishedAt: string | null; totals: RunTotals
   summary: { totals: RunTotals; unresolved: { caseCode: string; runCaseId: string; stepId: string; step: number
     status: 'failed' | 'blocked' | 'skipped' | 'unrecorded' }[] } | null
-  viewer: { canRecord: boolean; canReassign: boolean }; cases: RunCase[]; evidence: 'disabled' }
+  viewer: { canRecord: boolean; canReassign: boolean; canReport: boolean }; cases: RunCase[]; evidence: 'disabled' }
+
+// M09 defect reports. AI wording waits for D3 and evidence files for D4.
+export const severities = ['critical', 'major', 'minor', 'trivial'] as const
+export type Severity = typeof severities[number]
+export type DefectState = 'draft' | 'confirmed' | 'withdrawn'
+export type DefectLink = { id: string; code: string; state: DefectState }
+export type DefectSummary = { id: string; code: string; state: DefectState; summary: string; severity: Severity | null
+  priority: typeof priorities[number] | null; caseCode: string; step: number; runId: string; createdAt: string }
+export type DefectInput = { summary: string; reproduction: string; expected: string; actual: string
+  severity: Severity | null; priority: typeof priorities[number] | null }
+export type Defect = DefectInput & { id: string; code: string; state: DefectState; author: RunPerson
+  confirmedBy: RunPerson | null; confirmedAt: string | null; withdrawnBy: RunPerson | null; withdrawnAt: string | null
+  createdAt: string
+  source: { runId: string; runCode: string; runCaseId: string; caseId: string; caseCode: string; caseVersionId: string
+    revision: number; stepId: string; step: number; stepResultId: string; attempt: number; status: StepStatus
+    actual: string | null; recordedAt: string }
+  missing: ('severity' | 'priority')[]; blockers: ('source_changed' | 'baseline_superseded')[]
+  viewer: { canEdit: boolean; canConfirm: boolean; canWithdraw: boolean }; suggestions: 'disabled'; evidence: 'disabled' }
