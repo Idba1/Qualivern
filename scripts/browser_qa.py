@@ -296,22 +296,37 @@ def exercise():
             for index in range(count):
                 group = page.get_by_role("group", name=f"Record step {index + 1}")
                 if index == 0:
-                    group.get_by_label("Result").select_option("passed")
-                    group.get_by_label("Actual result").fill("Confirmation appeared after 2 seconds.")
+                    group.get_by_label("Result").select_option("failed")
+                    group.get_by_label("Actual result").fill("No confirmation after 9 seconds.")
                 else:
                     group.get_by_label("Result").select_option("blocked")
                     group.get_by_label("Reason").fill("Payment sandbox unavailable.")
                 group.get_by_role("button", name="Save result").click()
                 page.get_by_role("group", name=f"Correct step {index + 1}").wait_for()
+            # M09: Casey reports the failure, sets severity and priority, and confirms the defect.
+            button("Report defect").click()
+            page.get_by_role("heading", name="BUG-1").wait_for()
+            assert page.get_by_role("button", name="Confirm defect").is_disabled()
+            page.get_by_label("Summary").fill("Payment confirmation never appears")
+            page.get_by_label("Severity").select_option("major")
+            page.get_by_label("Priority").select_option("high")
+            button("Save draft").click()
+            page.wait_for_function("() => [...document.querySelectorAll('button')].some("
+                                   "b => b.textContent === 'Confirm defect' && !b.disabled)")
+            snapshot("defect-draft", [SIZES[0], SIZES[-1]])
+            button("Confirm defect").click()
+            page.get_by_text("Confirmed by", exact=True).wait_for()
+            link("RUN-1").click()
+            page.get_by_role("link", name="BUG-1").wait_for()
             button("Finish run").click()
             page.get_by_role("button", name="Finish run").wait_for(state="detached")
-            outcome = "Passed" if count == 1 else "Incomplete"
+            outcome = "Failed"
             assert page.locator(".page-title .tag").inner_text() == outcome, outcome
-            if count > 1:
-                page.get_by_role("heading", name="Unresolved steps").wait_for()
+            page.get_by_role("heading", name="Unresolved steps").wait_for()
             snapshot("run-finished", [SIZES[0], SIZES[-1]])
             link("Traceability").click()
             page.get_by_role("link", name="RUN-1").wait_for()
+            page.get_by_role("link", name="BUG-1").wait_for()
             # M06 impact: Morgan changes the criterion from 3 to 5 seconds and submits it.
             button("Sign out").click()
             visible("Sign in to Qualivern")
@@ -514,7 +529,10 @@ def run():
             # M07: Casey's run is finished, every step has one result and none came from anyone else.
             run = db.execute(select(m.TestRun.outcome, m.Membership.user_id).join(
                 m.Membership, m.Membership.id == m.TestRun.assigned_to).where(m.TestRun.project_id == project_id)).one()
-            assert run.user_id == tester and run.outcome in ("passed", "incomplete"), run
+            assert run.user_id == tester and run.outcome == "failed", run
+            bug = db.execute(select(m.Defect.state, m.Defect.severity, m.Defect.priority, m.Membership.user_id).join(
+                m.Membership, m.Membership.id == m.Defect.confirmed_by).where(m.Defect.project_id == project_id)).one()
+            assert tuple(bug) == ("confirmed", "major", "high", tester), bug
             recorders = db.execute(select(m.StepResult.attempt, m.Membership.user_id).join(
                 m.Membership, m.Membership.id == m.StepResult.recorded_by).where(
                 m.StepResult.project_id == project_id)).all()
@@ -549,7 +567,7 @@ def cleanup(engine, uid, *peers):
         cases = select(m.CaseVersion.id).where(m.CaseVersion.project_id.in_(projects))
         attempts = select(m.Validation.id).where(m.Validation.project_id.in_(projects))
         impacts = select(m.ImpactCheck.id).where(m.ImpactCheck.project_id.in_(projects))
-        for model in (m.StepResult, m.RunCase, m.TestRun):
+        for model in (m.Defect, m.StepResult, m.RunCase, m.TestRun):
             db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
         db.query(m.ImpactLink).filter(m.ImpactLink.impact_id.in_(impacts)).delete(synchronize_session=False)
         db.query(m.ImpactReconciliation).filter(m.ImpactReconciliation.project_id.in_(projects)).delete(
