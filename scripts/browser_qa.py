@@ -463,6 +463,15 @@ def exercise():
             assert gates.filter(has_text="API testing (M11)").get_by_text("Unavailable", exact=True).count() == 1
             assert page.get_by_role("button", name=re.compile("approve|release|override", re.I)).count() == 0
             snapshot("readiness", [SIZES[0], SIZES[-1]])
+            # M16 protected preview: frozen snapshot with planned and executed totals apart, no distribution (D7).
+            link("Reports").click()
+            visible("No previews")
+            button("Freeze preview").click()
+            page.get_by_role("heading", name="RPT-1 · Test summary").wait_for()
+            page.get_by_role("table", name="Executed runs").get_by_role("link", name="RUN-2").wait_for()
+            page.get_by_role("table", name="Planned cases").wait_for()
+            assert page.get_by_role("button", name=re.compile("export|publish|download|share", re.I)).count() == 0
+            snapshot("report", [SIZES[0], SIZES[-1]])
             button("Sign out").click()
             visible("Sign in to Qualivern")
             assert not errors, errors
@@ -605,6 +614,11 @@ def run():
             assert db.scalar(select(func.count()).select_from(m.RegressionItem).where(
                 m.RegressionItem.scope_id == scope.id, m.RegressionItem.decision == "included")) == 1
             assert db.scalar(select(m.TestRun.outcome).where(m.TestRun.scope_id == scope.id)) == "passed"
+            # M16: Casey froze one test summary bound to the current baseline.
+            report = db.execute(select(m.ReportSnapshot.template, m.Membership.user_id).join(
+                m.Membership, m.Membership.id == m.ReportSnapshot.created_by).where(
+                m.ReportSnapshot.project_id == project_id)).one()
+            assert tuple(report) == ("test_summary", tester), report
             recorders = db.execute(select(m.StepResult.attempt, m.Membership.user_id).join(
                 m.Membership, m.Membership.id == m.StepResult.recorded_by).where(
                 m.StepResult.project_id == project_id)).all()
@@ -639,7 +653,8 @@ def cleanup(engine, uid, *peers):
         cases = select(m.CaseVersion.id).where(m.CaseVersion.project_id.in_(projects))
         attempts = select(m.Validation.id).where(m.Validation.project_id.in_(projects))
         impacts = select(m.ImpactCheck.id).where(m.ImpactCheck.project_id.in_(projects))
-        for model in (m.Defect, m.StepResult, m.RunCase, m.TestRun, m.RegressionItem, m.RegressionScope):
+        for model in (m.ReportSnapshot, m.Defect, m.StepResult, m.RunCase, m.TestRun, m.RegressionItem,
+                      m.RegressionScope):
             db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
         db.query(m.ImpactLink).filter(m.ImpactLink.impact_id.in_(impacts)).delete(synchronize_session=False)
         db.query(m.ImpactReconciliation).filter(m.ImpactReconciliation.project_id.in_(projects)).delete(
