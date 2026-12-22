@@ -263,3 +263,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 ## QA - Polish the draft view and record cross-module verification
 
 23 December 2026. Codex performed the owner-authorized local work. Final verification passed 160 migration-role and 153 runtime-role API tests with seven expected skips. Web and Android each passed 42 tests. Web and APK builds passed. Chrome ran 97 checks across 33 screens without horizontal overflow. Android lint reported zero errors and one warning. The official consoles were reachable on 23 December. GitHub required login and Google Cloud required a personal terms decision. No registration, billing or live OAuth test. Device execution, live model calls and release decisions remain unavailable. No independent review inferred. Find this commit with git log --fixed-strings --grep="QA Polish the draft view and record cross-module verification".
+
+## OPS - Start Qualivern over loopback with one PowerShell command
+
+23 December 2026. Codex performed the owner-authorized local work. The first smoke run caught an excessive metadata permission requirement. Runtime-only probes, the offline build and the certificate-verified HTTPS check then passed. D4 leaves cluster ownership and role boundaries unchanged. The local launch contract assumes previously installed tools and a provisioned identity. No independent review inferred. Find this commit with git log --fixed-strings --grep="OPS Start Qualivern over loopback with one PowerShell command".

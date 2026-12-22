@@ -1,3 +1,9 @@
+# OPS - Start Qualivern over loopback with one PowerShell command - 23 December 2026
+
+The root launcher at 465d9bd starts the private cluster, builds the web client offline and supervises the HTTPS service and dispatcher. Separate check and defence modes use the same toolchain.
+
+The first smoke run caught an excessive metadata permission requirement. Runtime-only probes, the offline build and the certificate-verified HTTPS check then passed. D4 leaves cluster ownership and role boundaries unchanged. The local launch contract assumes previously installed tools and a provisioned identity. Human review pending.
+
 # QA - Polish the draft view and record cross-module verification - 23 December 2026
 
 The web client shows a single saved profile preview and loads reports on demand. See the [module verification record](local-verification.md) for all 17 modules, commit references and remaining limits.

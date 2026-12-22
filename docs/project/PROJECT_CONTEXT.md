@@ -54,6 +54,8 @@ Remote HEAD da512e0 at entry. The owner's local development authorization supers
 
 - **QA** The web client shows a single saved profile preview and loads reports on demand. See the [module verification record](local-verification.md) for all 17 modules, commit references and remaining limits.
 
+- **OPS** The root launcher at 465d9bd starts the private cluster, builds the web client offline and supervises the HTTPS service and dispatcher. Separate check and defence modes use the same toolchain.
+
 ## Historical QV-003 • local setup verified
 
 Use the [local development guide](../setup/local-development.md) before running commands. The checkout contains blank web and Android clients, a route-free FastAPI shell, one empty Alembic history and setup scripts. The two local databases run on a private loopback cluster. The machine defaults and existing database services serve other work. Keep local tools, credentials and data out of Git. No product features, shared-service changes, design edits, billing, publication or remote writes are authorized by the setup request.

@@ -193,3 +193,7 @@ Owner instruction in this session, local version 1. D6 permits only the three fi
 ## QA - Polish the draft view and record cross-module verification, 23 December 2026
 
 Owner instruction in this session, local version 1. The official consoles were reachable on 23 December. GitHub required login and Google Cloud required a personal terms decision. No registration, billing or live OAuth test. Device execution, live model calls and release decisions remain unavailable.
+
+## OPS - Start Qualivern over loopback with one PowerShell command, 23 December 2026
+
+Owner instruction in this session, local version 1. D4 leaves cluster ownership and role boundaries unchanged. The local launch contract assumes previously installed tools and a provisioned identity.
