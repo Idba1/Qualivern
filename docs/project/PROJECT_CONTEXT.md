@@ -34,6 +34,8 @@ Remote HEAD da512e0 at entry. The owner's local development authorization supers
 
 - **M16** Admins may save their own current, verified snapshots for 24 hours. The web client saves local JSON and Android uses private cache. Exports contain counts and provenance only. Frozen summaries include completed worker attempts.
 
+- **M04** Timeouts and connection failures now record a blocking pending finding. Both clients explain the retry. A new validation preserves prior history.
+
 ## QV-003 • local setup verified
 
 Use the [local development guide](../setup/local-development.md) before running commands. The checkout contains blank web and Android clients, a route-free FastAPI shell, one empty Alembic history and setup scripts. The two local databases run on a private loopback cluster. The machine defaults and existing database services serve other work. Keep local tools, credentials and data out of Git. No product features, shared-service changes, design edits, billing, publication or remote writes are authorized by the setup request.

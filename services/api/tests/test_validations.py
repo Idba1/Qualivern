@@ -262,3 +262,24 @@ def test_archived_cases_cannot_be_validated(client, db, make_user):
     assert archived.status_code == 200, archived.text
     denied = validate(client, project, author, case_id, opened.json()["head"]["id"])
     assert (denied.status_code, denied.json()["code"]) == (409, "case_archived")
+
+
+def test_validator_outage_blocks_submission_until_new_attempt(client, db, make_user, monkeypatch):
+    project, _, author, _, _, requirement, rule = approved(client, db, make_user)
+    case = generate(client, project, author, requirement, ["functional"], {rule: "1"}).json()["cases"][0]["id"]
+    version = client.get(url(project, "cases", case), headers=author).json()["head"]["id"]
+
+    def unavailable(*args):
+        raise TimeoutError("private-canary")
+    with monkeypatch.context() as patch:
+        patch.setattr(verifier, "evaluate", unavailable)
+        pending = validate(client, project, author, case, version)
+    assert pending.status_code == 201 and "private-canary" not in pending.text
+    record = pending.json()
+    assert record["outcome"] == "blocked" and record["findings"][0]["reasonCode"] == "validation_pending"
+    denied = client.post(url(project, "validations", record["id"], "submissions"), headers=write(author),
+                         json={"caseVersionId": version})
+    assert denied.status_code == 409
+    retry = validate(client, project, author, case, version).json()
+    assert retry["outcome"] == "clear" and retry["attempt"] == 2
+    assert client.get(url(project, "validations", record["id"]), headers=author).json() == record

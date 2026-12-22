@@ -10013,7 +10013,8 @@
               "conflicting_sources",
               "not_representable",
               "rule_agrees",
-              "verbatim_criterion"
+              "verbatim_criterion",
+              "validation_pending"
             ]
           },
           "blocking": {

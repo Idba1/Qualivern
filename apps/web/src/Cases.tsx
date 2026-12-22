@@ -342,6 +342,7 @@ const classTag: Record<FindingClass, string> = {
   held: 'state-open', supported: 'state-answered',
 }
 const reasonLabel: Record<string, string> = {
+  validation_pending: 'Validation pending. The verifier was unavailable. Run validation again before review.',
   no_steps: 'The case has no steps.',
   step_order: 'Steps are not numbered 1, 2, 3 in order.',
   missing_expected: 'The step has no expected result.',

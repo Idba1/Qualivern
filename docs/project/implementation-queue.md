@@ -42,9 +42,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **M16** Export private aggregate summaries and freeze automated evidence. Four runtime report tests, report UI test, web typecheck and build, Android unit and both APK builds passed. D7 local-only, no publication or trace export. The 24-hour window limits issuance. Downloaded local copies cannot be revoked.
 
+- **M04** Persist pending validator outages and require explicit revalidation. Ten runtime validation tests, ten web case tests, typecheck and Android unit suite passed. D3 no semantic clearance on outage or automatic resubmission. M05 rejects pending review submissions.
+
 ## Next task
 
-Check pending validation, OAuth availability, full contract and cross-module regression.
+M01 private configuration and cross-module QA.
 
 ## Prior sequence and dependencies
 

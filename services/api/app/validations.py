@@ -168,7 +168,14 @@ def create_validation(projectId: UUID, caseId: UUID, payload: ValidationInput, r
                       errors=[{"pointer": "/caseVersionId", "code": "not_head"}])
     lock_baseline(db, projectId)
     approved, rules, stale, hash_ = _context(db, case, head)
-    outcome, findings = verifier.evaluate(_assertions(db, head, approved), rules, stale)
+    steps = _assertions(db, head, approved)
+    try:
+        outcome, findings = verifier.evaluate(steps, rules, stale)
+    except (TimeoutError, ConnectionError):
+        # The attempt persists as a blocking pending check. No verdict, review or automatic resubmission.
+        outcome = "blocked"
+        findings = [dict(step=None, assertion_id=None, clause_id=None, **{
+            "class": "structural", "reason": "validation_pending", "evidence": {}})]
     baseline = current_baseline(db, projectId)
     attempt = (db.scalar(select(func.max(Validation.attempt)).where(Validation.case_id == case.id)) or 0) + 1
     record = Validation(id=uuid4(), project_id=projectId, case_id=case.id, case_version_id=head.id, attempt=attempt,

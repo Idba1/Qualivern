@@ -140,3 +140,7 @@ Owner instruction in this session, local version 1. D5 inspection only. No appro
 ## M16 - local engineering scope, 22 December 2026
 
 Owner instruction in this session, local version 1. D7 local-only, no publication or trace export. The 24-hour window limits issuance. Downloaded local copies cannot be revoked. Disable the local route or dispatcher to roll back. Retain history.
+
+## M04 - local engineering scope, 22 December 2026
+
+Owner instruction in this session, local version 1. D3 no semantic clearance on outage or automatic resubmission. M05 rejects pending review submissions. Disable the local route or dispatcher to roll back. Retain history.

@@ -1,3 +1,9 @@
+# M04 - Persist pending validator outages and require explicit revalidation - 22 December 2026
+
+Timeouts and connection failures now record a blocking pending finding. Both clients explain the retry. A new validation preserves prior history.
+
+Ten runtime validation tests, ten web case tests, typecheck and Android unit suite passed. D3 no semantic clearance on outage or automatic resubmission. M05 rejects pending review submissions. Human review pending.
+
 # M16 - Export private aggregate summaries and freeze automated evidence - 22 December 2026
 
 Admins may save their own current, verified snapshots for 24 hours. The web client saves local JSON and Android uses private cache. Exports contain counts and provenance only. Frozen summaries include completed worker attempts.

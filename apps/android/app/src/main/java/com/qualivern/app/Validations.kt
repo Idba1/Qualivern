@@ -96,6 +96,7 @@ internal fun ClaimEditor(step: CaseStepInput, enabled: Boolean, change: (Claim?)
 }
 
 private fun Finding.reason() = when (reasonCode) {
+    "validation_pending" -> "Validation pending. The verifier was unavailable. Run validation again before review."
     "no_steps" -> "The case has no steps."
     "step_order" -> "The step numbers are out of order."
     "missing_expected" -> "The step has no expected result."

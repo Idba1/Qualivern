@@ -227,3 +227,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 ## M16 - Export private aggregate summaries and freeze automated evidence
 
 22 December 2026. Codex implemented and checked the local owner request. Four runtime report tests, report UI test, web typecheck and build, Android unit and both APK builds passed. D7 local-only, no publication or trace export. The 24-hour window limits issuance. Downloaded local copies cannot be revoked. No human approval inferred. Commit via `git log -1 --grep="^M16 "`.
+
+## M04 - Persist pending validator outages and require explicit revalidation
+
+22 December 2026. Codex implemented and checked the local owner request. Ten runtime validation tests, ten web case tests, typecheck and Android unit suite passed. D3 no semantic clearance on outage or automatic resubmission. M05 rejects pending review submissions. No human approval inferred. Commit via `git log -1 --grep="^M04 "`.
