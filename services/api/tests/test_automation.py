@@ -51,6 +51,20 @@ def test_loopback_api(profile, expected):
         assert observed["HTTP (unasserted)"] in (200, 201) and observed["authorization"] == "[masked]"
 
 
+@pytest.mark.parametrize("profile", ["latency", "latency-slow", "headers", "access"])
+def test_bounds(profile):
+    import os
+    if profile == "access" and not os.getenv("QV_FIXTURE_PYTHON"):
+        pytest.skip("requires local Chrome")
+    cmd = {"profile": profile}
+    result = execution.launch(cmd, lambda: False)
+    outcome, observed, _ = automation.validate(cmd, result)
+    assert outcome == ("failed" if profile == "latency-slow" else "passed")
+    assert (observed["finding"] == "profile breached") == (outcome == "failed")
+    with pytest.raises(ValueError):
+        automation.validate(cmd, {"compliant": "yes", "milliseconds": -1})
+
+
 def test_real_offline_chrome():
     import os
     if not os.getenv("QV_FIXTURE_PYTHON"):

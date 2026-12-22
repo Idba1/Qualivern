@@ -22,9 +22,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **M11** Exercise allowlisted loopback APIs with masked observations. Three worker tests passed for returned order, missing order and timeout. D6 permits only the worker-owned loopback server. No configurable URLs, client credentials or redirects.
 
+- **M14** Measure bounded checkout profiles and flag breaches. All four profile tests passed including a delayed response and malformed readings. D6 uses a 100 ms synthetic demonstration bound only. No production acceptance threshold or load test.
+
 ## Next task
 
-M14 bounded local measurements.
+M17 device lease controls.
 
 ## Prior sequence and dependencies
 

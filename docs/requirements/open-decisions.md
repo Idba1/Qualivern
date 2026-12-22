@@ -100,3 +100,7 @@ Owner instruction in this session, local version 1. D2/D6 local operator cannot 
 ## M11 - local engineering scope, 22 December 2026
 
 Owner instruction in this session, local version 1. D6 permits only the worker-owned loopback server. No configurable URLs, client credentials or redirects. Disable the local route or dispatcher to roll back. Retain history.
+
+## M14 - local engineering scope, 22 December 2026
+
+Owner instruction in this session, local version 1. D6 uses a 100 ms synthetic demonstration bound only. No production acceptance threshold or load test. Disable the local route or dispatcher to roll back. Retain history.

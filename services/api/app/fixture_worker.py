@@ -20,6 +20,8 @@ def browser(profile):
                 <style>body{{font:20px system-ui;margin:48px;color:#183555}}button{{font:inherit;padding:10px 20px}}</style>
                 <h1>Sample checkout</h1><button id="{button}" onclick="document.querySelector('output').textContent='{result}'">
                 Confirm payment</button><p><output></output></p></html>""")
+            if profile == "access":
+                return {"compliant": page.get_by_role("button", name="Confirm payment", exact=True).count() == 1}
             if page.locator("#pay").count() != 1:
                 status = "locator_missing"
             else:
@@ -55,6 +57,8 @@ def api(profile):
             if method == "POST" and self.rfile.read(2) != b"{}":
                 self.send_error(400)
                 return
+            if profile == "latency-slow":
+                time.sleep(.2)
             if profile == "api-timeout":
                 time.sleep(.35)
                 return
@@ -76,6 +80,8 @@ def api(profile):
             conn.request(method, path, b"{}" if method == "POST" else None, {"Authorization": bearer})
             response = conn.getresponse()
             body = json.loads(response.read(1024))
+            if profile == "headers":
+                return {"compliant": response.getheader("X-Content-Type-Options") == "nosniff"}
             return {"code": response.status, "order": body.get("order", 0),
                     "milliseconds": round((time.monotonic() - start) * 1000)}
         except TimeoutError:
@@ -87,9 +93,9 @@ def api(profile):
 
 def run(command):
     profile = command["profile"]
-    if profile in ("api", "api-empty", "api-timeout"):
+    if profile in ("latency", "latency-slow", "headers", "api", "api-empty", "api-timeout"):
         return api(profile)
-    if profile in ("web", "web-regression", "web-moved"):
+    if profile in ("access", "web", "web-regression", "web-moved"):
         return browser(profile)
     raise ValueError
 

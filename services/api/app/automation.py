@@ -19,6 +19,10 @@ from app.workspaces import _member
 
 router = APIRouter(prefix="/projects/{projectId}/execution")
 PROFILES = {
+    "latency": "Performance v1 ? checkout GET ? 100 ms ? one request",
+    "latency-slow": "Performance v1 ? delayed GET ? 100 ms ? one request",
+    "access": "Accessibility v1 ? Chrome ? named payment button",
+    "headers": "Defensive posture v1 ? GET ? nosniff required",
     "api": "API testing ? GET /orders/42 ? loopback ? ephemeral bearer [masked]",
     "api-empty": "API testing ? POST /checkout {} ? missing number ? ephemeral bearer [masked]",
     "api-timeout": "API testing ? GET /orders/42 ? timeout fixture ? ephemeral bearer [masked]",
@@ -87,6 +91,20 @@ def validate(command, result):
     if result == {"status": "timeout"}:
         return "incomplete", {"finding": "timeout"}, None
     # Store only known synthetic values. Raw HTML, headers, arbitrary logs and personal data never pass.
+    profile = command["profile"]
+    if profile in ("latency", "latency-slow", "headers", "access"):
+        if profile.startswith("latency"):
+            value = result["milliseconds"]
+            if type(value) is not int or not 0 <= value <= 30000:
+                raise ValueError
+            ok, measured = value <= 100, f"{value} ms"
+        else:
+            ok = result["compliant"]
+            if type(ok) is not bool:
+                raise ValueError
+            measured = "present" if ok else "absent"
+        return ("passed" if ok else "failed"), {
+            "measurement": measured, "finding": "within profile" if ok else "profile breached"}, None
     if command["profile"].startswith("api"):
         status, elapsed = result["code"], result["milliseconds"]
         if type(status) is not int or not 100 <= status <= 599 or type(elapsed) is not int or not 0 <= elapsed <= 30000:

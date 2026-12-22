@@ -187,3 +187,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 ## M11 - Exercise allowlisted loopback APIs with masked observations
 
 22 December 2026. Codex implemented and checked the local owner request. Three worker tests passed for returned order, missing order and timeout. D6 permits only the worker-owned loopback server. No configurable URLs, client credentials or redirects. No human approval inferred. Commit via `git log -1 --grep="^M11 "`.
+
+## M14 - Measure bounded checkout profiles and flag breaches
+
+22 December 2026. Codex implemented and checked the local owner request. All four profile tests passed including a delayed response and malformed readings. D6 uses a 100 ms synthetic demonstration bound only. No production acceptance threshold or load test. No human approval inferred. Commit via `git log -1 --grep="^M14 "`.

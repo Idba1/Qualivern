@@ -1,3 +1,9 @@
+# M14 - Measure bounded checkout profiles and flag breaches - 22 December 2026
+
+Both clients list versioned checkout latency, accessible button and response header profiles. One isolated request or browser action per check. Missing measurements cannot pass.
+
+All four profile tests passed including a delayed response and malformed readings. D6 uses a 100 ms synthetic demonstration bound only. No production acceptance threshold or load test. Human review pending.
+
 # M11 - Exercise allowlisted loopback APIs with masked observations - 22 December 2026
 
 Both Execution screens preview fixed GET and POST shapes. An isolated server generates a per-attempt credential. The service checks only the order assertion and records status and elapsed time separately.
