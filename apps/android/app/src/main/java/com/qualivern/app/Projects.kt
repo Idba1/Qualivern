@@ -49,6 +49,7 @@ internal fun ScreenActions(
                     if (state.project != null) Action("Defects", state.mayEdit, model::defects, secondary = true)
                     if (state.project != null) Action("Regression", state.mayEdit, model::regression, secondary = true)
                     if (state.project != null) Action("Release readiness", state.mayEdit, model::readiness, secondary = true)
+                    if (state.project != null) Action("Execution", state.mayEdit, model::execution, secondary = true)
                     if (state.project != null) Action("Reports", state.mayEdit, model::reports, secondary = true)
                 if (state.reviewer) Action("Case reviews", state.mayEdit, { model.reviews() }, secondary = true)
                     if (state.project != null) Action("Project settings", state.mayEdit, model::settings, secondary = true)
@@ -91,7 +92,7 @@ internal fun ScreenActions(
                     if (state.author && value != null) Action("Edit", state.mayEdit && !state.offline, model::editRequirement, secondary = true)
                     Action("Back to requirements", !state.busy, back, secondary = true)
                 }
-                Screen.Cases, Screen.Reviews, Screen.Trace, Screen.Readiness, Screen.Reports -> Action("Back to dashboard", !state.busy, back, secondary = true)
+                Screen.Cases, Screen.Reviews, Screen.Trace, Screen.Readiness, Screen.Execution, Screen.Reports -> Action("Back to dashboard", !state.busy, back, secondary = true)
                 Screen.BaselineImpact -> Action("Back to traceability", !state.busy, back, secondary = true)
                 Screen.Impact -> Action("Back to baseline impact", !state.busy, back, secondary = true)
                 Screen.Review -> Action(if (state.fromQueue && state.reviewer) "Back to case reviews" else "Back to test case",
@@ -281,6 +282,7 @@ internal fun GrantChange.label(): String = when (this) {
     GrantChange.member -> "Member"
     GrantChange.author -> "Member and author"
     GrantChange.reviewer -> "Member and independent reviewer"
+    GrantChange.operator -> "Member and operator"
     GrantChange.tester -> "Member and tester"
     GrantChange.revoked -> "Revoke access"
     else -> "Unavailable"
@@ -307,7 +309,7 @@ internal fun AccessChoices(state: WorkspaceState, model: WorkspaceModel) {
             Secondary("Access revoked. Reassignment requires an operator.")
         } else {
             Column(Modifier.selectableGroup()) {
-                listOf(GrantChange.member, GrantChange.author, GrantChange.reviewer, GrantChange.tester, GrantChange.revoked).forEach { choice ->
+                listOf(GrantChange.member, GrantChange.author, GrantChange.reviewer, GrantChange.tester, GrantChange.operator, GrantChange.revoked).forEach { choice ->
                     Option(choice.label(), state.access == choice, state.mayEdit) { model.changeAccess(choice) }
                 }
             }

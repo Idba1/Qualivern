@@ -1,3 +1,9 @@
+# M08 - Run reviewed checkout checks in offline Chrome - 22 December 2026
+
+Use python scripts/m01.py worker alongside serve. Administrators may assign the standalone operator grant. Execution lists matching approved criterion cases and attempt screenshots on both clients.
+
+Two runtime tests passed including three real offline Chrome profiles. Web execution test, typecheck and Android unit suite passed. D2/D6 local operator cannot run a case they wrote or reviewed. Only the synthetic criterion Confirmation shows the order number is mapped. No host sandbox for untrusted programs. Human review pending.
+
 # D4 - Fenced local execution and evidence - 22 December 2026
 
 Migration 0013 adds queued jobs, scoped attempts, sealed evidence, expiry and atomic service audit. The dispatcher runs fixed programs over private pipes in temporary directories with a minimal environment.

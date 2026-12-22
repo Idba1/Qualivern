@@ -179,3 +179,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 ## D4 - Fenced local execution and evidence
 
 22 December 2026. Codex implemented and checked the local owner request. Three runtime PostgreSQL tests passed for cancellation, queue saturation, late results, retry bounds, tamper rejection and expiry. D4 limits local work to 16 active jobs, 45-second leases, one explicit retry of known incomplete work and 24-hour evidence access. No untrusted code, raw uploads or external execution. No human approval inferred. Commit via `git log -1 --grep="^D4 "`.
+
+## M08 - Run reviewed checkout checks in offline Chrome
+
+22 December 2026. Codex implemented and checked the local owner request. Two runtime tests passed including three real offline Chrome profiles. Web execution test, typecheck and Android unit suite passed. D2/D6 local operator cannot run a case they wrote or reviewed. Only the synthetic criterion Confirmation shows the order number is mapped. No host sandbox for untrusted programs. No human approval inferred. Commit via `git log -1 --grep="^M08 "`.

@@ -145,8 +145,8 @@ def finish(db, job, attempt, outcome, observation=None):
 def launch(command, cancelled):
     # Only trusted, source-controlled programs. Never pass DB, provider, proxy or signing settings.
     with tempfile.TemporaryDirectory(prefix="qv-") as root:
-        env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR", "ProgramFiles", "ProgramFiles(x86)") if k in os.environ}
-        env.update(TMP=root, TEMP=root, HOME=root, USERPROFILE=root)
+        env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR", "ProgramFiles", "ProgramFiles(x86)", "USERPROFILE", "APPDATA", "LOCALAPPDATA") if k in os.environ}
+        env.update(TMP=root, TEMP=root, HOME=root)
         executable = os.getenv("QV_FIXTURE_PYTHON", sys.executable)
         with subprocess.Popen([executable, "-I", str(CHILD)], cwd=root, env=env,
                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as child:

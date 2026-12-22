@@ -21,7 +21,7 @@ enum class Screen(val title: String) {
     Reviews("Case reviews"), Review("Case review"),
     Trace("Traceability"), BaselineImpact("Baseline impact"), Impact("Impact comparison"),
     Runs("Manual runs"), Run("Manual run"), Defects("Defects"), Defect("Defect"),
-    Regression("Regression"), Scope("Regression scope"), Readiness("Release readiness"), Reports("Reports"), Report("Report preview"),
+    Regression("Regression"), Scope("Regression scope"), Readiness("Release readiness"), Execution("Execution"), Reports("Reports"), Report("Report preview"),
 }
 
 val Screen.caseArea get() = this in setOf(Screen.Cases, Screen.Case, Screen.CaseEdit)
@@ -101,6 +101,8 @@ data class WorkspaceState(
     val scopeId: String? = null,
     val scope: Version<RegressionScope>? = null,
     val readiness: Readiness? = null,
+    val board: JobBoard? = null,
+    val picture: Pair<String, JobPicture>? = null,
     val reports: Page<ReportSummary>? = null,
     val reportBaselines: List<TraceBaseline> = emptyList(),
     val reportId: String? = null,
@@ -133,7 +135,7 @@ data class WorkspaceState(
     val maySave get() = mayEdit && !conflict && !offline && dirty
 }
 
-val Membership.grant get() = GrantChange(roles.sortedDescending(), state)
+val Membership.grant get() = GrantChange(roles.sortedBy { it != "member" }, state)
 
 // Mirrors the API's trimming so an unchanged draft is not reported as dirty.
 fun RequirementInput.normalized() = copy(
@@ -484,6 +486,7 @@ class WorkspaceModel(
                             testers = if (tester) repository.testers(id) else emptyList(), runs = repository.runs(id, null))
                     }
                     Screen.Readiness -> ui = ui.copy(readiness = repository.readiness(id))
+                    Screen.Execution -> ui = ui.copy(board = repository.board(id), picture = null)
                     Screen.Reports -> ui = ui.copy(reports = repository.reports(id, null),
                         reportBaselines = repository.trace(id, TraceFilter()).baselines)
                     Screen.Report -> ui = ui.copy(report = repository.report(id, checkNotNull(ui.reportId)))
@@ -560,6 +563,14 @@ class WorkspaceModel(
     fun runs() = go(ui.copy(screen = Screen.Runs, runs = null, library = null, runId = null, run = null))
     fun openRun(id: String) = go(ui.copy(screen = Screen.Run, runId = id, run = null))
     fun readiness() = go(ui.copy(screen = Screen.Readiness, readiness = null))
+    fun execution() = go(ui.copy(screen = Screen.Execution, board = null, picture = null))
+    fun execute(body: JobInput, tag: String? = null) {
+        if (!ui.mayEdit || ui.offline) return
+        send(WriteIntent(body, "projects/${ui.projectId}/execution", tag))
+    }
+    fun picture(id: String) = runRequest {
+        ui = ui.copy(picture = id to repository.picture(checkNotNull(ui.projectId), id))
+    }
     fun reports() = go(ui.copy(screen = Screen.Reports, reports = null, reportId = null, report = null))
     fun openReport(id: String) = go(ui.copy(screen = Screen.Report, reportId = id, report = null))
     fun freezeReport(input: ReportInput) {
@@ -737,7 +748,7 @@ class WorkspaceModel(
             Screen.Access -> members()
             Screen.Requirement -> requirements()
             Screen.Cases, Screen.Reviews, Screen.Trace, Screen.Runs, Screen.Defects, Screen.Regression, Screen.Readiness,
-            Screen.Reports -> open(checkNotNull(ui.projectId))
+            Screen.Execution, Screen.Reports -> open(checkNotNull(ui.projectId))
             Screen.Report -> reports()
             Screen.Scope -> regression()
             Screen.Defect -> defects()
@@ -937,6 +948,12 @@ class WorkspaceModel(
                     ui = ui.copy(uncertain = false, impact = saved, baselineImpact = null, trace = null,
                         notice = if (value.input.decision == "map") "Mapping recorded. The case still needs a rebase, " +
                             "fresh validation and fresh review." else "Clarification requested. The item stays held.")
+                }
+                is JobInput -> {
+                    repository.execute(checkNotNull(id), intent, value)
+                    pending = null
+                    ui = ui.copy(uncertain = false, notice = "Execution updated.", picture = null)
+                    loadScreen()
                 }
                 is ReportInput -> {
                     val saved = repository.freezeReport(checkNotNull(id), intent, value)

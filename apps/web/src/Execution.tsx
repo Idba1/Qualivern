@@ -1,0 +1,60 @@
+import { useState } from 'react'
+import type { Project } from './api'
+import { label, Notice, PageTitle, useAccount, useResource, useWrite } from './ui'
+
+type Choice = { id: string; label: string }
+type Job = { id: string; title: string; state: string; tag: string; lines: string[]; actions: string[]; pictures: string[] }
+type Board = { projectId: string; profiles: Choice[]; cases: Choice[]; jobs: Job[] }
+
+export function Execution({ project }: { project: Project }) {
+  const path = '/projects/' + project.id + '/execution'
+  const { offline } = useAccount()
+  const { resource, fallback, refresh } = useResource<Board>(path)
+  const write = useWrite<{ id: string }>(path, 'POST')
+  const [profile, choose] = useState('')
+  const [version, select] = useState('')
+  const [picture, show] = useState('')
+  const image = useResource<{ png: string }>(picture ? path + '/pictures/' + encodeURIComponent(picture) : '')
+  const locked = offline || write.busy
+  function reload() { show(''); refresh() }
+  async function send(body: unknown, tag?: string) {
+    if (await write.send(body, tag)) reload()
+  }
+  if (!resource) return fallback
+  const data = resource.value
+  if (data.projectId !== project.id) return <Notice>Project mismatch</Notice>
+  return <>
+    <PageTitle title="Execution" intro="Run reviewed checks on the local sample checkout. Refresh to see worker progress."/>
+    <button className="secondary fit" disabled={locked} onClick={reload}>Refresh jobs</button>
+    {write.error && <Notice>{write.error.message} · {label(write.error.problem.code ?? 'request_failed')}</Notice>}
+    {data.profiles.length > 0 && <section className="panel stack">
+      <h2>New run</h2>
+      <div className="field"><label htmlFor="fixture">Local profile</label>
+        <select id="fixture" value={profile} onChange={e => choose(e.target.value)}>
+          <option value="">Choose a profile</option>
+          {data.profiles.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+        </select></div>
+      <div className="field"><label htmlFor="approved">Approved case</label>
+        <select id="approved" value={version} onChange={e => select(e.target.value)}>
+          <option value="">Choose a case</option>
+          {data.cases.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+        </select></div>
+      {!data.cases.length && <Notice>No eligible case. This fixture checks “Confirmation shows the order number”.</Notice>}
+      <button className="primary fit" disabled={locked || !data.cases.some(c => c.id === version) || !data.profiles.some(p => p.id === profile)}
+        onClick={() => send({ action: 'queue', profile, caseVersionId: version })}>Queue run</button>
+    </section>}
+    <h2>Job history</h2>
+    {!data.jobs.length && <p>No jobs yet.</p>}
+    {data.jobs.map(job => <section className="panel stack" key={job.id} style={{ overflowWrap: 'anywhere' }}>
+      <h3>{job.title}</h3><span className="tag">{label(job.state)}</span>
+      <small>{job.id}</small>
+      {job.lines.map((line, i) => <p key={i}>{line}</p>)}
+      {job.actions.map(action => <button key={action} className="secondary fit" disabled={locked}
+        onClick={() => send({ action, jobId: job.id }, job.tag)}>{label(action)}</button>)}
+      {job.pictures.map(id => picture === id ? <div key={id}>
+        {image.resource ? <img style={{maxWidth:'100%'}} alt="Failed checkout step" src={'data:image/png;base64,' + image.resource.value.png}/> : image.fallback}
+        <button className="secondary fit" onClick={() => show('')}>Close screenshot</button></div> :
+        <button className="secondary fit" key={id} disabled={locked} onClick={() => show(id)}>View screenshot</button>)}
+    </section>)}
+  </>
+}

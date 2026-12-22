@@ -26,7 +26,8 @@ ROLES = get_args(Role)
 # test, so the tester role never combines with either. M07 also checks independence per case.
 CREATOR_ROLES = ["member", "administrator"]
 ASSIGNABLE = {frozenset({"member"}), frozenset({"member", "author"}),
-              frozenset({"member", "independent_reviewer"}), frozenset({"member", "tester"})}
+              frozenset({"member", "independent_reviewer"}), frozenset({"member", "tester"}),
+              frozenset({"member", "operator"})}
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Description = Annotated[str | None, Field(max_length=4000)]
@@ -257,7 +258,7 @@ def replace_membership(projectId: UUID, membershipId: UUID, payload: GrantChange
         raise Problem(403, "self_escalation")
     if not settings().manage_roles:
         raise Problem(403, "roles_not_configured")
-    # Only active members, authors, reviewers and testers are assignable. Administrators stay untouched.
+    # Assign one local role at a time. Administrators stay untouched.
     if target.status != "active" or frozenset(current) not in ASSIGNABLE:
         raise Problem(403, "membership_not_editable")
     wanted = set(payload.roles)

@@ -64,7 +64,8 @@ data class Membership(
     fun editableBy(project: Project, actorId: String): Boolean =
         project.id == projectId && project.administrator && userId != actorId &&
             state == "active" && roles.toSet() in listOf(
-                setOf("member"), setOf("member", "author"), setOf("member", "independent_reviewer"))
+                setOf("member"), setOf("member", "author"), setOf("member", "independent_reviewer"),
+                setOf("member", "tester"), setOf("member", "operator"))
 }
 
 @Serializable
@@ -76,6 +77,7 @@ data class GrantChange(val roles: List<String>, val state: String) {
         val reviewer = GrantChange(listOf("member", "independent_reviewer"), "active")
         // D2 (22 December 2026): authors and reviewers cannot test, so the tester grant stands alone.
         val tester = GrantChange(listOf("member", "tester"), "active")
+        val operator = GrantChange(listOf("member", "operator"), "active")
         val revoked = GrantChange(emptyList(), "revoked")
     }
 }
@@ -633,6 +635,18 @@ interface WorkspaceApi {
         @Header("Idempotency-Key") key: String, @Body body: ReportInput,
     ): Response<ReportPreview>
 
+    @GET("projects/{projectId}/execution")
+    suspend fun board(@Header("Authorization") auth: String, @Path("projectId") id: String): Response<JobBoard>
+
+    @POST("projects/{projectId}/execution")
+    suspend fun execute(@Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Header("Idempotency-Key") key: String, @Header("If-Match") tag: String?,
+        @Body body: JobInput): Response<JobReceipt>
+
+    @GET("projects/{projectId}/execution/pictures/{pictureId}")
+    suspend fun picture(@Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Path("pictureId") picture: String): Response<JobPicture>
+
     @GET("projects/{projectId}/readiness")
     suspend fun readiness(@Header("Authorization") auth: String, @Path("projectId") id: String): Response<Readiness>
 
@@ -899,6 +913,12 @@ class WorkspaceRepository(private val api: WorkspaceApi) {
             if (saved.value.template != value.template || !saved.value.protected ||
                 (value.baselineId != null && saved.value.baseline.id != value.baselineId)) throw ApiError(502)
         }
+    suspend fun board(id: String) = api.board(auth, id).read().also {
+        if (it.projectId != id) throw ApiError(403)
+    }
+    suspend fun execute(id: String, intent: WriteIntent, body: JobInput) =
+        api.execute(auth, id, intent.key, intent.tag, body).read()
+    suspend fun picture(id: String, picture: String) = api.picture(auth, id, picture).read()
     suspend fun readiness(id: String) = api.readiness(auth, id).read().also { if (!it.withheld) throw ApiError(502) }
     suspend fun regressionCandidates(id: String) = api.regressionCandidates(auth, id).read()
     suspend fun regressionScopes(id: String, cursor: String?) = api.regressionScopes(auth, id, "-created_at", cursor).read()

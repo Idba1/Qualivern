@@ -18,9 +18,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **D4** Fenced local execution and evidence. Three runtime PostgreSQL tests passed for cancellation, queue saturation, late results, retry bounds, tamper rejection and expiry. D4 limits local work to 16 active jobs, 45-second leases, one explicit retry of known incomplete work and 24-hour evidence access. No untrusted code, raw uploads or external execution.
 
+- **M08** Run reviewed checkout checks in offline Chrome. Two runtime tests passed including three real offline Chrome profiles. Web execution test, typecheck and Android unit suite passed. D2/D6 local operator cannot run a case they wrote or reviewed. Only the synthetic criterion Confirmation shows the order number is mapped. No host sandbox for untrusted programs.
+
 ## Next task
 
-M08 browser fixture and client controls.
+M11 synthetic API checks.
 
 ## Prior sequence and dependencies
 

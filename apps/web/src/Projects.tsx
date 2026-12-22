@@ -17,6 +17,7 @@ import { RunDetail, RunList } from './Runs'
 import { DefectDetail, DefectList } from './Defects'
 import { RegressionList, ScopeDetail } from './Regression'
 import { Readiness } from './Readiness'
+import { Execution } from './Execution'
 import { ReportDetail, ReportList } from './Reports'
 import projectsIcon from './assets/projects.svg'
 import settingsIcon from './assets/project-settings.svg'
@@ -55,6 +56,7 @@ export function Workspace({title, project, children}: {
         <NavLink to={url+'/defects'}><Bug/>Defects</NavLink>
         <NavLink to={url+'/regression'}><Repeat/>Regression</NavLink>
         <NavLink to={url+'/readiness'}><Gauge/>Readiness</NavLink>
+        <NavLink to={url+'/execution'}><Gauge/>Execution</NavLink>
         <NavLink to={url+'/reports'}><FileBarChart/>Reports</NavLink>
         {project.roles.includes('independent_reviewer') && <NavLink to={url+'/reviews'}><ShieldCheck/>Case reviews</NavLink>}
         <NavLink to={url+'/settings'}><span className="nav-icon"><img src={settingsIcon} alt=""/></span>Project settings</NavLink>
@@ -165,7 +167,7 @@ function ProjectList({ path, filtered }: { path: string; filtered: boolean }) {
 }
 
 type Area = 'dashboard' | 'settings' | 'members' | 'requirements' | 'new-requirement' | 'requirement' | 'cases' | 'case'
-  | 'reviews' | 'review' | 'trace' | 'baseline-impact' | 'impact' | 'runs' | 'run' | 'defects' | 'defect' | 'regression' | 'scope' | 'readiness' | 'reports' | 'report'
+  | 'reviews' | 'review' | 'trace' | 'baseline-impact' | 'impact' | 'runs' | 'run' | 'defects' | 'defect' | 'regression' | 'scope' | 'readiness' | 'reports' | 'report' | 'execution'
 export function ProjectArea({page}: { page: Area }) {
   const { projectId, requirementId, caseId, reviewId, baselineId, impactId, runId, defectId, scopeId, reportId } = useParams()
   const resourcePath = '/projects/' + encodeURIComponent(projectId ?? '')
@@ -175,7 +177,7 @@ export function ProjectArea({page}: { page: Area }) {
   const title = {dashboard:'Dashboard', settings:'Project settings', members:'Members', requirements:'Requirements',
     'new-requirement':'New requirement', requirement:'Requirement', cases:'Test cases', case:'Test case',
     reviews:'Case reviews', review:'Case review', trace:'Traceability', 'baseline-impact':'Baseline impact',
-    impact:'Impact comparison', runs:'Manual runs', run:'Manual run', defects:'Defects', defect:'Defect', regression:'Regression', scope:'Regression scope', readiness:'Release readiness', reports:'Reports', report:'Report preview'}[page]
+    impact:'Impact comparison', runs:'Manual runs', run:'Manual run', defects:'Defects', defect:'Defect', regression:'Regression', scope:'Regression scope', readiness:'Release readiness', execution:'Execution', reports:'Reports', report:'Report preview'}[page]
   return <Workspace title={title} project={project}>
     {!project ? fallback : project.id !== projectId
       ? <Notice>This project is unavailable.</Notice>
@@ -193,6 +195,7 @@ export function ProjectArea({page}: { page: Area }) {
       : page === 'defects' ? <DefectList project={project}/>
       : page === 'regression' ? <RegressionList project={project}/>
       : page === 'readiness' ? <Readiness project={project}/>
+      : page === 'execution' ? <Execution project={project}/>
       : page === 'reports' ? <ReportList project={project}/>
       : page === 'report' ? <ReportDetail key={reportId} project={project} reportId={reportId ?? ''}/>
       : page === 'scope' ? <ScopeDetail key={scopeId} project={project} scopeId={scopeId ?? ''}/>

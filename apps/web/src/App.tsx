@@ -160,6 +160,7 @@ export function App() {
       { path: '/projects/:projectId/defects/:defectId', element: <ProjectArea page="defect" key={pathname} /> },
       { path: '/projects/:projectId/regression', element: <ProjectArea page="regression" key={pathname} /> },
       { path: '/projects/:projectId/readiness', element: <ProjectArea page="readiness" key={pathname} /> },
+      { path: '/projects/:projectId/execution', element: <ProjectArea page="execution" key={pathname} /> },
       { path: '/projects/:projectId/reports', element: <ProjectArea page="reports" key={pathname} /> },
       { path: '/projects/:projectId/reports/:reportId', element: <ProjectArea page="report" key={pathname} /> },
       { path: '/projects/:projectId/regression/:scopeId', element: <ProjectArea page="scope" key={pathname} /> },

@@ -1,0 +1,55 @@
+import pytest
+from uuid import uuid4
+
+from app import automation, execution
+from tests.test_case_reviews import review_data  # noqa: F401
+from tests.test_requirements import url, grant
+from tests.test_trace import approve
+from tests.test_workspaces import bearer, join, write
+
+
+@pytest.fixture
+def fixture(client, db, review_data, make_user):
+    project, _, author, reader, reviewer, records = review_data
+    result = records["criterion"][1]
+    approve(client, project, author, reviewer, result)
+    grant(db, project, join(db, project, make_user("Opal")), "operator")
+    return url(project, "execution"), bearer(client, "Opal"), reader, result["caseVersionId"]
+
+
+def test_approved_only_web_and_replay(client, db, fixture):
+    path, operator, reader, version = fixture
+    body = dict(action="queue", caseVersionId=version, profile="web")
+    assert client.get(path, headers=reader).json()["profiles"] == []
+    assert client.post(path, headers=write(reader), json=body).status_code == 403
+    for key, value in (("profile", "https://example.com"), ("caseVersionId", str(uuid4()))):
+        assert client.post(path, headers=write(operator), json={**body, key: value}).status_code in (403, 409)
+    headers = write(operator)
+    response = client.post(path, headers=headers, json=body)
+    assert response.status_code == 200, response.text
+    assert client.post(path, headers=headers, json=body).json() == response.json()
+    board = client.get(path, headers=operator).json()
+    assert board["cases"][0]["id"] == version and len(board["jobs"]) == 1
+    jid, aid, cmd = execution.claim(db, automation.authorize)
+    assert cmd == {"profile": "web"}
+    job, attempt = execution.current(db, jid, aid)
+    execution.finish(db, job, attempt, "passed")
+    db.commit()
+    item, = client.get(path, headers=operator).json()["jobs"]
+    assert item["state"] == "completed" and "passed" in item["lines"][3]
+    assert client.post(path, headers=write(operator, board["jobs"][0]["tag"]),
+                       json=dict(action="cancel", jobId=item["id"])).status_code == 412
+
+
+def test_real_offline_chrome(monkeypatch):
+    import os
+    if not os.getenv("QV_FIXTURE_PYTHON"):
+        pytest.skip("requires the local Chrome driver")
+    for profile in ("web", "web-regression", "web-moved"):
+        command = dict(profile=profile)
+        result = execution.launch(command, lambda: False)
+        assert result, profile
+        outcome, observation, image = automation.validate(command, result)
+        assert outcome == ("passed" if profile == "web" else "failed")
+        assert bool(image) == (profile != "web")
+        assert (observation["observed"] == "locator_missing") == (profile == "web-moved")

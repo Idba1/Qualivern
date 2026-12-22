@@ -58,6 +58,7 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     migrate = commands.add_parser("migrate", help="Upgrade one local database to head")
     migrate.add_argument("target", choices=["test", "dev"])
+    commands.add_parser("worker", help="Run the private local fixture dispatcher")
     commands.add_parser("test", help="Run tests in rollback transactions on qualivern_test")
     commands.add_parser("serve", help="Serve API and built web client on loopback HTTPS")
     account = commands.add_parser("provision", help="Provision a development identity interactively")
@@ -83,6 +84,15 @@ def main():
         run(env, "pytest", "-q", "-W", "error")
         # Second pass: the API on the service's own role, so a missing grant fails here (tests/conftest.py).
         run(env, "pytest", "-q", "-W", "error", "--runtime-role")
+    elif args.command == "worker":
+        env = environment("dev")
+        key = ROOT / ".local/tls/m01-signing.key"
+        if not key.exists():
+            sys.exit("Start the local API first.")
+        env["QV_SIGNING_KEY"] = key.read_text(encoding="ascii")
+        env["QV_FIXTURE_PYTHON"] = subprocess.check_output(
+            ["py", "-3.13", "-I", "-c", "import sys, playwright; print(sys.executable)"], text=True).strip()
+        run(env, "app.automation")
     elif args.command == "serve":
         identity = ROOT / ".local/tls"
         if not (ROOT / "apps/web/dist/index.html").exists():

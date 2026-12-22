@@ -111,6 +111,7 @@ internal fun Workspace(state: WorkspaceState, model: WorkspaceModel) {
                         state.screen == Screen.Regression -> regressionList(state, model)
                         state.screen == Screen.Scope -> item { ScopeDetails(state, model) }
                         state.screen == Screen.Readiness -> readinessList(state, model)
+                        state.screen == Screen.Execution -> executionList(state, model)
                         state.screen == Screen.Reports -> reportList(state, model)
                         state.screen == Screen.Report -> item { ReportDetails(state, model) }
                     }

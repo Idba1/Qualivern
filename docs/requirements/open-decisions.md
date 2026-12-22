@@ -92,3 +92,7 @@ Source: owner instruction in the Claude Code session of 22 December 2026: "Admin
 ## D4 - local engineering scope, 22 December 2026
 
 Owner instruction in this session, local version 1. D4 limits local work to 16 active jobs, 45-second leases, one explicit retry of known incomplete work and 24-hour evidence access. No untrusted code, raw uploads or external execution. Disable the local route or dispatcher to roll back. Retain history.
+
+## M08 - local engineering scope, 22 December 2026
+
+Owner instruction in this session, local version 1. D2/D6 local operator cannot run a case they wrote or reviewed. Only the synthetic criterion Confirmation shows the order number is mapped. No host sandbox for untrusted programs. Disable the local route or dispatcher to roll back. Retain history.
