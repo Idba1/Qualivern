@@ -2,7 +2,9 @@
 
 Daffodil International University final-year Software Engineering project, SQA and Testing. March 2026 idea selection per owner. Historical name TestPilot. QV-001 through QV-002 covered documentation and read-only investigation. QV-003 authorized only local repository scaffolding, environment configuration and database setup. The SRS remains a candidate. Codex, Claude Code and Gemini should start with [progress](PROGRESS.md), inspect Git status and preserve unrelated changes.
 
-## Current state - 22 December 2026
+## Current state - 23 December 2026
+
+[Local verification and module status](local-verification.md) covers the work since da512e0. Both databases are at 0018. OpenAPI 1.17 covers the shared execution board. See the [local setup guide](../setup/local-development.md) for startup and authorization boundaries.
 
 Remote HEAD da512e0 at entry. The owner's local development authorization supersedes the earlier blanket D4/D6 hold. Preserve M01-M07, M09, manual M12, M10 evidence and protected M16 previews. Use the latest [queue](implementation-queue.md) and [decision register](../requirements/open-decisions.md). No academic acceptance, external targets, billing, publication, push or release permission.
 
@@ -50,7 +52,9 @@ Remote HEAD da512e0 at entry. The owner's local development authorization supers
 
 - **M11** FR-M11.01 and OpenAPI 1.17 add one private profile choice per project operator on both clients. Replacing a saved choice needs its current version. Migration 0018 applied to development and test.
 
-## QV-003 • local setup verified
+- **QA** The web client shows a single saved profile preview and loads reports on demand. See the [module verification record](local-verification.md) for all 17 modules, commit references and remaining limits.
+
+## Historical QV-003 • local setup verified
 
 Use the [local development guide](../setup/local-development.md) before running commands. The checkout contains blank web and Android clients, a route-free FastAPI shell, one empty Alembic history and setup scripts. The two local databases run on a private loopback cluster. The machine defaults and existing database services serve other work. Keep local tools, credentials and data out of Git. No product features, shared-service changes, design edits, billing, publication or remote writes are authorized by the setup request.
 

@@ -178,84 +178,88 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 
 ## D4 - Fenced local execution and evidence
 
-22 December 2026. Codex implemented and checked the local owner request. Three runtime PostgreSQL tests passed for cancellation, queue saturation, late results, retry bounds, tamper rejection and expiry. D4 limits local work to 16 active jobs, 45-second leases, one explicit retry of known incomplete work and 24-hour evidence access. No untrusted code, raw uploads or external execution. No human approval inferred. Commit via `git log -1 --grep="^D4 "`.
+22 December 2026. Codex implemented and checked the local owner request. Three runtime PostgreSQL tests passed for cancellation, queue saturation, late results, retry bounds, tamper rejection and expiry. D4 limits local work to 16 active jobs, 45-second leases, one explicit retry of known incomplete work and 24-hour evidence access. No untrusted code, raw uploads or external execution. No human approval inferred. Local commit `f8562d1`.
 
 ## M08 - Run reviewed checkout checks in offline Chrome
 
-22 December 2026. Codex implemented and checked the local owner request. Two runtime tests passed including three real offline Chrome profiles. Web execution test, typecheck and Android unit suite passed. D2/D6 local operator cannot run a case they wrote or reviewed. Only the synthetic criterion Confirmation shows the order number is mapped. No host sandbox for untrusted programs. No human approval inferred. Commit via `git log -1 --grep="^M08 "`.
+22 December 2026. Codex implemented and checked the local owner request. Two runtime tests passed including three real offline Chrome profiles. Web execution test, typecheck and Android unit suite passed. D2/D6 local operator cannot run a case they wrote or reviewed. Only the synthetic criterion Confirmation shows the order number is mapped. No host sandbox for untrusted programs. No human approval inferred. Local commit `d900b5c`.
 
 ## M11 - Exercise allowlisted loopback APIs with masked observations
 
-22 December 2026. Codex implemented and checked the local owner request. Three worker tests passed for returned order, missing order and timeout. D6 permits only the worker-owned loopback server. No configurable URLs, client credentials or redirects. No human approval inferred. Commit via `git log -1 --grep="^M11 "`.
+22 December 2026. Codex implemented and checked the local owner request. Three worker tests passed for returned order, missing order and timeout. D6 permits only the worker-owned loopback server. No configurable URLs, client credentials or redirects. No human approval inferred. Local commit `1175182`.
 
 ## M14 - Measure bounded checkout profiles and flag breaches
 
-22 December 2026. Codex implemented and checked the local owner request. All four profile tests passed including a delayed response and malformed readings. D6 uses a 100 ms synthetic demonstration bound only. No production acceptance threshold or load test. No human approval inferred. Commit via `git log -1 --grep="^M14 "`.
+22 December 2026. Codex implemented and checked the local owner request. All four profile tests passed including a delayed response and malformed readings. D6 uses a 100 ms synthetic demonstration bound only. No production acceptance threshold or load test. No human approval inferred. Local commit `c545894`.
 
 ## M17 - Pin dedicated emulator builds and quarantine uncertain sessions
 
-22 December 2026. Codex implemented and checked the local owner request. Debug and instrumentation APKs built. Web execution, Android unit and runtime lease tests passed. ADB saw zero devices, no AVD exists and acceleration check returned 6 with firmware virtualization false. D8 lab disabled without explicit dedicated emulator and two signed-build digests. No device result, firmware change or reboot. No human approval inferred. Commit via `git log -1 --grep="^M17 "`.
+22 December 2026. Codex implemented and checked the local owner request. Debug and instrumentation APKs built. Web execution, Android unit and runtime lease tests passed. ADB saw zero devices, no AVD exists and acceleration check returned 6 with firmware virtualization false. D8 lab disabled without explicit dedicated emulator and two signed-build digests. No device result, firmware change or reboot. No human approval inferred. Local commit `db1fc42`.
 
 ## M13 - Require independent review for locator-only verification
 
-22 December 2026. Codex implemented and checked the local owner request. Runtime review flow and Chrome verification passed. Web execution test, typecheck and Android unit suite passed. D2/D6 no self-review, automatic repair, arbitrary selectors or changed assertions. Synthetic tests provide no human approval. No human approval inferred. Commit via `git log -1 --grep="^M13 "`.
+22 December 2026. Codex implemented and checked the local owner request. Runtime review flow and Chrome verification passed. Web execution test, typecheck and Android unit suite passed. D2/D6 no self-review, automatic repair, arbitrary selectors or changed assertions. Synthetic tests provide no human approval. No human approval inferred. Local commit `707a921`.
 
 ## M15 - Verify and deduplicate project-scoped local build events
 
-22 December 2026. Codex implemented and checked the local owner request. Runtime branch, replay and signature revocation test passed. Android unit suite, web execution test and typecheck passed. D6 local builds only. No remote workflow, deployment or release action. No human approval inferred. Commit via `git log -1 --grep="^M15 "`.
+22 December 2026. Codex implemented and checked the local owner request. Runtime branch, replay and signature revocation test passed. Android unit suite, web execution test and typecheck passed. D6 local builds only. No remote workflow, deployment or release action. No human approval inferred. Local commit `a871b66`.
 
 ## M07 - Seal status evidence for the latest assigned step
 
-22 December 2026. Codex implemented and checked the local owner request. Four runtime run tests, four web run tests, typecheck and Android unit suite passed. D4 permits status-only JSON. Arbitrary uploads are rejected before retention. No human approval inferred. Commit via `git log -1 --grep="^M07 "`.
+22 December 2026. Codex implemented and checked the local owner request. Four runtime run tests, four web run tests, typecheck and Android unit suite passed. D4 permits status-only JSON. Arbitrary uploads are rejected before retention. No human approval inferred. Local commit `e610ee4`.
 
 ## M09 - Show verified status evidence on the source defect
 
-22 December 2026. Codex implemented and checked the local owner request. Four runtime defect tests, four web tests, typecheck and Android unit suite passed. D4 retains original step history and human confirmation. No raw attachment distribution. No human approval inferred. Commit via `git log -1 --grep="^M09 "`.
+22 December 2026. Codex implemented and checked the local owner request. Four runtime defect tests, four web tests, typecheck and Android unit suite passed. D4 retains original step history and human confirmation. No raw attachment distribution. No human approval inferred. Local commit `51ed6ac`.
 
 ## D3 - Validate synthetic provider advice separately from deterministic findings
 
-22 December 2026. Codex implemented and checked the local owner request. Fifteen adapter and validator tests passed including withholding, malformed output, timeout and stale evidence. D3 no approved free credentials or handling policy. Live M02, M03, M04 and M09 advice unavailable. Independent decisions remain mandatory. No human approval inferred. Commit via `git log -1 --grep="^D3 "`.
+22 December 2026. Codex implemented and checked the local owner request. Fifteen adapter and validator tests passed including withholding, malformed output, timeout and stale evidence. D3 no approved free credentials or handling policy. Live M02, M03, M04 and M09 advice unavailable. Independent decisions remain mandatory. No human approval inferred. Local commit `6f9738c`.
 
 ## M12 - Queue frozen web and API regression scopes atomically
 
-22 December 2026. Codex implemented and checked the local owner request. Four runtime regression tests passed including a real loopback attempt and rejection of extra scope input. D6 local compatible checks only. No automatic pass from selection. No human approval inferred. Commit via `git log -1 --grep="^M12 "`.
+22 December 2026. Codex implemented and checked the local owner request. Four runtime regression tests passed including a real loopback attempt and rejection of extra scope input. D6 local compatible checks only. No automatic pass from selection. No human approval inferred. Local commit `54da02a`.
 
 ## M10 - Link M06 automated evidence and constrain configurable readiness inspection
 
-22 December 2026. Codex implemented and checked the local owner request. Seven runtime tests and three web tests passed across traceability, regression and readiness. Android unit suite and web typecheck passed. D5 inspection only. No approved release policy, QRS weights, overrides or decisions. No human approval inferred. Commit via `git log -1 --grep="^M10 "`.
+22 December 2026. Codex implemented and checked the local owner request. Seven runtime tests and three web tests passed across traceability, regression and readiness. Android unit suite and web typecheck passed. D5 inspection only. No approved release policy, QRS weights, overrides or decisions. No human approval inferred. Local commit `69a13cf`.
 
 ## M16 - Export private aggregate summaries and freeze automated evidence
 
-22 December 2026. Codex implemented and checked the local owner request. Four runtime report tests, report UI test, web typecheck and build, Android unit and both APK builds passed. D7 local-only, no publication or trace export. The 24-hour window limits issuance. Downloaded local copies cannot be revoked. No human approval inferred. Commit via `git log -1 --grep="^M16 "`.
+22 December 2026. Codex implemented and checked the local owner request. Four runtime report tests, report UI test, web typecheck and build, Android unit and both APK builds passed. D7 local-only, no publication or trace export. The 24-hour window limits issuance. Downloaded local copies cannot be revoked. No human approval inferred. Local commit `8cdec83`.
 
 ## M04 - Persist pending validator outages and require explicit revalidation
 
-22 December 2026. Codex implemented and checked the local owner request. Ten runtime validation tests, ten web case tests, typecheck and Android unit suite passed. D3 no semantic clearance on outage or automatic resubmission. M05 rejects pending review submissions. No human approval inferred. Commit via `git log -1 --grep="^M04 "`.
+22 December 2026. Codex implemented and checked the local owner request. Ten runtime validation tests, ten web case tests, typecheck and Android unit suite passed. D3 no semantic clearance on outage or automatic resubmission. M05 rejects pending review submissions. No human approval inferred. Local commit `5809b31`.
 
 ## M01 - Add hidden local OAuth configuration and verify provider boundaries
 
-22 December 2026. Codex implemented and checked the local owner request. Fourteen runtime tests passed using synthetic credentials. No OAuth file or client settings. GitHub CLI status 1, no gcloud CLI. Browser host unavailable and Chrome activation failed twice. D2 existing identities only. Live sign-in needs provider registration, hidden credential entry and owner linking. No credentials in Git. No human approval inferred. Commit via `git log -1 --grep="^M01 "`.
+22 December 2026. Codex implemented and checked the local owner request. Fourteen runtime tests passed using synthetic credentials. No OAuth file or client settings. GitHub CLI status 1, no gcloud CLI. Browser host unavailable and Chrome activation failed twice. D2 existing identities only. Live sign-in needs provider registration, hidden credential entry and owner linking. No credentials in Git. No human approval inferred. Local commit `2f57623`.
 
 ## QA - Exercise real dispatch and restrict screenshot retrieval
 
-22 December 2026. Codex implemented and checked the local owner request. 157 migrator tests passed. Web suite 41 passed. Android 41 unit tests and lint passed. Chrome workflow verified commit visibility, logout and the execution view at five widths. D4 screenshots restricted to active execution, tester and reviewer grants. No production evidence. No human approval inferred. Commit via `git log -1 --grep="^QA "`.
+22 December 2026. Codex implemented and checked the local owner request. 157 migrator tests passed. Web suite 41 passed. Android 41 unit tests and lint passed. Chrome workflow verified commit visibility, logout and the execution view at five widths. D4 screenshots restricted to active execution, tester and reviewer grants. No production evidence. No human approval inferred. Local commit `df2e488`.
 
 ## M09 - Refer worker failures for independent manual reproduction
 
-22 December 2026. Codex implemented and checked the local owner request. Two targeted PostgreSQL checks passed. The full suite passed 158 under the migration role and 151 under the runtime role with seven skips. Web build, 41 web tests, Android debug builds, unit tests and lint completed. D2/D4 keep reproduction independent. A worker cannot file a defect or supply human observations. No human approval inferred. Commit via `git log -1 --grep="^M09 "`.
+22 December 2026. Codex implemented and checked the local owner request. Two targeted PostgreSQL checks passed. The full suite passed 158 under the migration role and 151 under the runtime role with seven skips. Web build, 41 web tests, Android debug builds, unit tests and lint completed. D2/D4 keep reproduction independent. A worker cannot file a defect or supply human observations. No human approval inferred. Local commit `04ddd24`.
 
 ## D4 - Share the existing API key with local dispatch and build issuance
 
-22 December 2026. Codex implemented and checked the local owner request. Both CLI configuration tests passed on the runtime role. A separate smoke check captured startup settings, verified the Playwright interpreter and built and verified a real offline bundle for 04ddd24 using a temporary key and project. D4/D6 keep keys out of Git, worker fixture children and npm. This verifies local issuance only. No human approval inferred. Commit via `git log -1 --grep="^D4 "`.
+22 December 2026. Codex implemented and checked the local owner request. Both CLI configuration tests passed on the runtime role. A separate smoke check captured startup settings, verified the Playwright interpreter and built and verified a real offline bundle for 04ddd24 using a temporary key and project. D4/D6 keep keys out of Git, worker fixture children and npm. This verifies local issuance only. No human approval inferred. Local commit `0d3df27`.
 
 ## QA - Verify local summary downloads and isolate concurrent test assertions
 
-23 December 2026. Codex performed the owner-authorized local work. The first concurrent run exposed four assertions counting unrelated browser records. After fixing them, 159 migration-role tests passed and 152 runtime-role tests passed with seven migration-only skips. Chrome passed 92 viewport checks across 32 screens. D7 allows counts and provenance from the administrator’s own current snapshot only. No publication or credential delivery. No independent review inferred. Find this commit with git log --fixed-strings --grep="QA Verify local summary downloads and isolate concurrent test assertions".
+23 December 2026. Codex performed the owner-authorized local work. The first concurrent run exposed four assertions counting unrelated browser records. After fixing them, 159 migration-role tests passed and 152 runtime-role tests passed with seven migration-only skips. Chrome passed 92 viewport checks across 32 screens. D7 allows counts and provenance from the administrator’s own current snapshot only. No publication or credential delivery. No independent review inferred. Local commit `1f5abf8`.
 
 ## M09 - Preserve reproduction independence after role changes
 
-23 December 2026. Codex performed the owner-authorized local work. A PostgreSQL regression reproduced an erroneous HTTP 200 after a real membership change. After the fix, the role-switch referral and ordinary reassignment tests both passed under the runtime role. D2 uses the project membership that requested execution when enforcing independence, including after a role change. No independent review inferred. Find this commit with git log --fixed-strings --grep="M09 Preserve reproduction independence after role changes".
+23 December 2026. Codex performed the owner-authorized local work. A PostgreSQL regression reproduced an erroneous HTTP 200 after a real membership change. After the fix, the role-switch referral and ordinary reassignment tests both passed under the runtime role. D2 uses the project membership that requested execution when enforcing independence, including after a role change. No independent review inferred. Local commit `a9e50f9`.
 
 ## M11 - Save private API profile drafts without dispatch
 
-23 December 2026. Codex performed the owner-authorized local work. PostgreSQL passed 160 migration-role and 153 runtime-role tests with seven expected skips. Web and Android each passed 42 tests. Both APKs and web built. Chrome passed 97 viewport checks on 33 screens, including restoring a saved request after reload. A separate connection verified no job existed. D6 permits only the three fixed API profiles. A draft stores no URL, credential, case or request payload and gives no authority to send. No independent review inferred. Find this commit with git log --fixed-strings --grep="M11 Save private API profile drafts without dispatch".
+23 December 2026. Codex performed the owner-authorized local work. PostgreSQL passed 160 migration-role and 153 runtime-role tests with seven expected skips. Web and Android each passed 42 tests. Both APKs and web built. Chrome passed 97 viewport checks on 33 screens, including restoring a saved request after reload. A separate connection verified no job existed. D6 permits only the three fixed API profiles. A draft stores no URL, credential, case or request payload and gives no authority to send. No independent review inferred. Local commit `a26b833`.
+
+## QA - Polish the draft view and record cross-module verification
+
+23 December 2026. Codex performed the owner-authorized local work. Final verification passed 160 migration-role and 153 runtime-role API tests with seven expected skips. Web and Android each passed 42 tests. Web and APK builds passed. Chrome ran 97 checks across 33 screens without horizontal overflow. Android lint reported zero errors and one warning. The official consoles were reachable on 23 December. GitHub required login and Google Cloud required a personal terms decision. No registration, billing or live OAuth test. Device execution, live model calls and release decisions remain unavailable. No independent review inferred. Find this commit with git log --fixed-strings --grep="QA Polish the draft view and record cross-module verification".

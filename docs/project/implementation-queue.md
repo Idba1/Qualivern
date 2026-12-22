@@ -12,7 +12,9 @@ Status terms:
 
 Nothing in this queue is accepted. No academic, business or client acceptance test has passed by implication.
 
-## Local delivery - 22 December 2026
+## Local delivery - 22–23 December 2026
+
+Use the [current module table](local-verification.md) and the next task below. The historical queue is retained for its earlier evidence.
 
 This section supersedes the historical blockers below. All human acceptance remains pending.
 
@@ -58,9 +60,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **M11** Save private API profile drafts without dispatch. PostgreSQL passed 160 migration-role and 153 runtime-role tests with seven expected skips. Web and Android each passed 42 tests. Both APKs and web built. Chrome passed 97 viewport checks on 33 screens, including restoring a saved request after reload. A separate connection verified no job existed. D6 permits only the three fixed API profiles. A draft stores no URL, credential, case or request payload and gives no authority to send.
 
+- **QA** Polish the draft view and record cross-module verification. Final verification passed 160 migration-role and 153 runtime-role API tests with seven expected skips. Web and Android each passed 42 tests. Web and APK builds passed. Chrome ran 97 checks across 33 screens without horizontal overflow. Android lint reported zero errors and one warning. The official consoles were reachable on 23 December. GitHub required login and Google Cloud required a personal terms decision. No registration, billing or live OAuth test. Device execution, live model calls and release decisions remain unavailable.
+
 ## Next task
 
-Refine the narrow-screen draft preview, then record the final evidence and owner-only gates.
+Resume M01 at the authenticated provider consoles once the owner signs in and decides on the Google Cloud terms for the intended account. Use the [local setup guide](../setup/local-development.md). M17 requires an authorized dedicated emulator. Keep D3 and D5 disabled pending approvals. See [local verification](local-verification.md) before resuming.
 
 ## Prior sequence and dependencies
 

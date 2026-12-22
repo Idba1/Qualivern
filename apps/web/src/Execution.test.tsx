@@ -65,6 +65,8 @@ test('saving and restoring a masked profile never queues a request', async () =>
   fireEvent.change(select, {target:{value:'api'}})
   fireEvent.click(screen.getByRole('button', {name:'Save API draft'}))
   await screen.findByText('Private draft · GET /orders/42 · [masked]')
+  expect(screen.queryByRole('button', {name:'Replace API draft'})).toBeNull()
+  expect(screen.queryByRole('button', {name:'Use saved request'})).toBeNull()
   fireEvent.change(screen.getByLabelText('Local profile'), {target:{value:'web'}})
   fireEvent.click(screen.getByRole('button', {name:'Use saved request'}))
   expect((screen.getByLabelText('Local profile') as HTMLSelectElement).value).toBe('api')

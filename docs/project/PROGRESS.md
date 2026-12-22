@@ -1,3 +1,9 @@
+# QA - Polish the draft view and record cross-module verification - 23 December 2026
+
+The web client shows a single saved profile preview and loads reports on demand. See the [module verification record](local-verification.md) for all 17 modules, commit references and remaining limits.
+
+Final verification passed 160 migration-role and 153 runtime-role API tests with seven expected skips. Web and Android each passed 42 tests. Web and APK builds passed. Chrome ran 97 checks across 33 screens without horizontal overflow. Android lint reported zero errors and one warning. The official consoles were reachable on 23 December. GitHub required login and Google Cloud required a personal terms decision. No registration, billing or live OAuth test. Device execution, live model calls and release decisions remain unavailable. Human review pending.
+
 # M11 - Save private API profile drafts without dispatch - 23 December 2026
 
 FR-M11.01 and OpenAPI 1.17 add one private profile choice per project operator on both clients. Replacing a saved choice needs its current version. Migration 0018 applied to development and test.

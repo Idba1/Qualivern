@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate, useParams } from 'react-router'
 import {
   ArrowLeft, ArrowUpRight, ChevronRight, CircleDashed, ClipboardList, FileText, Folder, GitBranch,
@@ -18,10 +18,12 @@ import { DefectDetail, DefectList } from './Defects'
 import { RegressionList, ScopeDetail } from './Regression'
 import { Readiness } from './Readiness'
 import { Execution } from './Execution'
-import { ReportDetail, ReportList } from './Reports'
 import projectsIcon from './assets/projects.svg'
 import settingsIcon from './assets/project-settings.svg'
 import signOutIcon from './assets/sign-out.svg'
+
+const ReportList = lazy(async () => ({ default: (await import('./Reports')).ReportList }))
+const ReportDetail = lazy(async () => ({ default: (await import('./Reports')).ReportDetail }))
 
 function policyName(id: string) {
   return id === independentPolicy ? 'Independent review' : 'Policy ' + id
@@ -179,6 +181,7 @@ export function ProjectArea({page}: { page: Area }) {
     reviews:'Case reviews', review:'Case review', trace:'Traceability', 'baseline-impact':'Baseline impact',
     impact:'Impact comparison', runs:'Manual runs', run:'Manual run', defects:'Defects', defect:'Defect', regression:'Regression', scope:'Regression scope', readiness:'Release readiness', execution:'Execution', reports:'Reports', report:'Report preview'}[page]
   return <Workspace title={title} project={project}>
+    <Suspense fallback={<p role="status">Loading report…</p>}>
     {!project ? fallback : project.id !== projectId
       ? <Notice>This project is unavailable.</Notice>
       : page === 'dashboard' ? <DashboardView project={project}/>
@@ -205,6 +208,7 @@ export function ProjectArea({page}: { page: Area }) {
       : page === 'review' ? <ReviewDetail key={reviewId} project={project} reviewId={reviewId ?? ''}/>
       : canAdminister(project) ? <Members projectId={project.id}/>
       : <Notice>Only a project administrator can manage members.</Notice>}
+    </Suspense>
   </Workspace>
 }
 

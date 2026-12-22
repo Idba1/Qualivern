@@ -24,7 +24,8 @@ export function Execution({ project }: { project: Project }) {
   if (!resource) return fallback
   const data = resource.value
   const saved = data.profiles.find(p => p.id === data.draft?.profile)
-  const canSave = ['api', 'api-empty', 'api-timeout'].includes(profile) && data.profiles.some(p => p.id === profile)
+  const selected = data.profiles.find(p => p.id === profile)
+  const canSave = ['api', 'api-empty', 'api-timeout'].includes(profile)
   if (data.projectId !== project.id) return <Notice>Project mismatch</Notice>
   return <>
     <PageTitle title="Execution" intro="Run reviewed checks on the local sample checkout. Refresh to see worker progress."/>
@@ -39,13 +40,13 @@ export function Execution({ project }: { project: Project }) {
         </select></div>
       {saved && <div className="stack">
         <p>Private draft · {saved.label}</p>
-        <button className="secondary fit" disabled={locked || saved.id === profile}
-          onClick={() => choose(saved.id)}>Use saved request</button>
+        {saved.id !== profile && <button className="secondary fit" disabled={locked}
+          onClick={() => choose(saved.id)}>Use saved request</button>}
       </div>}
-      {canSave && <div className="stack">
-        <p>{data.profiles.find(p => p.id === profile)?.label}</p>
+      {selected && saved?.id !== profile && <p>{selected.label}</p>}
+      {selected && canSave && saved?.id !== profile && <div className="stack">
         <p className="help-text">Saving keeps the profile private to you in this project. It sends no request to the target.</p>
-        <button className="secondary fit" disabled={locked || saved?.id === profile}
+        <button className="secondary fit" disabled={locked}
           onClick={() => send({ action: 'save_draft', profile }, data.draft?.tag)}>
           {saved ? 'Replace API draft' : 'Save API draft'}
         </button>
@@ -55,7 +56,7 @@ export function Execution({ project }: { project: Project }) {
           <option value="">Choose a case</option>
           {data.cases.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
         </select></div>
-      {!data.cases.length && <Notice>No eligible case. This fixture checks “Confirmation shows the order number”.</Notice>}
+      {!data.cases.length && <p className="help-text">No eligible case. This fixture checks “Confirmation shows the order number”.</p>}
       <button className="primary fit" disabled={locked || !data.cases.some(c => c.id === version) || !data.profiles.some(p => p.id === profile)}
         onClick={() => send({ action: 'queue', profile, caseVersionId: version })}>Queue run</button>
     </section>}

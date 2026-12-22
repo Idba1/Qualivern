@@ -1,4 +1,21 @@
-# Unresolved decisions • all U
+# Decision register
+
+## Current local scope • 23 December 2026
+
+The owner authorized local development and testing on 22 December. The historical restrictions below still apply outside the documented local scope. See the [verification record](../project/local-verification.md) and the dated entries below. None of these engineering choices grants academic acceptance, production authority, publication or external testing rights.
+
+| Decision | Current local implementation | Still open |
+|---|---|---|
+| D1, D9 | Candidate SRS, responsive browser tests and Android builds | Academic scope, target devices and acceptance |
+| D2 | Existing-account authentication, separate project grants and independent reviews | Live OAuth sign-in, production roles and session policy |
+| D3 | Offline synthetic provider contracts and deterministic verification | Live provider credentials, data handling and independent research review |
+| D4 | Private queue, fixed workers, protected evidence and expiry | Untrusted code, arbitrary uploads and production retention or restoration |
+| D5 | Versioned evidence inspection with configurable required gates and age | All scoring, overrides and release decisions |
+| D6 | Closed checkout fixtures and signed local build events | Hosted connectors and external targets |
+| D7 | Own current administrator summary under 24 hours old, aggregate fields only | Publication, raw rows and trace exports |
+| D8 | Dedicated emulator allowlist, exclusive lease and quarantine | Device execution and recovery of quarantined targets |
+
+## Original decision table
 
 Record named approver, date, scope, policy version, source and impacted test IDs before closing each row. No defaults below imply approval.
 
@@ -172,3 +189,7 @@ Owner instruction in this session, local version 1. D2 uses the project membersh
 ## M11 - Save private API profile drafts without dispatch, 23 December 2026
 
 Owner instruction in this session, local version 1. D6 permits only the three fixed API profiles. A draft stores no URL, credential, case or request payload and gives no authority to send.
+
+## QA - Polish the draft view and record cross-module verification, 23 December 2026
+
+Owner instruction in this session, local version 1. The official consoles were reachable on 23 December. GitHub required login and Google Cloud required a personal terms decision. No registration, billing or live OAuth test. Device execution, live model calls and release decisions remain unavailable.

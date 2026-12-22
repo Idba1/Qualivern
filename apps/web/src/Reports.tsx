@@ -4,7 +4,7 @@ import { ArrowLeft, FileBarChart } from 'lucide-react'
 import type { Project, ReportPreview, ReportPreviewSummary, ReportSection, ReportTemplate, Trace } from './api'
 import { label, Notice, PageTitle, useAccount, useList, useResource, useWrite } from './ui'
 
-// M16 protected previews. Snapshots are frozen; export and publication wait for a distribution policy (D7).
+// M16 protected previews. D7 permits private aggregate downloads for qualifying snapshots.
 const base = (project: Project) => '/projects/' + project.id
 const templates: Record<ReportTemplate, string> = {
   test_summary: 'Test summary', defects: 'Defects', coverage: 'Requirement coverage', readiness: 'Release readiness',
