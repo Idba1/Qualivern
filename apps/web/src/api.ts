@@ -305,7 +305,7 @@ export type RegressionScopeSummary = { id: string; code: string; rationale: stri
 
 // M10 read-only readiness. No release policy (D5): no score, decision or passed gate.
 export type ReadinessGate = { key: string; label: string; state: 'available' | 'stale' | 'unavailable'
-  reason: 'derived' | 'baseline_superseded' | 'baseline_required' | 'no_completed_run' | 'no_scope' | 'no_observed_run' | 'decision_pending'
+  reason: 'derived' | 'baseline_superseded' | 'baseline_required' | 'no_completed_run' | 'no_scope' | 'no_observed_run' | 'decision_pending' | 'lab_unavailable'
   figures: Record<string, number>; sourceTime: string | null; link: string | null; decisions: string[] }
 export type Readiness = { baseline: Trace['baseline']; baselines: Trace['baselines']
   policy: { id: null; state: 'not_approved'; decision: string }; score: null

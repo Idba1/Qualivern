@@ -1,3 +1,9 @@
+# AUDIT-04 - Check reflow and persist synthetic rehearsal evidence - 23 December 2026
+
+Compared the Figma browser contract and Android directory. Fixed the requirement view at double text size, adjusted typography and controls, and clarified the missing mobile lab and baseline timestamp. Added per-run hashes, worker times, policy checks and a local verifier to the rehearsal.
+
+All 255 Chrome samples across 38 screens passed, including a separate 200% text check on every screen at 768 px. The initial requirement page measured 801 px and now fits. All 72 appearance combinations persisted across API sessions. API 161 passed, runtime 154 passed and seven privileged fixtures skipped. Production build and 42 web tests passed. Offline app and test APKs, 42 JVM tests and lint passed with one target warning. Launcher preflight passed. Evidence is synthetic. OAuth consent, live AI permission, native execution, research review and D5 remain outstanding. Human review pending.
+
 # AUDIT-03 - Bind readiness facts and local report access to their sources - 23 December 2026
 
 Corrected historical gate links and times on both clients, kept prior defects separate, distinguished missing local runs from an unavailable lab and rechecked report ownership, age, baseline and digest on the server. Updated the API contract.

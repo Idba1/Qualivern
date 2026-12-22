@@ -16,7 +16,7 @@ const data: Readiness = {
   decision: { state: 'withheld', reason: 'release_policy_required' },
   gates: [
     { key: 'traceability', label: 'Requirement coverage (M06)', state: 'available', reason: 'derived',
-      figures: { uncovered: 1 }, sourceTime: null, link: 'trace', decisions: [] },
+      figures: { uncovered: 1 }, sourceTime: '2026-12-22T10:00:00Z', link: 'trace', decisions: [] },
     { key: 'api_testing', label: 'API testing (M11)', state: 'unavailable', reason: 'no_completed_run', figures: {},
       sourceTime: null, link: 'execution', decisions: [] },
   ],
@@ -50,6 +50,7 @@ test('readiness lists gates without passing any and offers no decision', async (
   render(<RouterProvider router={router}/>)
   const gates = await screen.findByRole('list', { name: 'Gates' })
   within(gates).getByText('Evidence available')
+  within(gates).getByText(/Baseline created/)
   within(gates).getByText(/No finished run on this baseline./)
   expect(within(gates).getByRole('link', { name: 'API testing (M11)' }).getAttribute('href')).toBe('/projects/' + project.id + '/execution')
   expect(within(gates).queryByText(/Passed/)).toBeNull()

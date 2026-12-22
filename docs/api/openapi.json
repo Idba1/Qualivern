@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Qualivern local workspace and quality workflows",
-    "version": "1.18.0",
+    "version": "1.18.1",
     "description": "QV-005A. Browser sessions require secure cookies, CSRF and exact origin on mutations. Native sessions use bearer credentials. OAuth requires an explicit link to a provisioned account."
   },
   "servers": [
@@ -14298,7 +14298,8 @@
               "no_completed_run",
               "no_scope",
               "no_observed_run",
-              "decision_pending"
+              "decision_pending",
+              "lab_unavailable"
             ]
           },
           "figures": {

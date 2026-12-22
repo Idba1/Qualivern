@@ -12,7 +12,8 @@ import secrets
 import socket
 import subprocess
 import sys
-import time
+from datetime import UTC, datetime
+from hashlib import sha256
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,6 +28,7 @@ def exercise():
     inputs = json.load(sys.stdin)
     OUT.mkdir(parents=True, exist_ok=True)
     results = []
+    overflows = []
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome", headless=True)
         print("Chrome", browser.version, flush=True)
@@ -49,6 +51,8 @@ def exercise():
             page.get_by_text(text, exact=True).first.wait_for()
 
         def snapshot(screen, sizes=SIZES):
+            # Exercise each state at all four SRS widths and at a narrow reflow width.
+            sizes = sorted(set(sizes) | {SIZES[i] for i in (0, 2, 4, 5)} | {(320, 720)})
             for width, height in sizes:
                 page.set_viewport_size(dict(width=width, height=height))
                 page.evaluate("document.fonts.ready")
@@ -58,8 +62,26 @@ def exercise():
                 assert actual <= width, (screen, width, actual)
                 page.screenshot(path=OUT / f"{screen}-{width}.png", full_page=True,
                                 animations="disabled")
-                results.append({"screen": screen, "width": width, "height": height,
-                                "scrollWidth": actual})
+                row = {"screen": screen, "width": width, "height": height, "scrollWidth": actual}
+                if width == 768:
+                    # Exercise text enlargement separately from viewport changes.
+                    root = page.locator("html")
+                    old = root.evaluate("node => node.style.fontSize")
+                    try:
+                        root.evaluate("node => node.style.fontSize = '200%'")
+                        zoomed = root.evaluate("node => [node.scrollWidth, getComputedStyle(node).fontSize]")
+                        assert zoomed[1] == "32px"
+                        if zoomed[0] > width:
+                            elements = page.evaluate("""() => Array.from(document.querySelectorAll('body *'))
+                                .filter(el => el.getBoundingClientRect().right > innerWidth &&
+                                    !el.closest('.report-table')).slice(0, 5).map(el => el.tagName + '.' + el.className)""")
+                            overflows.append((screen, zoomed[0], elements))
+                            print("Text overflow", overflows[-1], flush=True)
+                        row["doubleTextScrollWidth"] = zoomed[0]
+                    finally:
+                        root.evaluate("(node, value) => node.style.fontSize = value", old)
+                results.append(row)
+            page.set_viewport_size(dict(width=1440, height=950))
             print("Checked", screen, [w for w, _ in sizes], flush=True)
 
         def login(password, email=None):
@@ -97,6 +119,14 @@ def exercise():
             assert page.locator("#password").input_value() == ""
             login(inputs["password"])
             visible("Review workspace")
+            page.set_viewport_size(dict(width=360, height=800))
+            button("Open menu").click()
+            menu = page.get_by_role("dialog", name="Main navigation")
+            menu.wait_for()
+            assert menu.evaluate("d => d.contains(document.activeElement)")
+            page.keyboard.press("Escape")
+            menu.wait_for(state="hidden")
+            assert button("Open menu").evaluate("b => b === document.activeElement")
             snapshot("projects")
             page.get_by_text("Review workspace", exact=True).first.click()
             link("Members").click()
@@ -158,6 +188,15 @@ def exercise():
             assert page.locator("#project-name").input_value() == "Checkout QA"
             snapshot("settings", [SIZES[0], SIZES[-1]])
             link("Appearance settings").click()
+            preview = page.locator(".preview-board")
+            for mode in ("system", "light", "dark"):
+                page.locator(f'label:has(input[name="mode"][value="{mode}"])').first.click()
+                colors = []
+                for scheme in ("light", "dark"):
+                    page.emulate_media(color_scheme=scheme)
+                    colors.append(preview.evaluate("node => getComputedStyle(node).backgroundColor"))
+                assert (colors[0] != colors[1]) == (mode == "system"), (mode, colors)
+            page.emulate_media(color_scheme="light")
             for name, value in (("mode","dark"), ("accent","teal"), ("background","soft_tint")):
                 page.locator(f'label:has(input[name="{name}"][value="{value}"])').first.tap()
             button("Save preferences").tap()
@@ -500,9 +539,13 @@ def exercise():
             snapshot("execution")
             button("Sign out").click()
             visible("Sign in to Qualivern")
-            # D7: Morgan can save an aggregate summary of their own frozen preview.
+            # D7: an administrator cannot export a colleague's preview.
             login(inputs["password"])
             page.get_by_text("Review workspace", exact=True).first.click()
+            link("Reports").click()
+            link("RPT-1").click()
+            page.get_by_role("heading", name="RPT-1 · Test summary").wait_for()
+            assert button("Save local summary").count() == 0
             link("Reports").click()
             button("Freeze preview").click()
             page.get_by_role("heading", name="RPT-2 · Test summary").wait_for()
@@ -601,10 +644,18 @@ def exercise():
             assert page.get_by_text("Attempt 1 · passed", exact=False).count() == 4
             assert page.get_by_text("Attempt 1 · failed", exact=False).count() == 1
             snapshot("verification", [SIZES[0], SIZES[-1]])
-            link("Readiness").click()
+            with page.expect_response(lambda r: r.url.endswith("/readiness") and r.status == 200) as response:
+                link("Readiness").click()
+            facts = response.value.json()
+            assert facts["decision"]["state"] == "withheld" and facts["score"] is None
+            assert facts["viewer"] == {"canDecide": False, "canOverride": False}
+            blockers = {item["kind"]: item["count"] for item in facts["blockers"]}
+            assert blockers["prior_confirmed_defects"] == 1 and blockers["failed_attempts"] == 1
+            assert len(blockers) == len(facts["blockers"])
             visible("Release policy not approved. Score and decision are withheld.")
             for title in ("Web automation (M08)", "API testing (M11)", "Non-functional testing (M14)"):
                 gates.filter(has_text=title).get_by_text("Evidence available", exact=True).wait_for()
+            gates.get_by_text("No dedicated Android lab is configured.", exact=False).wait_for()
             snapshot("release-evidence")
             link("Reports").click()
             button("Freeze preview").click()
@@ -614,8 +665,11 @@ def exercise():
             button("Sign out").click()
             visible("Sign in to Qualivern")
             assert not errors, errors
+            assert not overflows, overflows
             (OUT / "viewports.json").write_text(json.dumps(
-                dict(browser=browser.version, screens=results), indent=2), encoding="utf-8")
+                dict(browser=browser.version, screens=results, readiness={
+                    "score": None, "decision": facts["decision"]["state"], "permissions": facts["viewer"],
+                    "blockers": blockers, "gates": {g["key"]: g["state"] for g in facts["gates"]}}), indent=2), encoding="utf-8")
             print("Browser workflow passed.", flush=True)
         except Exception:
             page.screenshot(path=OUT / "failure.png", full_page=True)
@@ -626,6 +680,11 @@ def exercise():
 
 
 def run():
+    if not __debug__:
+        raise SystemExit("Browser acceptance requires Python assertions.")
+    started = datetime.now(UTC)
+    receipt = OUT / "acceptance.json"
+    receipt.unlink(missing_ok=True)
     import m01
     from sqlalchemy import create_engine, func, select, text
     from sqlalchemy.orm import Session
@@ -705,7 +764,7 @@ def run():
             assert submitted[-1].state == "approved" and len(submitted) >= 2, submitted
             codes = db.scalars(select(m.TestCase.code).where(m.TestCase.project_id == project_id)
                                .order_by(m.TestCase.code)).all()
-            assert codes[:4] == ["TC-1", "TC-2", "TC-3", "TC-4"] and len(codes) in (6, 7), codes
+            assert codes == [f"TC-{i}" for i in range(1, 7)], codes
             findings = db.execute(select(m.Validation.attempt, m.CaseVersion.revision, m.Validation.outcome,
                                          m.ValidationFinding.class_).join_from(
                 m.Validation, m.CaseVersion, m.CaseVersion.id == m.Validation.case_version_id).join_from(
@@ -781,11 +840,35 @@ def run():
             assert db.scalar(select(m.Clarification.id).where(m.Clarification.project_id == project_id))
             assert not db.scalar(select(m.LoginSession.id).where(
                 m.LoginSession.user_id == uid, m.LoginSession.revoked_at.is_(None)))
+            proof = {
+                "synthetic": True, "humanReview": False, "startedUtc": started.isoformat(),
+                "completedUtc": datetime.now(UTC).isoformat(), "cases": codes,
+                "apiRestart": True, "reopened": ["RPT-3", "five attempts", "failure screenshot"],
+                "separateDbSession": True, "reviewDecisions": len(decision), "snapshots": len(reports),
+                "acceptedLocalExports": 1, "caseVersionId": str(attempts[0][0].case_version_id),
+                "assertionSha256": sha256(attempts[0][0].binding["check"]["assertion"].encode()).hexdigest(),
+                "attempts": [{"profile": job.profile, "outcome": attempt.outcome,
+                              "queued": job.created_at.isoformat(), "started": attempt.created_at.isoformat(),
+                              "finished": attempt.finished.isoformat()} for job, attempt in attempts],
+            }
         print("Commit visibility and logout verified from a separate database connection.")
     finally:
         # Only remove the test records belonging to the random IDs created above.
         cleanup(engine, uid, peer, tester)
         engine.dispose()
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
+
+    proof["revision"] = git("rev-parse", "HEAD")
+    proof["dirty"] = bool(git("status", "--porcelain"))
+    results = (OUT / "viewports.json").read_bytes()
+    proof["viewportsSha256"] = sha256(results).hexdigest()
+    proof["screenshotsSha256"] = {}
+    for item in json.loads(results)["screens"]:
+        name = f"{item['screen']}-{item['width']}.png"
+        proof["screenshotsSha256"][name] = sha256((OUT / name).read_bytes()).hexdigest()
+    receipt.write_text(json.dumps(proof, indent=2) + "\n", encoding="utf-8")
 
 
 def cleanup(engine, uid, *peers):

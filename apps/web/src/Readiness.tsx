@@ -11,6 +11,7 @@ const reasonLabel: Record<ReadinessGate['reason'], string> = {
   derived: 'Derived from current records.', baseline_superseded: 'From a replaced baseline.',
   baseline_required: 'No baseline has been approved.', no_completed_run: 'No finished run on this baseline.',
   no_scope: 'No regression scope on this baseline.', no_observed_run: 'The scope has not been run.',
+  lab_unavailable: 'No dedicated Android lab is configured.',
   decision_pending: 'Waits for an owner decision.',
 }
 const blockerLabel: Record<string, string> = {
@@ -44,7 +45,7 @@ export function Readiness({ project }: { project: Project }) {
       <div><strong>{gate.link ? <Link to={destination(gate.link)}>{gate.label}</Link> : gate.label}</strong>
         <p className="help-text">{reasonLabel[gate.reason]}{gate.decisions.length > 0 && ' ' + gate.decisions.join(', ') + '.'}
           {Object.entries(gate.figures).map(([key, value]) => ` · ${label(key)} ${value}`).join('')}
-          {gate.sourceTime && ` · as of ${new Date(gate.sourceTime).toLocaleString()}`}</p></div>
+          {gate.sourceTime && ` · ${gate.key === 'traceability' ? 'Baseline created' : 'Source time'} ${new Date(gate.sourceTime).toLocaleString()}`}</p></div>
       <span className={'tag ' + stateTag[gate.state]}>{stateLabel[gate.state]}</span>
     </li>)}</ul>
   </>

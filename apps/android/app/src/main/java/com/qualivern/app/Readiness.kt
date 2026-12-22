@@ -44,7 +44,9 @@ private fun String.gateReason() = when (this) {
     "no_completed_run" -> "No finished run on this baseline."
     "no_scope" -> "No regression scope on this baseline."
     "no_observed_run" -> "The scope has not been run."
-    else -> "Waits for an owner decision."
+    "lab_unavailable" -> "No dedicated Android lab is configured."
+    "decision_pending" -> "Waits for an owner decision."
+    else -> "Evidence unavailable."
 }
 private fun String.blockerText() = when (this) {
     "uncovered_clauses" -> "Clauses without a case"; "cases_not_approved" -> "Cases not approved"
@@ -77,7 +79,7 @@ internal fun LazyListScope.readinessList(state: WorkspaceState, model: Workspace
         Entry("${gate.label} • ${gate.state.gateState()}",
             gate.reason.gateReason() + (if (gate.decisions.isNotEmpty()) " ${gate.decisions.joinToString()}." else "") +
                 gate.figures.entries.joinToString("") { " • ${it.key} ${it.value}" } +
-                (gate.sourceTime?.let { " • As of $it" } ?: ""), state.mayEdit && gate.link != null) {
+                (gate.sourceTime?.let { if (gate.key == "traceability") " • Baseline created $it" else " • Source time $it" } ?: ""), state.mayEdit && gate.link != null) {
             gate.link?.let { model.evidence(it, data.baseline?.id) }
         }
     }

@@ -28,6 +28,7 @@ def test_readiness_shows_facts_and_withholds_every_decision(client, db, make_use
         assert (gates[key]["state"], gates[key]["reason"]) == ("unavailable", "no_completed_run")
         assert not gates[key]["decisions"] and gates[key]["link"] == "execution"
     assert gates["mobile_testing"]["state"] == "unavailable"
+    assert gates["mobile_testing"]["reason"] == "lab_unavailable"
     kinds = {item["kind"]: item["count"] for item in body["blockers"]}
     assert kinds["unreconciled_impact"] >= 1
 

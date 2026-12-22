@@ -223,6 +223,23 @@ def test_appearance_is_versioned_per_account(client, db, user, make_user):
     assert client.get(path, headers=bearer(client, "Riley")).json()["mode"] == "system"
 
 
+def test_all_appearance_combinations_reopen_across_sessions(client, user):
+    from itertools import product
+
+    path = f"{API}/me/appearance"
+    author, viewer = bearer(client, "Morgan"), bearer(client, "Morgan")
+    current = client.get(path, headers=author)
+    for mode, accent, background in product(
+            ("system", "light", "dark"),
+            ("indigo", "blue", "teal", "forest", "plum", "rose", "amber", "slate"),
+            ("default", "soft_tint", "minimal")):
+        choice = dict(mode=mode, accent=accent, background=background, deviceColor=False)
+        saved = client.put(path, headers=write(author, current.headers["etag"]), json=choice)
+        assert saved.status_code == 200 and saved.json() == choice
+        current = client.get(path, headers=viewer)
+        assert current.json() == choice and current.headers["etag"] == saved.headers["etag"]
+
+
 def test_browser_writes_need_the_session_csrf_token(client, user):
     challenge = client.get(f"{API}/auth/csrf").json()["csrfToken"]
     login = client.post(f"{API}/auth/web-sessions",

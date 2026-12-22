@@ -205,3 +205,7 @@ Owner instruction in this session, local version 1. D2/D5 synthetic role account
 ## AUDIT-03 - Bind readiness facts and local report access to their sources, 23 December 2026
 
 Owner instruction in this session, local version 1. D5 remains unapproved. D7 allows only a creator administrator's current summary under 24 hours. No physical device result.
+
+## AUDIT-04 - Check reflow and persist synthetic rehearsal evidence, 23 December 2026
+
+Owner instruction in this session, local version 1. Evidence is synthetic. OAuth consent, live AI permission, native execution, research review and D5 remain outstanding.

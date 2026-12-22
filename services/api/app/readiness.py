@@ -145,7 +145,7 @@ def readiness_body(db, projectId, baseline_id=None, trace=None):
             Execution.profile.in_(channels[key]), Attempt.finished.is_not(None))).all()
         if not results:
             if key == "mobile_testing" and not lab.inventory():
-                gates.append(_gate(key, label, "unavailable", "decision_pending", decisions=decisions))
+                gates.append(_gate(key, label, "unavailable", "lab_unavailable", decisions=decisions, link="execution"))
             else:
                 gates.append(_gate(key, label, "unavailable", "no_completed_run", link="execution"))
             continue
