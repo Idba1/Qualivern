@@ -56,4 +56,6 @@ Later modules also carry their own gates (D4 execution workers, D5 QRS and overr
 - M10 scoring, release decisions and overrides need D5.
 - M16 export, publication and downloads need D7.
 
-Independent work still available without decisions: a device or emulator run of the Android app, and OAuth checks once credentials exist.
+Independent work still available without decisions: OAuth checks once credentials exist.
+
+Device run blocked (22 December 2026). The owner approved an emulator run. Emulator package 16970787 is installed in `E:/Android/sdk/emulator`, but `emulator -accel-check` exits 6: "Android Emulator hypervisor driver is not installed on this machine". The processor reports `VirtualizationFirmwareEnabled = False` and no hypervisor is present, so neither the hypervisor driver nor Windows Hypervisor Platform can accelerate an x86_64 image. No system image or AVD was created. Two options need the owner: enable SVM in firmware and then install the hypervisor driver or Windows Hypervisor Platform, or connect a physical Android 8.0+ device with USB debugging.
