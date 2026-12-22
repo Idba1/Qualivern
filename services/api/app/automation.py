@@ -454,7 +454,16 @@ def refer(db, actor, member, roles, payload, write, response):
 
 
 def main():
+    import sys
     import time
+    if sys.argv[1:] == ["--check"]:
+        # Keep migration metadata private. Probe only the service's own tables and columns.
+        with queue.runtime_engine().connect() as connection:
+            for model in (Execution, Attempt, Artifact, Referral, RequestDraft):
+                connection.execute(select(model).limit(0))
+        return
+    if sys.argv[1:]:
+        raise SystemExit("Unknown worker option.")
     while True:
         if not queue.dispatch(authorize, validate):
             time.sleep(2)

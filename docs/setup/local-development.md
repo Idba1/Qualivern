@@ -124,3 +124,16 @@ Email/password uses explicitly provisioned identities. Use `python scripts/m01.p
 | GitHub OAuth app | `https://localhost:8443/api/v1/auth/oauth/github/callback` | `python scripts/m01.py oauth github` |
 
 Use the protected TLS directory on the service machine. Both prompts are hidden. The command updates only the chosen provider in ignored `.local/tls/oauth.json` under the directory's private ACL. Environment overrides take precedence. Restart the service after changes. Do not paste secrets into chat, shell arguments, the browser client, APK, screenshots or project files.
+
+
+## Single-command startup on the configured machine
+
+Run these alternatives from the repository root with PowerShell 7. They require the checked out tools, installed web dependencies, existing private cluster migrated to 0018, Python 3.13 with Playwright and Chrome. The desktop workflow is independent of Android unless a lab is explicitly configured.
+
+| Command | Effect |
+|---|---|
+| `pwsh -NoProfile -File .\start.ps1` | Validate checkout TLS, start and check the existing cluster, build offline, check runtime table access, verify HTTPS and serve the application and dispatcher at [localhost](https://localhost:8443/). Ctrl+C stops both child services. |
+| `pwsh -NoProfile -File .\start.ps1 -Check` | Run the same preflight and exercise the actual web and authentication endpoints. Stop without dispatching work. |
+| `pwsh -NoProfile -File .\start.ps1 -Defence` | Run the synthetic workflow on qualivern_test only with local provider configuration disabled. The script exits after verification. |
+
+Use one mode at a time. Occupied port 8443 causes a refusal. No global trust, firmware, package installation, data reset or account creation occurs on normal startup. The launcher verifies the HTTPS certificate using the checkout’s own certificate file. The OS browser may display a warning for this private identity. Never install a trust root for a demonstration. Normal operation requires a previously provisioned identity. The test mode supplies its own temporary identities.
