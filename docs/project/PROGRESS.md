@@ -1,3 +1,9 @@
+# D4 - Fenced local execution and evidence - 22 December 2026
+
+Migration 0013 adds queued jobs, scoped attempts, sealed evidence, expiry and atomic service audit. The dispatcher runs fixed programs over private pipes in temporary directories with a minimal environment.
+
+Three runtime PostgreSQL tests passed for cancellation, queue saturation, late results, retry bounds, tamper rejection and expiry. D4 limits local work to 16 active jobs, 45-second leases, one explicit retry of known incomplete work and 24-hour evidence access. No untrusted code, raw uploads or external execution. Human review pending.
+
 # M16 • Report generation, protected previews • 22 December 2026
 
 **Members freeze a report preview bound to an exact baseline and reopen it later exactly as it was.** D7 limits this module to protected previews, so export and publication answer 403 and no file is produced.

@@ -934,3 +934,59 @@ class ReportSnapshot(Base):
         CheckConstraint("template in ('test_summary','defects','coverage','readiness')", name="report_snapshots_template"),
         Index("report_snapshots_created", "project_id", "created_at", "id"),
     )
+
+
+class Execution(Base):
+    __tablename__ = "executions"
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id"))
+    requested_by: Mapped[UUID]
+    baseline_id: Mapped[UUID] = mapped_column(ForeignKey("baselines.id"))
+    case_id: Mapped[UUID]
+    case_version_id: Mapped[UUID]
+    profile: Mapped[str]
+    binding: Mapped[dict] = mapped_column(JSONB)
+    state: Mapped[str] = mapped_column(default="queued")
+    version: Mapped[int] = mapped_column(default=1)
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "requested_by"], ["memberships.project_id", "memberships.id"]),
+        ForeignKeyConstraint(["project_id", "case_id"], ["test_cases.project_id", "test_cases.id"]),
+        ForeignKeyConstraint(["case_id", "case_version_id"], ["case_versions.case_id", "case_versions.id"]),
+        UniqueConstraint("project_id", "id"),
+        CheckConstraint("state in ('queued','running','cancelling','cancelled','completed','blocked','interrupted','incomplete')"),
+        Index("execution_pool", "state", "created_at"),
+    )
+
+
+class Attempt(Base):
+    __tablename__ = "execution_attempts"
+    project_id: Mapped[UUID]
+    job_id: Mapped[UUID]
+    number: Mapped[int]
+    lease: Mapped[datetime]
+    finished: Mapped[datetime | None]
+    outcome: Mapped[str | None]
+    observation: Mapped[dict | None] = mapped_column(JSONB)
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "job_id"], ["executions.project_id", "executions.id"]),
+        UniqueConstraint("project_id", "id"), UniqueConstraint("job_id", "number"),
+        CheckConstraint("number between 1 and 2 AND (outcome IS NULL) = (finished IS NULL)"),
+        CheckConstraint("outcome in ('passed','failed','interrupted','incomplete','cancelled')"),
+    )
+
+
+class Artifact(Base):
+    __tablename__ = "artifacts"
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id"))
+    attempt_id: Mapped[UUID | None]
+    result_id: Mapped[UUID | None] = mapped_column(ForeignKey("step_results.id"))
+    media: Mapped[str]
+    digest: Mapped[str] = mapped_column(Digest())
+    state: Mapped[str]
+    expires: Mapped[datetime]
+    encrypted: Mapped[bytes | None]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "attempt_id"], ["execution_attempts.project_id", "execution_attempts.id"]),
+        CheckConstraint("num_nonnulls(attempt_id,result_id) = 1 AND state in ('redacted','expired','quarantined')"),
+        CheckConstraint("octet_length(digest) = 32 AND octet_length(encrypted) <= 524316"),
+        Index("artifacts_expiry", "expires", postgresql_where=text("state = 'redacted'")),
+    )

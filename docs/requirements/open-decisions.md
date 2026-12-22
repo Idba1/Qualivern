@@ -88,3 +88,7 @@ Source: owner instruction in the Claude Code session of 22 December 2026: "Admin
 - Effect: FR-M07.01 to FR-M07.03 and FR-M07.05 are enabled. FR-M07.04 evidence upload stays disabled until D4 storage, redaction and retention controls exist.
 - Still open under D2: delegation, independence exceptions, analyst, operator, integrator and release reviewer roles, and session-expiry policy.
 - Rollback: remove the tester grant from the local policy. Recorded runs and step results stay as history.
+
+## D4 - local engineering scope, 22 December 2026
+
+Owner instruction in this session, local version 1. D4 limits local work to 16 active jobs, 45-second leases, one explicit retry of known incomplete work and 24-hour evidence access. No untrusted code, raw uploads or external execution. Disable the local route or dispatcher to roll back. Retain history.

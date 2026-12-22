@@ -12,16 +12,26 @@ Status terms:
 
 Nothing in this queue is accepted. No academic, business or client acceptance test has passed by implication.
 
-## Sequence and dependency reconciliation
+## Local delivery - 22 December 2026
 
-The owner's requested order is kept. Two documented dependencies change what can run:
+This section supersedes the historical blockers below. All human acceptance remains pending.
+
+- **D4** Fenced local execution and evidence. Three runtime PostgreSQL tests passed for cancellation, queue saturation, late results, retry bounds, tamper rejection and expiry. D4 limits local work to 16 active jobs, 45-second leases, one explicit retry of known incomplete work and 24-hour evidence access. No untrusted code, raw uploads or external execution.
+
+## Next task
+
+M08 browser fixture and client controls.
+
+## Prior sequence and dependencies
+
+Original sequence before the local authorization. Two documented dependencies change what can run:
 
 1. Every module after M02 depends on an **approved** requirement revision. Under the [partial D2 decision](../requirements/open-decisions.md), administrators can assign independent reviewers to other members. Authors cannot approve. A workspace without an independent reviewer cannot approve its requirements.
 2. **D3 blocks model calls** in M02, M03 and M04. The local workflow uses deterministic rules and requires human decisions. Automatic semantic clearance and evidence carry-forward remain disabled.
 
 Later modules also carry their own gates (D4 execution workers, D5 QRS and overrides, D6 targets and CI/CD, D7 export and publication, D8 devices).
 
-## Queue
+## Historical queue at da512e0
 
 | # | Module | Status | Evidence | Blocker or next step |
 |---|---|---|---|---|
@@ -44,18 +54,3 @@ Later modules also carry their own gates (D4 execution workers, D5 QRS and overr
 | 15 | M15 DevOps and CI/CD | **Blocked** | — | D6. |
 | 16 | M10 Release Readiness, read-only view (FR-M10.01–03) | Implemented. Tested. Partially verified. | 126 migrator and 119 runtime API tests incl. stale evidence on a replaced baseline, pending modules, blocker counts, member-only access and the refused decision. 39 web tests. 39 Android unit tests. Chrome run after REG-1. Commits 8f38078, 72799b0, f36b8e8, a539b13. | QRS, thresholds, decisions and overrides need D5. Open to all members (D2 analyst and release-reviewer roles undecided). No device run. |
 | 17 | M16 Report Generation, protected previews (FR-M16.01–02, FR-M16.03 refused) | Implemented. Tested. Partially verified. | 129 migrator and 122 runtime API tests cover baseline binding, stale and unavailable sections, immutable reopening, replays, membership and refused export and publication. Migration 0012 round trip. 40 web tests. 40 Android unit tests. Chrome run after RUN-2. Commits 4d23703, 0289397, 7021d5b, 79cfe86, 9102ae0. | Export, publication and protected downloads need D7. Open to all members because D2 analyst grants are undecided. No device run. |
-
-## Next task
-
-**Owner decisions are needed before any further module.** M01–M07, M09, the manual channel of M12, the read-only M10 view and M16 protected previews are done. Every remaining module is blocked:
-
-- M08 Web Automation, M11 API Testing and M14 Non-Functional Testing need D4 (execution workers, artifact storage, redaction and retention) and D6 (permitted targets and environments).
-- M17 Mobile App Testing needs D4 and D8 (device controls).
-- M13 Self-Healing needs D3 (model calls) and D4.
-- M15 DevOps and CI/CD needs D6.
-- M10 scoring, release decisions and overrides need D5.
-- M16 export, publication and downloads need D7.
-
-Independent work still available without decisions: OAuth checks once credentials exist.
-
-Device run blocked (22 December 2026). The owner approved an emulator run. Emulator package 16970787 is installed in `E:/Android/sdk/emulator`, but `emulator -accel-check` exits 6: "Android Emulator hypervisor driver is not installed on this machine". The processor reports `VirtualizationFirmwareEnabled = False` and no hypervisor is present, so neither the hypervisor driver nor Windows Hypervisor Platform can accelerate an x86_64 image. No system image or AVD was created. Two options need the owner: enable SVM in firmware and then install the hypervisor driver or Windows Hypervisor Platform, or connect a physical Android 8.0+ device with USB debugging.

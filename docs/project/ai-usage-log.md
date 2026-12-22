@@ -175,3 +175,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 | Report API | 129 migrator and 122 runtime API tests passed. Migration 0012 round-tripped on test and applied to dev. | Pending | 4d23703 |
 | Clients | 40 web tests and 40 Android unit tests passed. Builds and lint passed. No device run. | Pending | 0289397, 7021d5b, 79cfe86 |
 | Browser run | Report preview after a regression run verified in Chrome. | Pending | 9102ae0 |
+
+## D4 - Fenced local execution and evidence
+
+22 December 2026. Codex implemented and checked the local owner request. Three runtime PostgreSQL tests passed for cancellation, queue saturation, late results, retry bounds, tamper rejection and expiry. D4 limits local work to 16 active jobs, 45-second leases, one explicit retry of known incomplete work and 24-hour evidence access. No untrusted code, raw uploads or external execution. No human approval inferred. Commit via `git log -1 --grep="^D4 "`.
