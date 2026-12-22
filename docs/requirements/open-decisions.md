@@ -124,3 +124,7 @@ Owner instruction in this session, local version 1. D4 permits status-only JSON.
 ## M09 - local engineering scope, 22 December 2026
 
 Owner instruction in this session, local version 1. D4 retains original step history and human confirmation. No raw attachment distribution. Disable the local route or dispatcher to roll back. Retain history.
+
+## D3 - local engineering scope, 22 December 2026
+
+Owner instruction in this session, local version 1. D3 no approved free credentials or handling policy. Live M02, M03, M04 and M09 advice unavailable. Independent decisions remain mandatory. Disable the local route or dispatcher to roll back. Retain history.

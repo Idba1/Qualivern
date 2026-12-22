@@ -1,3 +1,9 @@
+# D3 - Validate synthetic provider advice separately from deterministic findings - 22 December 2026
+
+A fixture adapter and Gemini JSON envelope adapter support clarification, edge ideas, assertion advice and wording in synthetic integration tests. The adapter checks citation, purpose, response bounds and failure state. No transport wired to project records.
+
+Fifteen adapter and validator tests passed including withholding, malformed output, timeout and stale evidence. D3 no approved free credentials or handling policy. Live M02, M03, M04 and M09 advice unavailable. Independent decisions remain mandatory. Human review pending.
+
 # M09 - Show verified status evidence on the source defect - 22 December 2026
 
 A defect reads evidence for the exact failed step in the same project. Both clients distinguish missing and verified status receipts.
