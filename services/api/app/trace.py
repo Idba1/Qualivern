@@ -17,7 +17,7 @@ from app.auth import Db, current_user
 from app.cases import _head
 from app.core import Problem
 from app.models import (
-    Assertion, AssertionSource, Baseline, BaselineItem, Requirement, RequirementClause, RequirementVersion,
+    Execution, Attempt, Assertion, AssertionSource, Baseline, BaselineItem, Requirement, RequirementClause, RequirementVersion,
     ImpactCheck, ImpactReconciliation, RuleDecision, TestCase, TestStep, User,
 )
 from app.requirements import _clause_text
@@ -125,6 +125,11 @@ def _item(db, project_id, baseline, item, approved_ids):
             # FR-M06.02. The newest manual run of this exact revision on this baseline. Open runs
             # carry no outcome, so planned work never reads as a pass.
             "run": run,
+            "automation": [f"{job.profile} · {job.id} · {outcome if job.state == 'completed' else job.state}"
+                           for job, outcome in db.execute(select(Execution, Attempt.outcome).outerjoin(Attempt).where(
+                               Execution.case_version_id == head.id, Execution.project_id == case.project_id,
+                               Execution.baseline_id == baseline.id).order_by(Execution.created_at.desc(),
+                               Attempt.number.desc()).limit(1))],
         })
     trace_clauses = []
     for clause in clauses:

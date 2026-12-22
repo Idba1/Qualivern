@@ -38,9 +38,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **M12** Queue frozen web and API regression scopes atomically. Four runtime regression tests passed including a real loopback attempt and rejection of extra scope input. D6 local compatible checks only. No automatic pass from selection.
 
+- **M10** Link M06 automated evidence and constrain configurable readiness inspection. Seven runtime tests and three web tests passed across traceability, regression and readiness. Android unit suite and web typecheck passed. D5 inspection only. No approved release policy, QRS weights, overrides or decisions.
+
 ## Next task
 
-M06 automation links, D5 readiness and D7 local export.
+D7 protected local summaries.
 
 ## Prior sequence and dependencies
 

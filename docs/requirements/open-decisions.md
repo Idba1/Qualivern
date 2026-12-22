@@ -132,3 +132,7 @@ Owner instruction in this session, local version 1. D3 no approved free credenti
 ## M12 - local engineering scope, 22 December 2026
 
 Owner instruction in this session, local version 1. D6 local compatible checks only. No automatic pass from selection. Disable the local route or dispatcher to roll back. Retain history.
+
+## M10 - local engineering scope, 22 December 2026
+
+Owner instruction in this session, local version 1. D5 inspection only. No approved release policy, QRS weights, overrides or decisions. Disable the local route or dispatcher to roll back. Retain history.

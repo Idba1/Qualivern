@@ -15,7 +15,8 @@ from sqlalchemy import func, select
 
 from app.auth import Db, current_user
 from app.core import Problem
-from app.models import Defect, ImpactCheck, ImpactReconciliation, RegressionScope, TestRun, User
+from app import release_policy, execution
+from app.models import Execution, Attempt, Defect, ImpactCheck, ImpactReconciliation, RegressionScope, TestRun, User
 from app.trace import assemble
 from app.workspaces import _member
 
@@ -55,7 +56,7 @@ def readiness_body(db, projectId, baseline_id=None, trace=None):
             "gates": [], "blockers": [], "viewer": {"canDecide": False, "canOverride": False}}
     if trace["baseline"] is None:
         body["gates"] = [_gate("traceability", "Requirement coverage (M06)", "unavailable", "baseline_required")]
-        return body
+        return release_policy.inspect(body, execution.now())
     baseline_id = UUID(trace["baseline"]["id"])
     current = trace["baseline"]["current"]
     # Evidence on a replaced baseline is history: it shows as stale, never as current.
@@ -118,9 +119,25 @@ def readiness_body(db, projectId, baseline_id=None, trace=None):
                            compared, scope.created_at, "regression"))
         if compared["regressed"]:
             blockers.append({"kind": "regressions", "count": compared["regressed"], "link": "regression"})
+    channels = {"web_automation": ("web", "web-regression", "web-moved", "web-verify"),
+                "api_testing": ("api", "api-empty", "api-timeout"), "mobile_testing": ("mobile",),
+                "non_functional": ("latency", "latency-slow", "headers", "access")}
     for key, label, decisions in PENDING:
-        gates.append(_gate(key, label, "unavailable", "decision_pending", decisions=decisions))
-    return body
+        results = db.execute(select(Attempt.outcome, Attempt.finished).join(Execution).where(
+            Execution.project_id == projectId, Execution.baseline_id == baseline_id,
+            Execution.profile.in_(channels[key]), Attempt.finished.is_not(None))).all()
+        if not results:
+            gates.append(_gate(key, label, "unavailable", "decision_pending", decisions=decisions))
+            continue
+        counts = {status: sum(value == status for value, _ in results)
+                  for status in ("passed", "failed", "incomplete", "interrupted", "cancelled")}
+        measured = counts["passed"] + counts["failed"]
+        gates.append(_gate(key, label, fresh if measured else "unavailable",
+                           ("derived" if current else "baseline_superseded") if measured else "no_completed_run",
+                           counts, max(when for _, when in results), "execution"))
+        if counts["failed"]:
+            blockers.append({"kind": "failed_runs", "count": counts["failed"], "link": "execution"})
+    return release_policy.inspect(body, execution.now())
 
 
 @router.post("/release-decisions", operation_id="recordReleaseDecision")

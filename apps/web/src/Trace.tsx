@@ -95,6 +95,8 @@ function TraceBody({ project, data }: { project: Project; data: Trace }) {
           <div><Link to={base(project) + '/cases/' + item.id}>{item.code} · {item.title}</Link>
             <small> {label(item.category)} · revision {item.revision} · source revision {item.sourceRevision}</small>
             <p className="help-text">{reasonLabel[item.reason] ?? label(item.reason)}</p>
+            {item.automation?.map(line => <p key={line} className="help-text" style={{overflowWrap:'anywhere'}}>
+              <Link to={base(project) + '/execution'}>Execution</Link> · {line}</p>)}
             {item.run && <p className="help-text">Manual run <Link to={base(project) + '/runs/' + item.run.id}>{item.run.code}</Link>
               {' · '}{item.run.outcome ? label(item.run.outcome).toLowerCase() : 'not finished'}
               {item.run.defects.map(defect => <span key={defect.id}>{' · '}<Link to={base(project) + '/defects/' + defect.id}>{defect.code}</Link>

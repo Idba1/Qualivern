@@ -208,7 +208,7 @@ export const ruleText = (rule: { condition: string | null; comparator: string | 
 
 export type TraceState = 'approved' | 'blocked' | 'stale' | 'pending'
 export type TraceBaseline = { id: string; sequence: number; current: boolean; createdAt: string }
-export type TraceCase = { id: string; code: string; title: string; category: string; revision: number; sourceRevision: number
+export type TraceCase = { automation?: string[]; id: string; code: string; title: string; category: string; revision: number; sourceRevision: number
   state: TraceState; reason: string; validation: { id: string; outcome: 'blocked' | 'held' | 'clear'; current: boolean } | null
   run: { id: string; code: string; state: RunState; outcome: RunOutcome | null; defects: DefectLink[] } | null }
 export type TraceClause = { id: string; ordinal: number; source: string; text: string; rule: 'confirmed' | 'informal' | null

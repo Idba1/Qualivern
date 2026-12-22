@@ -219,3 +219,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 ## M12 - Queue frozen web and API regression scopes atomically
 
 22 December 2026. Codex implemented and checked the local owner request. Four runtime regression tests passed including a real loopback attempt and rejection of extra scope input. D6 local compatible checks only. No automatic pass from selection. No human approval inferred. Commit via `git log -1 --grep="^M12 "`.
+
+## M10 - Link M06 automated evidence and constrain configurable readiness inspection
+
+22 December 2026. Codex implemented and checked the local owner request. Seven runtime tests and three web tests passed across traceability, regression and readiness. Android unit suite and web typecheck passed. D5 inspection only. No approved release policy, QRS weights, overrides or decisions. No human approval inferred. Commit via `git log -1 --grep="^M10 "`.

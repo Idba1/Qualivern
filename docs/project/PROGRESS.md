@@ -1,3 +1,9 @@
+# M10 - Link M06 automated evidence and constrain configurable readiness inspection - 22 December 2026
+
+Trace links the latest exact-revision job. Gate counts and source times reflect measured attempts. A typed internal inspection policy supports required inputs and age limits.
+
+Seven runtime tests and three web tests passed across traceability, regression and readiness. Android unit suite and web typecheck passed. D5 inspection only. No approved release policy, QRS weights, overrides or decisions. Human review pending.
+
 # M12 - Queue frozen web and API regression scopes atomically - 22 December 2026
 
 The execution board lists compatible scope revisions. Operators choose web or API. The dispatcher rechecks all inclusions and comparison uses observed results and same-channel predecessors.

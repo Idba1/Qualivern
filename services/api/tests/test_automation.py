@@ -179,3 +179,8 @@ def test_automated_scope_exactness(client, db, fixture, review_data):
     db.commit()
     view = call(client, "getRegressionScope", projectId=project, scopeId=scope["id"], headers=reader)
     assert view.json()["comparison"]["totals"]["passed"] == 1
+    trace = call(client, "getTrace", projectId=project, headers=reader).json()
+    assert any(str(jid) in line for c in trace["requirements"][0]["cases"] for line in c["automation"])
+    body = call(client, "getReadiness", projectId=project, headers=reader).json()
+    gate = next(g for g in body["gates"] if g["key"] == "api_testing")
+    assert gate["figures"]["passed"] == 1 and gate["state"] == "available" and body["score"] is None

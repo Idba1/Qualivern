@@ -25,7 +25,7 @@ data class TraceValidation(val id: String, val outcome: String, val current: Boo
 data class TraceCase(
     val id: String, val code: String, val title: String, val category: String, val revision: Int,
     val sourceRevision: Int, val state: String, val reason: String, val validation: TraceValidation?,
-    val run: TraceRun?,
+    val run: TraceRun?, val automation: List<String> = emptyList(),
 )
 
 // FR-M06.02. The newest manual run of this exact revision. Open runs carry no outcome.
@@ -163,6 +163,7 @@ private fun TraceEntry(entry: TraceRequirement, state: WorkspaceState, model: Wo
                     (item.run?.let { " • ${it.code} ${it.outcome?.outcomeText()?.lowercase() ?: "not finished"}" +
                         it.defects.joinToString("") { defect -> " • ${defect.code} ${defect.state}" } } ?: ""),
                 state.mayEdit) { model.openCase(item.id) }
+            item.automation.forEach { line -> Entry("Execution", line, state.mayEdit, model::execution) }
         }
     }
 }

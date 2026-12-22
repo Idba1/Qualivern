@@ -47,3 +47,17 @@ def test_readiness_without_a_baseline_and_for_strangers(client, db, user, make_u
     assert body["baseline"] is None and body["gates"][0]["reason"] == "baseline_required"
     make_user("Sam")
     call(client, "getReadiness", expected=404, projectId=project, headers=bearer(client, "Sam"))
+
+
+def test_configurable_inspection_policy_cannot_authorize_release():
+    import pytest
+    from datetime import UTC, datetime, timedelta
+    from app.release_policy import EvidencePolicy, inspect
+    at = datetime.now(UTC)
+    policy = EvidencePolicy(version="sample-1", required=("manual_testing", "defects"), max_age_seconds=60)
+    gates = [{"key": "manual_testing", "state": "available", "sourceTime": (at - timedelta(seconds=61)).isoformat()}]
+    assert policy.classify(gates, at) == {"manual_testing": "stale", "defects": "unavailable"}
+    response = inspect({"gates": gates, "score": 100}, at, policy)
+    assert response["score"] is None and response["viewer"]["canOverride"] is False
+    with pytest.raises(ValueError):
+        EvidencePolicy(version="unsafe", required=("defects",), score=100)

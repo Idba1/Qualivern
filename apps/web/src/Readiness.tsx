@@ -17,7 +17,7 @@ const blockerLabel: Record<string, string> = {
   uncovered_clauses: 'Clauses without a case', cases_not_approved: 'Cases not approved', unreconciled_impact: 'Impact checks to reconcile',
   failed_runs: 'Failed runs', confirmed_defects: 'Confirmed defects', regressions: 'Regressions',
 }
-const routes: Record<string, string> = { trace: '/trace', runs: '/runs', defects: '/defects', regression: '/regression', impact: '/trace' }
+const routes: Record<string, string> = { execution: '/execution', trace: '/trace', runs: '/runs', defects: '/defects', regression: '/regression', impact: '/trace' }
 
 export function Readiness({ project }: { project: Project }) {
   const [baselineId, setBaselineId] = useState('')

@@ -63,6 +63,7 @@ internal fun LazyListScope.readinessList(state: WorkspaceState, model: Workspace
             gate.reason.gateReason() + (if (gate.decisions.isNotEmpty()) " ${gate.decisions.joinToString()}." else "") +
                 gate.figures.entries.joinToString("") { " • ${it.key} ${it.value}" }, state.mayEdit) {
             when (gate.link) {
+                "execution" -> model.execution()
                 "trace" -> model.trace(); "runs" -> model.runs(); "defects" -> model.defects()
                 "regression" -> model.regression()
             }

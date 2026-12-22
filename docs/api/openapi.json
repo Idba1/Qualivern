@@ -10587,6 +10587,12 @@
                 "type": "null"
               }
             ]
+          },
+          "automation": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
