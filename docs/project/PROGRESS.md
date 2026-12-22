@@ -1,3 +1,9 @@
+# M13 - Require independent review for locator-only verification - 22 December 2026
+
+Migration 0015 preserves attempt, assertion hash, decision and rationale. An operator queues a separate verification for a uniquely matched moved button.
+
+Runtime review flow and Chrome verification passed. Web execution test, typecheck and Android unit suite passed. D2/D6 no self-review, automatic repair, arbitrary selectors or changed assertions. Synthetic tests provide no human approval. Human review pending.
+
 # M17 - Pin dedicated emulator builds and quarantine uncertain sessions - 22 December 2026
 
 Migration 0014 adds exclusive five-minute lab leases. Operators can reserve, release and queue only pinned emulator builds. A Compose instrumentation test captures only its synthetic checkout.

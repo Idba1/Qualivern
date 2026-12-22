@@ -14,7 +14,7 @@ def browser(profile):
             context.route("**/*", lambda route: route.abort())
             page = context.new_page()
             page.set_default_timeout(4000)
-            button = "pay-now" if profile == "web-moved" else "pay"
+            button = "pay-now" if profile in ("web-moved", "web-verify") else "pay"
             result = "Paid" if profile == "web-regression" else "Paid · Order #42"
             page.set_content(f"""<html lang="en"><title>Sample checkout</title>
                 <style>body{{font:20px system-ui;margin:48px;color:#183555}}button{{font:inherit;padding:10px 20px}}</style>
@@ -22,10 +22,14 @@ def browser(profile):
                 Confirm payment</button><p><output></output></p></html>""")
             if profile == "access":
                 return {"compliant": page.get_by_role("button", name="Confirm payment", exact=True).count() == 1}
-            if page.locator("#pay").count() != 1:
+            selector = "#pay-now" if profile == "web-verify" else "#pay"
+            if page.locator(selector).count() != 1:
+                if (page.locator("#pay-now").count() != 1
+                        or page.locator("#pay-now").inner_text() != "Confirm payment"):
+                    raise ValueError
                 status = "locator_missing"
             else:
-                page.locator("#pay").click()
+                page.locator(selector).click()
                 status = "order_42" if page.locator("output").inner_text() == "Paid · Order #42" else "missing_number"
             if status == "order_42":
                 return {"status": status}
@@ -127,7 +131,7 @@ def run(command):
         return mobile(command)
     if profile in ("latency", "latency-slow", "headers", "api", "api-empty", "api-timeout"):
         return api(profile)
-    if profile in ("access", "web", "web-regression", "web-moved"):
+    if profile in ("web-verify", "access", "web", "web-regression", "web-moved"):
         return browser(profile)
     raise ValueError
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -14,7 +15,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.serialization.Serializable
 
 @Serializable data class JobInput(val action: String, val profile: String? = null, val caseVersionId: String? = null,
-    val jobId: String? = null)
+    val jobId: String? = null, val reason: String? = null)
 @Serializable data class JobReceipt(val id: String)
 @Serializable data class JobPicture(val png: String)
 @Serializable data class JobChoice(val id: String, val label: String)
@@ -46,9 +47,12 @@ internal fun LazyListScope.executionList(state: WorkspaceState, model: Workspace
             Text(job.state)
             Secondary(job.id)
             job.lines.forEach { Text(it) }
+            var reason by remember(job.tag) { mutableStateOf("") }
+            val deciding = "approve" in job.actions
+            if (deciding) OutlinedTextField(reason, { reason = it.take(500) }, label = { Text("Review rationale") })
             job.actions.forEach { action ->
-                Action(action.replaceFirstChar { it.uppercase() }, enabled,
-                    { model.execute(JobInput(action, jobId = job.id), job.tag.takeIf { it.isNotEmpty() }) }, secondary = true)
+                Action(action.replaceFirstChar { it.uppercase() }, enabled && (!deciding || reason.isNotBlank()),
+                    { model.execute(JobInput(action, jobId = job.id, reason = reason.takeIf { deciding }), job.tag.takeIf { it.isNotEmpty() }) }, secondary = true)
             }
             job.pictures.forEach { id ->
                 val picture = state.picture?.takeIf { it.first == id }?.second

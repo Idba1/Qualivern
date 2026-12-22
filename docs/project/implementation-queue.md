@@ -26,9 +26,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **M17** Pin dedicated emulator builds and quarantine uncertain sessions. Debug and instrumentation APKs built. Web execution, Android unit and runtime lease tests passed. ADB saw zero devices, no AVD exists and acceleration check returned 6 with firmware virtualization false. D8 lab disabled without explicit dedicated emulator and two signed-build digests. No device result, firmware change or reboot.
 
+- **M13** Require independent review for locator-only verification. Runtime review flow and Chrome verification passed. Web execution test, typecheck and Android unit suite passed. D2/D6 no self-review, automatic repair, arbitrary selectors or changed assertions. Synthetic tests provide no human approval.
+
 ## Next task
 
-M13 independent locator review.
+M15 local build receipts.
 
 ## Prior sequence and dependencies
 

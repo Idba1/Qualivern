@@ -13,6 +13,7 @@ export function Execution({ project }: { project: Project }) {
   const write = useWrite<{ id: string }>(path, 'POST')
   const [profile, choose] = useState('')
   const [version, select] = useState('')
+  const [reasons, explain] = useState<Record<string, string>>({})
   const [picture, show] = useState('')
   const image = useResource<{ png: string }>(picture ? path + '/pictures/' + encodeURIComponent(picture) : '')
   const locked = offline || write.busy
@@ -49,8 +50,11 @@ export function Execution({ project }: { project: Project }) {
       <h3>{job.title}</h3><span className="tag">{label(job.state)}</span>
       <small>{job.id}</small>
       {job.lines.map((line, i) => <p key={i}>{line}</p>)}
-      {job.actions.map(action => <button key={action} className="secondary fit" disabled={locked}
-        onClick={() => send({ action, jobId: job.id }, job.tag || undefined)}>{label(action)}</button>)}
+      {job.actions.includes('approve') && <label className="field">Review rationale
+        <textarea maxLength={500} value={reasons[job.id] ?? ''} onChange={e => explain({...reasons, [job.id]:e.target.value})}/>
+      </label>}
+      {job.actions.map(action => <button key={action} className="secondary fit" disabled={locked || (job.actions.includes('approve') && !reasons[job.id]?.trim())}
+        onClick={() => send({ action, jobId: job.id, reason: reasons[job.id] }, job.tag || undefined)}>{label(action)}</button>)}
       {job.pictures.map(id => picture === id ? <div key={id}>
         {image.resource ? <img style={{maxWidth:'100%'}} alt="Failed checkout step" src={'data:image/png;base64,' + image.resource.value.png}/> : image.fallback}
         <button className="secondary fit" onClick={() => show('')}>Close screenshot</button></div> :

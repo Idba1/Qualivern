@@ -1006,3 +1006,20 @@ class LabLease(Base):
         CheckConstraint("state in ('reserved','queued','running','released','quarantined')"),
         Index("exclusive_lab", "target", unique=True, postgresql_where=text("state <> 'released'")),
     )
+
+
+class Repair(Base):
+    __tablename__ = "locator_repairs"
+    project_id: Mapped[UUID]
+    source_id: Mapped[UUID] = mapped_column(unique=True)
+    attempt_id: Mapped[UUID]
+    reviewer_id: Mapped[UUID]
+    assertion: Mapped[str]
+    decision: Mapped[str]
+    reason: Mapped[str]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "source_id"], ["executions.project_id", "executions.id"]),
+        ForeignKeyConstraint(["project_id", "attempt_id"], ["execution_attempts.project_id", "execution_attempts.id"]),
+        ForeignKeyConstraint(["project_id", "reviewer_id"], ["memberships.project_id", "memberships.id"]),
+        CheckConstraint("decision in ('approve','reject') AND btrim(reason) <> ''"),
+    )

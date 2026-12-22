@@ -108,3 +108,7 @@ Owner instruction in this session, local version 1. D6 uses a 100 ms synthetic d
 ## M17 - local engineering scope, 22 December 2026
 
 Owner instruction in this session, local version 1. D8 lab disabled without explicit dedicated emulator and two signed-build digests. No device result, firmware change or reboot. Disable the local route or dispatcher to roll back. Retain history.
+
+## M13 - local engineering scope, 22 December 2026
+
+Owner instruction in this session, local version 1. D2/D6 no self-review, automatic repair, arbitrary selectors or changed assertions. Synthetic tests provide no human approval. Disable the local route or dispatcher to roll back. Retain history.

@@ -4,14 +4,14 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Request, Response
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
 from app import execution as queue, reviews, lab
 from app.auth import Db
 from app.core import Problem, audit
 from app.models import (Artifact, Assertion, AssertionSource, Attempt, CaseVersion, Execution,
-                        Membership, TestCase, TestStep, User)
+                        Membership, Repair, TestCase, TestStep, User)
 from app.protocol import Write, check_version, tag
 from app.runs import Actor, _current_baseline, _involved
 from app.validations import lock_baseline
@@ -34,7 +34,8 @@ PROFILES = {
 
 class Command(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    action: Literal["queue", "cancel", "retry", "reserve", "release"]
+    action: Literal["queue", "cancel", "retry", "reserve", "release", "approve", "reject", "verify"]
+    reason: str | None = Field(default=None, max_length=500)
     profile: str | None = None
     caseVersionId: UUID | None = None
     jobId: UUID | None = None
@@ -78,12 +79,16 @@ def authorize(db, job):
     actor = db.get(User, db.get(Membership, job.requested_by).user_id)
     _, member, roles = _member(db, actor, job.project_id, write=True)
     if (actor.status != "active" or member.id != job.requested_by or role(job.profile) not in roles
-            or (job.profile not in PROFILES and job.profile != "mobile")):
+            or (job.profile not in PROFILES and job.profile not in ("mobile", "web-verify"))):
         raise Problem(403, "dispatch_denied")
     case, binding = approved(db, job.project_id, job.case_version_id, actor)
     if (case.id != job.case_id or _current_baseline(db, job.project_id) != job.baseline_id
             or binding != job.binding["check"] or job.binding["policy"] != queue.POLICY):
         raise Problem(409, "source_changed")
+    if job.profile == "web-verify":
+        repair = db.get(Repair, UUID(job.binding["repair"]))
+        if not repair or repair.decision != "approve" or repair.assertion != binding["assertion"] or repair.project_id != job.project_id:
+            raise Problem(409, "repair_invalid")
     if job.profile == "mobile":
         return lab.dispatch(db, job)
     return {"profile": job.profile}
@@ -137,6 +142,56 @@ def validate(command, result):
     return ("passed" if value == "order_42" else "failed"), {"observed": value}, image
 
 
+def candidate(job, history):
+    return (job.profile == "web-moved" and job.state == "completed" and history
+            and history[-1].outcome == "failed" and history[-1].observation == {"observed": "locator_missing"})
+
+
+def repair_action(db, actor, member, roles, payload, write, response):
+    source = db.scalar(select(Execution).where(Execution.project_id == member.project_id,
+        Execution.id == payload.jobId).with_for_update())
+    if not source or payload.profile or payload.caseVersionId:
+        raise Problem(404, "job_not_found")
+    deciding = payload.action != "verify"
+    if ("independent_reviewer" if deciding else "operator") not in roles:
+        raise Problem(403, "action_denied")
+    if saved := write.replay(response):
+        return saved
+    check_version(write.match, etag(source))
+    history = queue.attempts(db, source)
+    lock_baseline(db, member.project_id)
+    case = db.get(TestCase, source.case_id, with_for_update=True)
+    if (not candidate(source, history) or source.baseline_id != _current_baseline(db, member.project_id)
+            or source.case_version_id not in db.scalars(reviews.approved_versions(member.project_id))
+            or compatible(db, db.get(CaseVersion, source.case_version_id)) != source.binding["check"]):
+        raise Problem(409, "repair_invalid")
+    repair = db.scalar(select(Repair).where(Repair.source_id == source.id))
+    assertion = source.binding["check"]["assertion"]
+    if deciding:
+        if member.id == source.requested_by or case.created_by == actor.id or db.scalar(select(CaseVersion.id).where(
+                CaseVersion.case_id == case.id, CaseVersion.editor_id == member.id)):
+            raise Problem(403, "self_review")
+        if repair or not (payload.reason or "").strip() or "\0" in payload.reason:
+            raise Problem(409, "decision_invalid")
+        db.add(Repair(project_id=member.project_id, source_id=source.id, attempt_id=history[-1].id,
+                      reviewer_id=member.id, decision=payload.action, assertion=assertion, reason=payload.reason.strip()))
+        source.version += 1
+        record = source
+    else:
+        if not repair or repair.decision != "approve" or repair.assertion != assertion or repair.reviewer_id == member.id:
+            raise Problem(409, "repair_invalid")
+        approved(db, member.project_id, source.case_version_id, actor)
+        queue.admit(db)
+        record = Execution(id=uuid4(), project_id=member.project_id, requested_by=member.id, case_id=source.case_id,
+                           case_version_id=source.case_version_id, baseline_id=source.baseline_id, profile="web-verify",
+                           binding={**source.binding, "original": str(source.id), "repair": str(repair.id),
+                                    "title": case.code + " · Verify #pay-now"})
+        db.add(record)
+    db.flush()
+    return write.finish(response, "repair." + payload.action, record, {"id": str(record.id)},
+                        kind="execution", project_id=member.project_id, etag=etag(record))
+
+
 def etag(job):
     return tag("execution", job, job.state)
 
@@ -153,6 +208,18 @@ def view(db, job, member, roles):
              "Clauses " + ", ".join(job.binding["check"]["clauses"])]
     if job.profile == "mobile":
         lines.extend([job.binding["target"], job.binding["build"]])
+    if job.profile == "web-verify":
+        lines.append("Original job " + job.binding["original"])
+    if candidate(job, history):
+        repair = db.scalar(select(Repair).where(Repair.source_id == job.id))
+        lines.extend(["#pay absent · #pay-now uniquely matches Confirm payment",
+                      "Unchanged assertion " + job.binding["check"]["assertion"]])
+        if repair:
+            lines.append(repair.decision + " · " + repair.reason)
+            if repair.decision == "approve" and "operator" in roles:
+                actions.append("verify")
+        elif "independent_reviewer" in roles and member.id != job.requested_by:
+            actions.extend(["approve", "reject"])
     pictures = []
     for attempt in history:
         lines.append(f"Attempt {attempt.number} · {attempt.outcome or 'running'} · {attempt.id}")
@@ -188,6 +255,10 @@ def board(projectId: UUID, db: Db, actor: Actor):
 def command(projectId: UUID, payload: Command, request: Request, response: Response, db: Db, actor: Actor):
     _, member, roles = _member(db, actor, projectId, write=True)
     write = Write(db, request, actor, payload)
+    if payload.action in ("approve", "reject", "verify"):
+        return repair_action(db, actor, member, roles, payload, write, response)
+    if payload.reason is not None:
+        raise Problem(422, "unexpected_reason")
     if payload.action in ("reserve", "release"):
         if "operator" not in roles:
             raise Problem(403, "action_denied")

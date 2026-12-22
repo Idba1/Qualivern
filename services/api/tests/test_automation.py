@@ -100,3 +100,29 @@ def test_lab_exclusive_pin_and_quarantine(client, db, fixture, monkeypatch):
     db.commit()
     assert db.scalar(select(LabLease)).state == "quarantined"
     assert client.post(path, headers=write(operator), json=reserve).status_code == 409
+
+
+def test_repair_is_separate_and_requires_human_decision(client, db, fixture, review_data):
+    path, operator, reader, version = fixture
+    reviewer = review_data[4]
+    posted = client.post(path, headers=write(operator), json=dict(action="queue", profile="web-moved", caseVersionId=version))
+    source = posted.json()["id"]
+    job, attempt = execution.current(db, *execution.claim(db, automation.authorize)[:2])
+    execution.finish(db, job, attempt, "failed", {"observed": "locator_missing"})
+    db.commit()
+    item, = client.get(path, headers=reviewer).json()["jobs"]
+    assert item["actions"] == ["approve", "reject"]
+    verify = dict(jobId=source, action="verify")
+    assert client.post(path, headers=write(operator, item["tag"]), json=verify).status_code == 409
+    decision = dict(jobId=source, action="approve", reason="One matching control")
+    assert client.post(path, headers=write(reader, item["tag"]), json=decision).status_code == 403
+    assert client.post(path, headers=write(reviewer, item["tag"]), json=decision).status_code == 200
+    accepted, = client.get(path, headers=operator).json()["jobs"]
+    assert accepted["actions"] == ["verify"] and accepted["state"] == "completed"
+    check = client.post(path, headers=write(operator, accepted["tag"]), json=verify)
+    assert check.status_code == 200 and check.json()["id"] != source
+    jid, aid, cmd = execution.claim(db, automation.authorize)
+    assert aid != attempt.id and cmd["profile"] == "web-verify" and attempt.outcome == "failed"
+    import os
+    if os.getenv("QV_FIXTURE_PYTHON"):
+        assert automation.validate(cmd, execution.launch(cmd, lambda: False))[0] == "passed"
