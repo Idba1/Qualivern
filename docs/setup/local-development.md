@@ -98,9 +98,9 @@ The helper restricts `.local/postgres` to the current Windows account before wri
 The Android application ID `com.qualivern.app` and minimum API 26 are provisional. No physical device or emulator run, browser interaction suite, feature acceptance, live provider call, worker setup, production recovery test or release signing occurred. The dependency checks are snapshots. Review patches and device support again before release.
 
 
-## Local execution after migration 0014
+## Local execution after migration 0017
 
-Use the repository tool shell with Android enabled. Run `python scripts/m01.py serve` after building the web client, then `python scripts/m01.py worker` in a second tool shell. The dispatcher needs the installed Python 3.13 Playwright environment and Chrome. The service uses the existing private signing key to derive its evidence key. Keep this key private and stable. An unavailable or replaced key prevents retrieval.
+Use the repository tool shell with Android enabled. Run `python scripts/m01.py serve` after building the web client, then `python scripts/m01.py worker` in a second tool shell. The dispatcher needs the installed Python 3.13 Playwright environment and Chrome. The API creates the private signing key in the protected PostgreSQL state directory once. The dispatcher and local build command read that same key. The service derives its evidence key from it. Keep this key private and stable. An unavailable or replaced key prevents retrieval.
 
 A reviewer must approve an unedited functional criterion case with the exact text “Confirmation shows the order number”. Assign a separate operator and open Execution. Select a named profile and that case. The Chrome page and single-use HTTP server are synthetic. The dispatcher checks grants and current approval again. Refresh jobs for authoritative results. A worker that exits unexpectedly leaves an interrupted job after the lease expires and the dispatcher resumes. Retention requires a running dispatcher. Isolated here means a fresh process, directory, minimal environment and fixed trusted inputs under the local user. There is no OS sandbox for arbitrary workloads.
 

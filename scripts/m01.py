@@ -7,6 +7,7 @@ from pathlib import Path
 import secrets
 import subprocess
 import sys
+from uuid import UUID
 
 import database as cluster
 
@@ -79,6 +80,20 @@ def environment(target, *, migration=False):
     return env
 
 
+def development_key(*, initialize=False):
+    """Use the original private API key for all local services. Never rotate on read."""
+    path = cluster.STATE / "m01-signing.key"
+    if initialize and not path.exists():
+        with path.open("x", encoding="ascii") as f:
+            f.write(secrets.token_urlsafe(48))
+    if not path.is_file() or path.is_symlink():
+        sys.exit("Start the local API first.")
+    key = path.read_text(encoding="ascii")
+    if len(key) < 32 or not key.isprintable():
+        sys.exit("Check the existing private development signing key.")
+    return key
+
+
 def run(env, *arguments):
     subprocess.run([sys.executable, "-m", *arguments], cwd=API, env=env, check=True)
 
@@ -91,7 +106,7 @@ def main():
     migrate = commands.add_parser("migrate", help="Upgrade one local database to head")
     migrate.add_argument("target", choices=["test", "dev"])
     build = commands.add_parser("build-event", help="Build and sign the local checkout event for a project")
-    build.add_argument("project_id")
+    build.add_argument("project_id", type=UUID)
     commands.add_parser("worker", help="Run the private local fixture dispatcher")
     commands.add_parser("test", help="Run tests in rollback transactions on qualivern_test")
     commands.add_parser("serve", help="Serve API and built web client on loopback HTTPS")
@@ -129,13 +144,12 @@ def main():
         # Second pass: the API on the service's own role, so a missing grant fails here (tests/conftest.py).
         run(env, "pytest", "-q", "-W", "error", "--runtime-role")
     elif args.command == "build-event":
-        run(os.environ.copy(), "app.pipeline", args.project_id)
+        sys.path.insert(0, str(API))
+        from app.pipeline import issue
+        issue(args.project_id, development_key().encode("ascii"))
     elif args.command == "worker":
         env = environment("dev")
-        key = ROOT / ".local/tls/m01-signing.key"
-        if not key.exists():
-            sys.exit("Start the local API first.")
-        env["QV_SIGNING_KEY"] = key.read_text(encoding="ascii")
+        env["QV_SIGNING_KEY"] = development_key()
         env["QV_FIXTURE_PYTHON"] = subprocess.check_output(
             ["py", "-3.13", "-I", "-c", "import sys, playwright; print(sys.executable)"], text=True).strip()
         run(env, "app.automation")
@@ -147,11 +161,7 @@ def main():
             sys.exit("Run scripts/local-tls.ps1 first.")
         env = environment("dev")
         configure_providers(env)
-        key = cluster.STATE / "m01-signing.key"
-        if not key.exists():
-            with key.open("x", encoding="ascii") as f:
-                f.write(env["QV_SIGNING_KEY"])
-        env["QV_SIGNING_KEY"] = key.read_text(encoding="ascii")
+        env["QV_SIGNING_KEY"] = development_key(initialize=True)
         run(env, "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8443",
             "--no-proxy-headers", "--no-access-log", "--no-server-header",
             "--ssl-keyfile", identity / "localhost.key",

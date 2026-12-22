@@ -243,3 +243,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 ## M09 - Refer worker failures for independent manual reproduction
 
 22 December 2026. Codex implemented and checked the local owner request. Two targeted PostgreSQL checks passed. The full suite passed 158 under the migration role and 151 under the runtime role with seven skips. Web build, 41 web tests, Android debug builds, unit tests and lint completed. D2/D4 keep reproduction independent. A worker cannot file a defect or supply human observations. No human approval inferred. Commit via `git log -1 --grep="^M09 "`.
+
+## D4 - Share the existing API key with local dispatch and build issuance
+
+22 December 2026. Codex implemented and checked the local owner request. Both CLI configuration tests passed on the runtime role. A separate smoke check captured startup settings, verified the Playwright interpreter and built and verified a real offline bundle for 04ddd24 using a temporary key and project. D4/D6 keep keys out of Git, worker fixture children and npm. This verifies local issuance only. No human approval inferred. Commit via `git log -1 --grep="^D4 "`.

@@ -42,6 +42,8 @@ Remote HEAD da512e0 at entry. The owner's local development authorization supers
 
 - **M09** Migration 0017 ties an operator referral to one failed attempt. A tester starts a blank M07 run from that referral, records an observation and may then draft a linked defect on either client.
 
+- **D4** The API, dispatcher and build command now read the same existing private signing key. Missing keys stop consumers. A malformed key stops startup without replacement.
+
 ## QV-003 • local setup verified
 
 Use the [local development guide](../setup/local-development.md) before running commands. The checkout contains blank web and Android clients, a route-free FastAPI shell, one empty Alembic history and setup scripts. The two local databases run on a private loopback cluster. The machine defaults and existing database services serve other work. Keep local tools, credentials and data out of Git. No product features, shared-service changes, design edits, billing, publication or remote writes are authorized by the setup request.

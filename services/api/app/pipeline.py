@@ -51,7 +51,7 @@ def record(db, job, event):
     db.add(BuildReceipt(project_id=job.project_id, job_id=job.id, event_key=digest(event)))
 
 
-def issue(project):
+def issue(project, key: bytes):
     """Build before signing. Only the local developer can run this command."""
     import subprocess
     import os
@@ -79,15 +79,8 @@ def issue(project):
         raise SystemExit("Missing web build.")
     data = dict(project=str(project), repository=REPO, branch="main", commit=commit, build=digest(files),
                 pipeline="checkout-v1")
-    key = (ROOT / ".local/tls/m01-signing.key").read_bytes()
     data["signature"] = sign(key, data)
     target = path(project)
     temp = target.with_suffix(".tmp")
     temp.write_text(json.dumps(data), encoding="utf8")
     temp.replace(target)
-
-
-if __name__ == "__main__":
-    import sys
-    from uuid import UUID
-    issue(UUID(sys.argv[1]))

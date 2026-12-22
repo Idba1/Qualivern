@@ -50,9 +50,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **M09** Refer worker failures for independent manual reproduction. Two targeted PostgreSQL checks passed. The full suite passed 158 under the migration role and 151 under the runtime role with seven skips. Web build, 41 web tests, Android debug builds, unit tests and lint completed. D2/D4 keep reproduction independent. A worker cannot file a defect or supply human observations.
 
+- **D4** Share the existing API key with local dispatch and build issuance. Both CLI configuration tests passed on the runtime role. A separate smoke check captured startup settings, verified the Playwright interpreter and built and verified a real offline bundle for 04ddd24 using a temporary key and project. D4/D6 keep keys out of Git, worker fixture children and npm. This verifies local issuance only.
+
 ## Next task
 
-Verify local build-event issuance, report delivery in Chrome and the final handover.
+Finish the two-role regression and verify aggregate export through Chrome.
 
 ## Prior sequence and dependencies
 

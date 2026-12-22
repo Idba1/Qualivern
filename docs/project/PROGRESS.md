@@ -1,3 +1,9 @@
+# D4 - Share the existing API key with local dispatch and build issuance - 22 December 2026
+
+The API, dispatcher and build command now read the same existing private signing key. Missing keys stop consumers. A malformed key stops startup without replacement.
+
+Both CLI configuration tests passed on the runtime role. A separate smoke check captured startup settings, verified the Playwright interpreter and built and verified a real offline bundle for 04ddd24 using a temporary key and project. D4/D6 keep keys out of Git, worker fixture children and npm. This verifies local issuance only. Human review pending.
+
 # M09 - Refer worker failures for independent manual reproduction - 22 December 2026
 
 Migration 0017 ties an operator referral to one failed attempt. A tester starts a blank M07 run from that referral, records an observation and may then draft a linked defect on either client.
