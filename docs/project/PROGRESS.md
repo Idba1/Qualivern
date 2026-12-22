@@ -1,3 +1,9 @@
+# QA - Exercise the checkout through worker evidence and a server restart - 23 December 2026
+
+The defence scenario now adds an independently approved checkout criterion on the replacement baseline. A dispatcher scoped to the new synthetic test project exercises web, API, response-header and locator verification checks. The API restarts before a new sign-in.
+
+Chrome passed 137 viewport checks on 38 screens. A new browser read the frozen report, five attempts and screenshot after restart. The database confirmed four passes, the original locator failure, one version and assertion hash, event ordering and logout. D2/D5 synthetic role accounts exercise review controls only. Readiness withholds release. No live pipeline, research data or human decision. Human review pending.
+
 # OPS - Start Qualivern over loopback with one PowerShell command - 23 December 2026
 
 The root launcher at 465d9bd starts the private cluster, builds the web client offline and supervises the HTTPS service and dispatcher. Separate check and defence modes use the same toolchain.

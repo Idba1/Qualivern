@@ -197,3 +197,7 @@ Owner instruction in this session, local version 1. The official consoles were r
 ## OPS - Start Qualivern over loopback with one PowerShell command, 23 December 2026
 
 Owner instruction in this session, local version 1. D4 leaves cluster ownership and role boundaries unchanged. The local launch contract assumes previously installed tools and a provisioned identity.
+
+## QA - Exercise the checkout through worker evidence and a server restart, 23 December 2026
+
+Owner instruction in this session, local version 1. D2/D5 synthetic role accounts exercise review controls only. Readiness withholds release. No live pipeline, research data or human decision.

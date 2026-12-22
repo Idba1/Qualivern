@@ -462,11 +462,16 @@ def main():
             for model in (Execution, Attempt, Artifact, Referral, RequestDraft):
                 connection.execute(select(model).limit(0))
         return
-    if sys.argv[1:]:
+    project = None
+    if len(sys.argv) == 3 and sys.argv[1] == "--fixture-project":
+        if queue.runtime_engine().url.database != "qualivern_test":
+            raise SystemExit("The fixture dispatcher requires the local test database.")
+        project = UUID(sys.argv[2])
+    elif sys.argv[1:]:
         raise SystemExit("Unknown worker option.")
     while True:
-        if not queue.dispatch(authorize, validate):
-            time.sleep(2)
+        if not queue.dispatch(authorize, validate, project_id=project):
+            time.sleep(.25 if project else 2)
 
 
 if __name__ == "__main__":

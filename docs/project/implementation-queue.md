@@ -64,9 +64,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **OPS** Start Qualivern over loopback with one PowerShell command. The first smoke run caught an excessive metadata permission requirement. Runtime-only probes, the offline build and the certificate-verified HTTPS check then passed. D4 leaves cluster ownership and role boundaries unchanged. The local launch contract assumes previously installed tools and a provisioned identity.
 
+- **QA** Exercise the checkout through worker evidence and a server restart. Chrome passed 137 viewport checks on 38 screens. A new browser read the frozen report, five attempts and screenshot after restart. The database confirmed four passes, the original locator failure, one version and assertion hash, event ordering and logout. D2/D5 synthetic role accounts exercise review controls only. Readiness withholds release. No live pipeline, research data or human decision.
+
 ## Next task
 
-Audit the requirement-to-readiness path and frozen design with synthetic records.
+Fix baseline and report navigation and verify the final evidence package.
 
 ## Prior sequence and dependencies
 

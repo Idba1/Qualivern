@@ -104,9 +104,14 @@ def attempts(db, job):
     return db.scalars(select(Attempt).where(Attempt.job_id == job.id).order_by(Attempt.number)).all()
 
 
-def claim(db, authorize):
-    maintain(db)
-    job = db.scalar(select(Execution).where(Execution.state == "queued").order_by(
+def claim(db, authorize, *, project_id=None):
+    pending = select(Execution).where(Execution.state == "queued")
+    if project_id is None:
+        maintain(db)
+    else:
+        # A scoped test dispatcher must never claim or expire other projects' work.
+        pending = pending.where(Execution.project_id == project_id)
+    job = db.scalar(pending.order_by(
         Execution.created_at, Execution.id).limit(1).with_for_update(skip_locked=True))
     if not job:
         return
@@ -181,10 +186,10 @@ def launch(command, cancelled):
                     child.wait()
 
 
-def dispatch(authorize, validate, engine=None):
+def dispatch(authorize, validate, engine=None, *, project_id=None):
     engine = engine or runtime_engine()
     with Session(engine) as db, db.begin():
-        ticket = claim(db, authorize)
+        ticket = claim(db, authorize, project_id=project_id)
     if not ticket:
         return False
     jid, aid, command = ticket

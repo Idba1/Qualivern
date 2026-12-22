@@ -267,3 +267,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 ## OPS - Start Qualivern over loopback with one PowerShell command
 
 23 December 2026. Codex performed the owner-authorized local work. The first smoke run caught an excessive metadata permission requirement. Runtime-only probes, the offline build and the certificate-verified HTTPS check then passed. D4 leaves cluster ownership and role boundaries unchanged. The local launch contract assumes previously installed tools and a provisioned identity. No independent review inferred. Find this commit with git log --fixed-strings --grep="OPS Start Qualivern over loopback with one PowerShell command".
+
+## QA - Exercise the checkout through worker evidence and a server restart
+
+23 December 2026. Codex performed the owner-authorized local work. Chrome passed 137 viewport checks on 38 screens. A new browser read the frozen report, five attempts and screenshot after restart. The database confirmed four passes, the original locator failure, one version and assertion hash, event ordering and logout. D2/D5 synthetic role accounts exercise review controls only. Readiness withholds release. No live pipeline, research data or human decision. No independent review inferred. Find this commit with git log --fixed-strings --grep="QA Exercise the checkout through worker evidence and a server restart".

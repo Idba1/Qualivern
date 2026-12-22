@@ -18,7 +18,7 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "https://localhost:8443"
 OUT = ROOT / ".local/evidence"
-SIZES = [(360, 800), (390, 844), (768, 1024), (1024, 768), (1440, 950)]
+SIZES = [(360, 800), (390, 844), (768, 1024), (1024, 768), (1366, 768), (1920, 1080), (1440, 950)]
 
 
 def exercise():
@@ -70,6 +70,24 @@ def exercise():
         try:
             page.goto(ORIGIN + "/", wait_until="networkidle")
             visible("Sign in to Qualivern")
+            if "--reopen" in sys.argv:
+                login(inputs["tester_password"], inputs["tester_email"])
+                page.get_by_text("Review workspace", exact=True).first.click()
+                link("Reports").click()
+                link("RPT-3").click()
+                table = page.get_by_role("table", name="Automated attempts")
+                table.wait_for()
+                assert table.locator("tbody tr").count() == 5
+                link("Execution").click()
+                page.get_by_text("Original job ", exact=False).first.wait_for()
+                assert page.get_by_text("Attempt 1 · failed", exact=False).count() == 1
+                button("View screenshot").click()
+                page.get_by_role("img", name="Failed checkout step").wait_for()
+                button("Sign out").click()
+                visible("Sign in to Qualivern")
+                assert not errors, errors
+                print("Frozen report, five attempts and protected evidence verified after API restart.")
+                return
             for name in ("Google", "GitHub"):
                 assert button("Continue with " + name).is_disabled()
             snapshot("login")
@@ -338,7 +356,8 @@ def exercise():
             link("Requirements").click()
             page.get_by_text("Fast payment confirmation", exact=True).first.click()
             button("Edit").click()
-            page.locator("#req-criteria").fill("Confirmation appears within 5 seconds, otherwise show a timeout")
+            page.locator("#req-criteria").fill("Confirmation appears within 5 seconds, otherwise show a timeout\n"
+                                               "Confirmation shows the order number")
             button("Save new revision").click()
             button("Analyze").click()
             page.wait_for_load_state("networkidle")
@@ -498,12 +517,33 @@ def exercise():
             assert summary["sections"] and all(set(s) == {"key", "state", "figures"} for s in summary["sections"])
             assert all(term not in json.dumps(summary) for term in
                        ("Morgan", "Casey", "Jamie", "Timely confirmation", "@example.com", "Payment confirmation"))
+            # Give the same baseline a second approved case compatible with the closed checkout fixture.
+            link("Requirements").click()
+            page.get_by_text("Fast payment confirmation", exact=True).first.click()
+            page.get_by_role("checkbox", name="Negative").uncheck()
+            page.get_by_role("checkbox", name="Boundary").uncheck()
+            button("Generate").click()
+            page.get_by_role("link", name="REQ-1 criterion 2", exact=False).first.click()
+            button("Validate").click()
+            visible("No blocking findings")
+            button("Submit for review").click()
+            visible("Submitted · revision 1")
             # FR-M11.01: change a completed tester's role and save a draft without a case or job.
             link("Members").click()
             button("Edit access for Casey").click()
             page.locator("#role").select_option("operator")
             button("Save access").click()
             page.locator("#role").wait_for(state="hidden")
+            button("Sign out").click()
+            visible("Sign in to Qualivern")
+            login(inputs["reviewer_password"], inputs["reviewer_email"])
+            page.get_by_text("Review workspace", exact=True).first.click()
+            link("Case reviews").click()
+            page.get_by_role("link", name="REQ-1 criterion 2", exact=False).first.click()
+            page.locator("#review-reason").fill("The confirmation criterion explicitly requires the order number.")
+            button("Approve").click()
+            button("Confirm approval").click()
+            visible("Approved by Jamie")
             button("Sign out").click()
             visible("Sign in to Qualivern")
             login(inputs["tester_password"], inputs["tester_email"])
@@ -518,6 +558,59 @@ def exercise():
             assert button("Queue run").is_disabled()
             visible("No jobs yet.")
             snapshot("request-draft")
+            assert page.locator("#approved option").count() == 2
+
+            def queue_profile(profile, count):
+                page.locator("#fixture").select_option(profile)
+                page.locator("#approved").select_option(index=1)
+                button("Queue run").click()
+                page.locator("section.panel h3").nth(count - 1).wait_for()
+
+            def await_attempts(count):
+                for _ in range(60):
+                    if page.get_by_text(re.compile("^Finished ")).count() == count:
+                        return
+                    page.wait_for_timeout(400)
+                    with page.expect_response(lambda r: r.request.method == "GET" and r.url.endswith("/execution")):
+                        button("Refresh jobs").click()
+                raise AssertionError("Dispatcher did not finish the expected attempts")
+
+            for count, profile in enumerate(("api", "web", "headers", "web-moved"), 1):
+                queue_profile(profile, count)
+            await_attempts(4)
+            assert page.get_by_text("Attempt 1 · passed", exact=False).count() == 3
+            button("View screenshot").click()
+            page.get_by_role("img", name="Failed checkout step").wait_for()
+            snapshot("worker-evidence")
+            button("Sign out").click()
+            visible("Sign in to Qualivern")
+            login(inputs["reviewer_password"], inputs["reviewer_email"])
+            page.get_by_text("Review workspace", exact=True).first.click()
+            link("Execution").click()
+            page.get_by_label("Review rationale").fill("Synthetic review. One control matches the payment label.")
+            snapshot("locator-review", [SIZES[0], SIZES[-1]])
+            button("Approve").click()
+            page.get_by_label("Review rationale").wait_for(state="detached")
+            button("Sign out").click()
+            visible("Sign in to Qualivern")
+            login(inputs["tester_password"], inputs["tester_email"])
+            page.get_by_text("Review workspace", exact=True).first.click()
+            link("Execution").click()
+            button("Verify").click()
+            await_attempts(5)
+            assert page.get_by_text("Attempt 1 · passed", exact=False).count() == 4
+            assert page.get_by_text("Attempt 1 · failed", exact=False).count() == 1
+            snapshot("verification", [SIZES[0], SIZES[-1]])
+            link("Readiness").click()
+            visible("Release policy not approved. Score and decision are withheld.")
+            for title in ("Web automation (M08)", "API testing (M11)", "Non-functional testing (M14)"):
+                gates.filter(has_text=title).get_by_text("Evidence available", exact=True).wait_for()
+            snapshot("release-evidence")
+            link("Reports").click()
+            button("Freeze preview").click()
+            page.get_by_role("heading", name="RPT-3 · Test summary").wait_for()
+            assert page.get_by_role("table", name="Automated attempts").locator("tbody tr").count() == 5
+            snapshot("summary", [SIZES[0], SIZES[-1]])
             button("Sign out").click()
             visible("Sign in to Qualivern")
             assert not errors, errors
@@ -583,27 +676,21 @@ def run():
                 db.add(m.MembershipRole(membership_id=member.id, project_id=project_id,
                                         role=role, policy_version=POLICY))
 
-    tls = ROOT / ".local/tls"
-    process = None
+    import start_local
+    env = m01.environment("test")
+    env.pop("QV_CHECKOUT_LAB", None)
+    env["QV_FIXTURE_PYTHON"] = start_local.fixture_python()
+    credentials = json.dumps(dict(email=email, password=password, reviewer_email=reviewer_email,
+                                  reviewer_password=reviewer_password, tester_email=tester_email,
+                                  tester_password=tester_password))
     try:
-        process = subprocess.Popen([
-            sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1",
-            "--port", "8443", "--no-access-log", "--no-proxy-headers",
-            "--ssl-keyfile", tls / "localhost.key", "--ssl-certfile", tls / "localhost.crt",
-        ], env=m01.environment("test"), cwd=m01.API)
-        for _ in range(80):
-            if process.poll() is not None:
-                raise RuntimeError("QA server exited")
-            with socket.socket() as probe:
-                if not probe.connect_ex(("127.0.0.1", 8443)):
-                    break
-            time.sleep(.15)
-        else:
-            raise RuntimeError("QA server did not start")
-        subprocess.run(["py", "-3.13", str(Path(__file__).resolve()), "--driver"],
-                       input=json.dumps(dict(email=email, password=password, reviewer_email=reviewer_email,
-                                             reviewer_password=reviewer_password, tester_email=tester_email,
-                                             tester_password=tester_password)), text=True, check=True)
+        with start_local.api_server(env), start_local.child(env, "app.automation", "--fixture-project", str(project_id)):
+            subprocess.run(["py", "-3.13", str(Path(__file__).resolve()), "--driver"],
+                           input=credentials, text=True, check=True)
+        # Restart the API before the independent signed-in read. No browser session, cache or worker survives.
+        with start_local.api_server(env):
+            subprocess.run(["py", "-3.13", str(Path(__file__).resolve()), "--driver", "--reopen"],
+                           input=credentials, text=True, check=True)
         with Session(engine) as db:
             assert db.scalar(select(m.Project.name).where(m.Project.creator_id == uid,
                                                           m.Project.id != project_id)) == "Checkout QA"
@@ -618,7 +705,7 @@ def run():
             assert submitted[-1].state == "approved" and len(submitted) >= 2, submitted
             codes = db.scalars(select(m.TestCase.code).where(m.TestCase.project_id == project_id)
                                .order_by(m.TestCase.code)).all()
-            assert codes == ["TC-1", "TC-2", "TC-3", "TC-4"], codes
+            assert codes[:4] == ["TC-1", "TC-2", "TC-3", "TC-4"] and len(codes) in (6, 7), codes
             findings = db.execute(select(m.Validation.attempt, m.CaseVersion.revision, m.Validation.outcome,
                                          m.ValidationFinding.class_).join_from(
                 m.Validation, m.CaseVersion, m.CaseVersion.id == m.Validation.case_version_id).join_from(
@@ -633,7 +720,7 @@ def run():
                 m.CaseDecision, m.Membership, m.Membership.id == m.CaseDecision.reviewer_id).where(
                 m.CaseDecision.project_id == project_id)).all()
             # M05 approval of the first case, then M12 approval of the rebased revision; both by Jamie.
-            assert len(decision) == 2 and all(
+            assert len(decision) == 3 and all(
                 row[0] == "approved" and row[1] == row[2] and row[3] == peer for row in decision), decision
             # M06: six comparisons at the replacement baseline, one mapping by Jamie, one rebased revision.
             assert db.scalar(select(func.count()).select_from(m.ImpactCheck).where(
@@ -664,7 +751,7 @@ def run():
             reports = db.execute(select(m.ReportSnapshot.template, m.Membership.user_id).join(
                 m.Membership, m.Membership.id == m.ReportSnapshot.created_by).where(
                 m.ReportSnapshot.project_id == project_id).order_by(m.ReportSnapshot.code)).all()
-            assert reports == [("test_summary", tester), ("test_summary", uid)]
+            assert reports == [("test_summary", tester), ("test_summary", uid), ("test_summary", tester)]
             assert db.scalars(select(m.AuditEvent.actor_id).where(
                 m.AuditEvent.project_id == project_id, m.AuditEvent.action == "report.local_export",
                 m.AuditEvent.outcome == "accepted")).all() == [uid]
@@ -680,7 +767,15 @@ def run():
                 m.MembershipRole.ended_at.is_not(None), m.MembershipRole.role == "tester"))
             assert db.scalar(select(m.RequestDraft.profile).join(m.Membership).where(
                 m.Membership.user_id == tester, m.RequestDraft.project_id == project_id)) == "api"
-            assert db.scalar(select(m.Execution.id).where(m.Execution.project_id == project_id)) is None
+            attempts = db.execute(select(m.Execution, m.Attempt).join(m.Attempt).where(
+                m.Execution.project_id == project_id).order_by(m.Attempt.finished)).all()
+            assert len(attempts) == 5
+            assert {job.profile: attempt.outcome for job, attempt in attempts} == {
+                "web": "passed", "api": "passed", "headers": "passed", "web-moved": "failed", "web-verify": "passed"}
+            assert all(job.created_at <= attempt.created_at <= attempt.finished for job, attempt in attempts)
+            assert len({job.case_version_id for job, _ in attempts}) == 1
+            assert len({job.binding["check"]["assertion"] for job, _ in attempts}) == 1
+            assert db.scalar(select(m.Repair.decision).where(m.Repair.project_id == project_id)) == "approve"
             assert db.scalar(select(m.BaselineItem.requirement_version_id).join(m.Baseline).where(
                 m.Baseline.project_id == project_id, m.Baseline.superseded_at.is_(None))) is not None
             assert db.scalar(select(m.Clarification.id).where(m.Clarification.project_id == project_id))
@@ -688,9 +783,6 @@ def run():
                 m.LoginSession.user_id == uid, m.LoginSession.revoked_at.is_(None)))
         print("Commit visibility and logout verified from a separate database connection.")
     finally:
-        if process and process.poll() is None:
-            process.terminate()
-            process.wait(timeout=15)
         # Only remove the test records belonging to the random IDs created above.
         cleanup(engine, uid, peer, tester)
         engine.dispose()
@@ -708,7 +800,7 @@ def cleanup(engine, uid, *peers):
         cases = select(m.CaseVersion.id).where(m.CaseVersion.project_id.in_(projects))
         attempts = select(m.Validation.id).where(m.Validation.project_id.in_(projects))
         impacts = select(m.ImpactCheck.id).where(m.ImpactCheck.project_id.in_(projects))
-        for model in (m.RequestDraft, m.Artifact, m.ReportSnapshot, m.Defect, m.StepResult, m.RunCase, m.TestRun, m.RegressionItem,
+        for model in (m.RequestDraft, m.Artifact, m.Repair, m.Attempt, m.Execution, m.ReportSnapshot, m.Defect, m.StepResult, m.RunCase, m.TestRun, m.RegressionItem,
                       m.RegressionScope):
             db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
         db.query(m.ImpactLink).filter(m.ImpactLink.impact_id.in_(impacts)).delete(synchronize_session=False)

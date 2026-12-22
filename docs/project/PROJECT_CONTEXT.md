@@ -56,6 +56,8 @@ Remote HEAD da512e0 at entry. The owner's local development authorization supers
 
 - **OPS** The root launcher at 465d9bd starts the private cluster, builds the web client offline and supervises the HTTPS service and dispatcher. Separate check and defence modes use the same toolchain.
 
+- **QA** The defence scenario now adds an independently approved checkout criterion on the replacement baseline. A dispatcher scoped to the new synthetic test project exercises web, API, response-header and locator verification checks. The API restarts before a new sign-in.
+
 ## Historical QV-003 • local setup verified
 
 Use the [local development guide](../setup/local-development.md) before running commands. The checkout contains blank web and Android clients, a route-free FastAPI shell, one empty Alembic history and setup scripts. The two local databases run on a private loopback cluster. The machine defaults and existing database services serve other work. Keep local tools, credentials and data out of Git. No product features, shared-service changes, design edits, billing, publication or remote writes are authorized by the setup request.
