@@ -58,9 +58,9 @@ def test_create_is_idempotent_and_grants_no_approval_role(client, db, user, make
 
     retry = create(client, owner, "  Checkout  ", key=key)
     assert retry.json() == body and retry.headers["etag"] == first.headers["etag"]
-    assert db.scalar(select(func.count()).select_from(Project)) == 1
+    assert db.scalar(select(func.count()).select_from(Project).where(Project.creator_id == user.id)) == 1
     assert db.scalar(select(func.count()).select_from(AuditEvent)
-                     .where(AuditEvent.action == "project.created")) == 1
+                     .where(AuditEvent.actor_id == user.id, AuditEvent.action == "project.created")) == 1
     reused = client.post(PROJECTS, headers=write(owner, key=key),
                          json={"name": "Other", "governancePolicyId": POLICY_ID})
     assert reused.status_code == 409 and reused.json()["code"] == "key_reused"
@@ -76,11 +76,12 @@ def test_create_is_idempotent_and_grants_no_approval_role(client, db, user, make
                     {"name": "Valid", "governancePolicyId": POLICY_ID, "roles": ["administrator"]}):
         assert client.post(PROJECTS, headers=write(owner), json=payload).status_code == 422
 
-    make_user("Riley")
+    riley = make_user("Riley")
     denied = client.post(PROJECTS, headers=write(bearer(client, "Riley")),
                          json={"name": "Mine", "governancePolicyId": POLICY_ID})
     assert denied.status_code == 403
-    assert db.scalar(select(func.count()).select_from(Project)) == 1
+    assert not db.scalar(select(Project.id).where(Project.creator_id == riley.id))
+    assert db.scalar(select(func.count()).select_from(Project).where(Project.creator_id == user.id)) == 1
 
 
 def test_projects_are_hidden_without_active_membership(client, db, user, make_user):

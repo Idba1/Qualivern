@@ -57,7 +57,7 @@ def test_approval_requires_current_confirmation_and_preserves_history(client, db
     assert sent.json()["review"]["state"] == "awaiting_review"
     assert sent.json()["previous"] is None and not sent.json()["canReview"]
     assert submit(client, project, author, result, key).json() == sent.json()
-    assert db.scalar(select(func.count()).select_from(CaseReview)) == 1
+    assert db.scalar(select(func.count()).select_from(CaseReview).where(CaseReview.project_id == project)) == 1
     ids = dict(projectId=project, reviewId=sent.json()["review"]["id"])
     queue = call(client, "listCaseReviews", projectId=project, headers=reviewer).json()
     assert queue["total"] == 1 and queue["items"] == [sent.json()["review"]]
@@ -75,7 +75,7 @@ def test_approval_requires_current_confirmation_and_preserves_history(client, db
     assert decision.json()["review"]["decision"]["reviewerName"] == "Jamie"
     assert not decision.json()["canApprove"]
     assert call(client, "decideCaseReview", headers=headers, body=APPROVE, **ids).json() == decision.json()
-    assert db.scalar(select(func.count()).select_from(CaseDecision)) == 1
+    assert db.scalar(select(func.count()).select_from(CaseDecision).where(CaseDecision.project_id == project)) == 1
     call(client, "decideCaseReview", expected=412, headers=write(reviewer, detail.headers["etag"]), body=APPROVE, **ids)
     assert client.get(url(project, "reviews"), headers=reviewer).json()["total"] == 0
     library = url(project, "cases") + "?approvedOnly=true"
@@ -107,7 +107,7 @@ def test_held_assessment_never_overwrites_findings_or_waives_review(client, db, 
     assert body["assessments"][0]["reviewerName"] == "Jamie"
     assert body["assessments"][0]["evidence"] == ASSESS["evidence"]
     assert body["canReview"] and not body["canApprove"]
-    assert db.scalar(select(func.count()).select_from(CaseAssessment)) == 1
+    assert db.scalar(select(func.count()).select_from(CaseAssessment).where(CaseAssessment.project_id == project)) == 1
     call(client, "decideCaseReview", expected=412, headers=write(reviewer, tag), body=APPROVE, **ids)
     tag = assessed.headers["etag"]
     call(client, "decideCaseReview", expected=409, headers=write(reviewer, tag), body=APPROVE, **ids)

@@ -160,3 +160,7 @@ Owner instruction in this session, local version 1. D2/D4 keep reproduction inde
 ## D4 - local engineering scope, 22 December 2026
 
 Owner instruction in this session, local version 1. D4/D6 keep keys out of Git, worker fixture children and npm. This verifies local issuance only. Disable the local route or dispatcher to roll back. Retain history.
+
+## QA - Verify local summary downloads and isolate concurrent test assertions, 23 December 2026
+
+Owner instruction in this session, local version 1. D7 allows counts and provenance from the administrator’s own current snapshot only. No publication or credential delivery.

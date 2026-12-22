@@ -181,13 +181,13 @@ def test_involved_testers_are_refused_and_raw_files_are_disabled(client, db, rev
         assert receipt.json()["cases"][0]["steps"][0]["result"]["receipt"].startswith("Verified")
     from app.models import Artifact
     from app.execution import reveal
-    assert b"canary" not in reveal(db.scalar(select(Artifact)))
+    assert b"canary" not in reveal(db.scalar(select(Artifact).where(Artifact.result_id == result["id"])))
     # Non-members see nothing.
     make_user("Sam")
     stranger = bearer(client, "Sam")
     call(client, "getRun", expected=404, projectId=project, runId=run["id"], headers=stranger)
-    assert db.scalar(select(func.count()).select_from(Run)) == 1
-    assert db.scalar(select(func.count()).select_from(RunCase)) == 1
+    assert db.scalar(select(func.count()).select_from(Run).where(Run.project_id == project)) == 1
+    assert db.scalar(select(func.count()).select_from(RunCase).where(RunCase.project_id == project)) == 1
 
 
 def test_a_new_baseline_closes_open_runs_and_hides_old_revisions(client, db, review_data, make_user):

@@ -1,3 +1,9 @@
+# QA - Verify local summary downloads and isolate concurrent test assertions - 23 December 2026
+
+Chrome checks the tester and administrator views, the actual saved file, its allowed fields and its audit attribution. The integration tests now scope project counts and compare pre-existing identities during simulated sign-in.
+
+The first concurrent run exposed four assertions counting unrelated browser records. After fixing them, 159 migration-role tests passed and 152 runtime-role tests passed with seven migration-only skips. Chrome passed 92 viewport checks across 32 screens. D7 allows counts and provenance from the administrator’s own current snapshot only. No publication or credential delivery. Human review pending.
+
 # D4 - Share the existing API key with local dispatch and build issuance - 22 December 2026
 
 The API, dispatcher and build command now read the same existing private signing key. Missing keys stop consumers. A malformed key stops startup without replacement.

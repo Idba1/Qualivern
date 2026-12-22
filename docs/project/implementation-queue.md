@@ -52,9 +52,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **D4** Share the existing API key with local dispatch and build issuance. Both CLI configuration tests passed on the runtime role. A separate smoke check captured startup settings, verified the Playwright interpreter and built and verified a real offline bundle for 04ddd24 using a temporary key and project. D4/D6 keep keys out of Git, worker fixture children and npm. This verifies local issuance only.
 
+- **QA** Verify local summary downloads and isolate concurrent test assertions. The first concurrent run exposed four assertions counting unrelated browser records. After fixing them, 159 migration-role tests passed and 152 runtime-role tests passed with seven migration-only skips. Chrome passed 92 viewport checks across 32 screens. D7 allows counts and provenance from the administrator’s own current snapshot only. No publication or credential delivery.
+
 ## Next task
 
-Finish the two-role regression and verify aggregate export through Chrome.
+Verify independent reproduction after membership changes, then finish the local handover.
 
 ## Prior sequence and dependencies
 

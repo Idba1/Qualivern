@@ -247,3 +247,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 ## D4 - Share the existing API key with local dispatch and build issuance
 
 22 December 2026. Codex implemented and checked the local owner request. Both CLI configuration tests passed on the runtime role. A separate smoke check captured startup settings, verified the Playwright interpreter and built and verified a real offline bundle for 04ddd24 using a temporary key and project. D4/D6 keep keys out of Git, worker fixture children and npm. This verifies local issuance only. No human approval inferred. Commit via `git log -1 --grep="^D4 "`.
+
+## QA - Verify local summary downloads and isolate concurrent test assertions
+
+23 December 2026. Codex performed the owner-authorized local work. The first concurrent run exposed four assertions counting unrelated browser records. After fixing them, 159 migration-role tests passed and 152 runtime-role tests passed with seven migration-only skips. Chrome passed 92 viewport checks across 32 screens. D7 allows counts and provenance from the administrator’s own current snapshot only. No publication or credential delivery. No independent review inferred. Find this commit with git log --fixed-strings --grep="QA Verify local summary downloads and isolate concurrent test assertions".

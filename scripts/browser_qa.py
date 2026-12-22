@@ -474,10 +474,30 @@ def exercise():
             page.get_by_role("table", name="Executed runs").get_by_role("link", name="RUN-2").wait_for()
             page.get_by_role("table", name="Planned cases").wait_for()
             assert page.get_by_role("button", name=re.compile("export|publish|download|share", re.I)).count() == 0
+            assert not button("Save local summary").count()
             snapshot("report", [SIZES[0], SIZES[-1]])
             link("Execution").click()
             visible("No jobs yet.")
             snapshot("execution")
+            button("Sign out").click()
+            visible("Sign in to Qualivern")
+            # D7: Morgan can save an aggregate summary of their own frozen preview.
+            login(inputs["password"])
+            page.get_by_text("Review workspace", exact=True).first.click()
+            link("Reports").click()
+            button("Freeze preview").click()
+            page.get_by_role("heading", name="RPT-2 · Test summary").wait_for()
+            snapshot("local-summary", [SIZES[0], SIZES[-1]])
+            with page.expect_download() as saved:
+                button("Save local summary").click()
+            download = saved.value
+            assert download.suggested_filename == "RPT-2.json"
+            summary = json.loads(download.path().read_bytes())
+            assert summary["code"] == "RPT-2" and summary["format"] == "qualivern-summary-v1"
+            assert set(summary) == {"code", "format", "template", "createdAt", "baseline", "digest", "sections"}
+            assert summary["sections"] and all(set(s) == {"key", "state", "figures"} for s in summary["sections"])
+            assert all(term not in json.dumps(summary) for term in
+                       ("Morgan", "Casey", "Jamie", "Timely confirmation", "@example.com", "Payment confirmation"))
             button("Sign out").click()
             visible("Sign in to Qualivern")
             assert not errors, errors
@@ -620,11 +640,14 @@ def run():
             assert db.scalar(select(func.count()).select_from(m.RegressionItem).where(
                 m.RegressionItem.scope_id == scope.id, m.RegressionItem.decision == "included")) == 1
             assert db.scalar(select(m.TestRun.outcome).where(m.TestRun.scope_id == scope.id)) == "passed"
-            # M16: Casey froze one test summary bound to the current baseline.
-            report = db.execute(select(m.ReportSnapshot.template, m.Membership.user_id).join(
+            # M16: both snapshots committed. Only the administrator exported their own.
+            reports = db.execute(select(m.ReportSnapshot.template, m.Membership.user_id).join(
                 m.Membership, m.Membership.id == m.ReportSnapshot.created_by).where(
-                m.ReportSnapshot.project_id == project_id)).one()
-            assert tuple(report) == ("test_summary", tester), report
+                m.ReportSnapshot.project_id == project_id).order_by(m.ReportSnapshot.code)).all()
+            assert reports == [("test_summary", tester), ("test_summary", uid)]
+            assert db.scalars(select(m.AuditEvent.actor_id).where(
+                m.AuditEvent.project_id == project_id, m.AuditEvent.action == "report.local_export",
+                m.AuditEvent.outcome == "accepted")).all() == [uid]
             recorders = db.execute(select(m.StepResult.attempt, m.Membership.user_id).join(
                 m.Membership, m.Membership.id == m.StepResult.recorded_by).where(
                 m.StepResult.project_id == project_id)).all()

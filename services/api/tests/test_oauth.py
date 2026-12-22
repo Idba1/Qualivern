@@ -60,11 +60,13 @@ def callback(client, name, state, **params):
 
 
 def test_web_link_then_login_no_enrollment_or_additional_grants(client, db, user, provider):
+    accounts_before = set(db.scalars(select(User.id)))
+    assert user.id in accounts_before
     assert client.get(ROOT + "providers").json()[provider]
     state = start_web(client, provider)
     assert callback(client, provider, state).headers["location"] == "/#/?oauth=not_linked"
     assert client.get(BASE + "/session").status_code == 401
-    assert db.scalar(select(func.count()).select_from(User)) == 1
+    assert set(db.scalars(select(User.id))) == accounts_before
     password_login(client)
     assert not client.get(ROOT + "links").json()[provider]
     state = start_web(client, provider, link=True)
@@ -78,8 +80,8 @@ def test_web_link_then_login_no_enrollment_or_additional_grants(client, db, user
     assert "accessToken" not in response.text
     assert client.get(BASE + "/session").json()["userId"] == str(user.id)
     assert callback(client, provider, state).status_code == 400
-    assert db.scalar(select(func.count()).select_from(Membership)) == 0
-    assert db.scalar(select(func.count()).select_from(AccountGrant)) == 1
+    assert db.scalar(select(func.count()).select_from(Membership).where(Membership.user_id == user.id)) == 0
+    assert db.scalar(select(func.count()).select_from(AccountGrant).where(AccountGrant.user_id == user.id)) == 1
 
 
 def test_cannot_link_by_email_or_steal_existing_link(client, provider, user, db, make_user, monkeypatch):

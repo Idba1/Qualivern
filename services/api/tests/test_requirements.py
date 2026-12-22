@@ -207,9 +207,9 @@ def test_clarification_successor_preserves_wording_and_unblocks_submission(clien
         ("body", "As a shopper, I want to pay quickly."), ("body", "The page must load fast.")]
     assert clauses[2].source == "criterion:1" and clauses[2].span_end == len(VAGUE["criteria"][0])
     assert db.scalar(select(func.count()).select_from(AuditEvent).where(
-        AuditEvent.action == "requirement.submitted")) == 1
+        AuditEvent.project_id == project, AuditEvent.action == "requirement.submitted")) == 1
     assert db.scalar(select(func.count()).select_from(Receipt).where(
-        Receipt.route.like("%/submissions"))) == 1
+        Receipt.route == submit)) == 1
 
 
 def test_resubmitted_revision_keeps_lineage_for_unchanged_clauses(client, db, make_user):
