@@ -104,3 +104,7 @@ Owner instruction in this session, local version 1. D6 permits only the worker-o
 ## M14 - local engineering scope, 22 December 2026
 
 Owner instruction in this session, local version 1. D6 uses a 100 ms synthetic demonstration bound only. No production acceptance threshold or load test. Disable the local route or dispatcher to roll back. Retain history.
+
+## M17 - local engineering scope, 22 December 2026
+
+Owner instruction in this session, local version 1. D8 lab disabled without explicit dedicated emulator and two signed-build digests. No device result, firmware change or reboot. Disable the local route or dispatcher to roll back. Retain history.

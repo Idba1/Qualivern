@@ -77,3 +77,26 @@ def test_real_offline_chrome():
         assert outcome == ("passed" if profile == "web" else "failed")
         assert bool(image) == (profile != "web")
         assert (observation["observed"] == "locator_missing") == (profile == "web-moved")
+
+
+def test_lab_exclusive_pin_and_quarantine(client, db, fixture, monkeypatch):
+    from app.models import LabLease
+    from sqlalchemy import select
+    path, operator, _, version = fixture
+    body = dict(action="queue", caseVersionId=version, profile="mobile")
+    monkeypatch.delenv("QV_CHECKOUT_LAB", raising=False)
+    assert client.post(path, headers=write(operator), json=body).status_code == 403
+    monkeypatch.setenv("QV_CHECKOUT_LAB", "emulator-5554:" + "a" * 64 + ":" + "b" * 64)
+    control, = client.get(path, headers=operator).json()["jobs"]
+    reserve = dict(action="reserve", jobId=control["id"])
+    assert client.post(path, headers=write(operator), json=reserve).status_code == 200
+    assert client.post(path, headers=write(operator), json=reserve).status_code == 409
+    assert client.post(path, headers=write(operator), json=body).status_code == 200
+    assert client.post(path, headers=write(operator), json=body).status_code == 409
+    jid, aid, cmd = execution.claim(db, automation.authorize)
+    assert cmd["target"] == "emulator-5554" and cmd["build"].startswith("a" * 64)
+    job, attempt = execution.current(db, jid, aid)
+    execution.finish(db, job, attempt, "interrupted")
+    db.commit()
+    assert db.scalar(select(LabLease)).state == "quarantined"
+    assert client.post(path, headers=write(operator), json=reserve).status_code == 409

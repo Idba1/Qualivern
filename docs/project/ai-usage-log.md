@@ -191,3 +191,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 ## M14 - Measure bounded checkout profiles and flag breaches
 
 22 December 2026. Codex implemented and checked the local owner request. All four profile tests passed including a delayed response and malformed readings. D6 uses a 100 ms synthetic demonstration bound only. No production acceptance threshold or load test. No human approval inferred. Commit via `git log -1 --grep="^M14 "`.
+
+## M17 - Pin dedicated emulator builds and quarantine uncertain sessions
+
+22 December 2026. Codex implemented and checked the local owner request. Debug and instrumentation APKs built. Web execution, Android unit and runtime lease tests passed. ADB saw zero devices, no AVD exists and acceleration check returned 6 with firmware virtualization false. D8 lab disabled without explicit dedicated emulator and two signed-build digests. No device result, firmware change or reboot. No human approval inferred. Commit via `git log -1 --grep="^M17 "`.

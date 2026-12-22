@@ -91,8 +91,40 @@ def api(profile):
             thread.join(timeout=2)
 
 
+def mobile(command):
+    import os
+    from pathlib import Path
+    import re
+    import subprocess
+    target = command["target"]
+    if not re.fullmatch(r"emulator-55[5-8][02468]", target):
+        raise ValueError
+    adb = Path(os.environ["ANDROID_HOME"]) / "platform-tools/adb.exe"
+
+    def read(*args):
+        return subprocess.check_output([adb, "-s", target, "shell", *args], timeout=12, text=True).strip()
+
+    if read("getprop", "ro.kernel.qemu") != "1" or read("getprop", "sys.boot_completed") != "1":
+        raise ValueError
+    package = "com.qualivern.app"
+    for name, expected in zip([package, package + ".test"], command["build"].split(":"), strict=True):
+        path = read("pm", "path", name).removeprefix("package:")
+        if not re.fullmatch(r"/data/app/[A-Za-z0-9_=./~-]+/base.apk", path) or ".." in path:
+            raise ValueError
+        if read("sha256sum", path).split()[0] != expected:
+            raise ValueError
+    log = read("am", "instrument", "-w", "-e", "class", package + ".CheckoutLabTest",
+               package + ".test/androidx.test.runner.AndroidJUnitRunner")
+    image = re.search(r"^INSTRUMENTATION_STATUS: qv_checkout=([a-zA-Z0-9+/=]+)", log, re.M)
+    if not image or "INSTRUMENTATION_CODE: -1" not in log or package in read("dumpsys", "activity", "top"):
+        raise ValueError
+    return {"status": "passed" if "OK (1 test)" in log else "failed", "clean": True, "png": image[1]}
+
+
 def run(command):
     profile = command["profile"]
+    if profile == "mobile":
+        return mobile(command)
     if profile in ("latency", "latency-slow", "headers", "api", "api-empty", "api-timeout"):
         return api(profile)
     if profile in ("access", "web", "web-regression", "web-moved"):

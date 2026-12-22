@@ -50,7 +50,7 @@ export function Execution({ project }: { project: Project }) {
       <small>{job.id}</small>
       {job.lines.map((line, i) => <p key={i}>{line}</p>)}
       {job.actions.map(action => <button key={action} className="secondary fit" disabled={locked}
-        onClick={() => send({ action, jobId: job.id }, job.tag)}>{label(action)}</button>)}
+        onClick={() => send({ action, jobId: job.id }, job.tag || undefined)}>{label(action)}</button>)}
       {job.pictures.map(id => picture === id ? <div key={id}>
         {image.resource ? <img style={{maxWidth:'100%'}} alt="Failed checkout step" src={'data:image/png;base64,' + image.resource.value.png}/> : image.fallback}
         <button className="secondary fit" onClick={() => show('')}>Close screenshot</button></div> :

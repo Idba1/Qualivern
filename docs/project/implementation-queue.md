@@ -24,9 +24,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **M14** Measure bounded checkout profiles and flag breaches. All four profile tests passed including a delayed response and malformed readings. D6 uses a 100 ms synthetic demonstration bound only. No production acceptance threshold or load test.
 
+- **M17** Pin dedicated emulator builds and quarantine uncertain sessions. Debug and instrumentation APKs built. Web execution, Android unit and runtime lease tests passed. ADB saw zero devices, no AVD exists and acceleration check returned 6 with firmware virtualization false. D8 lab disabled without explicit dedicated emulator and two signed-build digests. No device result, firmware change or reboot.
+
 ## Next task
 
-M17 device lease controls.
+M13 independent locator review.
 
 ## Prior sequence and dependencies
 

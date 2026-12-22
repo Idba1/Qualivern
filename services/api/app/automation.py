@@ -7,7 +7,7 @@ from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 
-from app import execution as queue, reviews
+from app import execution as queue, reviews, lab
 from app.auth import Db
 from app.core import Problem, audit
 from app.models import (Artifact, Assertion, AssertionSource, Attempt, CaseVersion, Execution,
@@ -19,13 +19,13 @@ from app.workspaces import _member
 
 router = APIRouter(prefix="/projects/{projectId}/execution")
 PROFILES = {
-    "latency": "Performance v1 ? checkout GET ? 100 ms ? one request",
-    "latency-slow": "Performance v1 ? delayed GET ? 100 ms ? one request",
-    "access": "Accessibility v1 ? Chrome ? named payment button",
-    "headers": "Defensive posture v1 ? GET ? nosniff required",
-    "api": "API testing ? GET /orders/42 ? loopback ? ephemeral bearer [masked]",
-    "api-empty": "API testing ? POST /checkout {} ? missing number ? ephemeral bearer [masked]",
-    "api-timeout": "API testing ? GET /orders/42 ? timeout fixture ? ephemeral bearer [masked]",
+    "latency": "Performance v1 · checkout GET ≤ 100 ms · one request",
+    "latency-slow": "Performance v1 · delayed GET ≤ 100 ms · one request",
+    "access": "Accessibility v1 · Chrome · named payment button",
+    "headers": "Defensive posture v1 · GET · nosniff required",
+    "api": "API testing · GET /orders/42 · loopback · ephemeral bearer [masked]",
+    "api-empty": "API testing · POST /checkout {} · missing number · ephemeral bearer [masked]",
+    "api-timeout": "API testing · GET /orders/42 · timeout fixture · ephemeral bearer [masked]",
     "web": "Web automation · Chrome · Checkout v1",
     "web-regression": "Web automation · Chrome · Missing order number",
     "web-moved": "Web automation · Chrome · Moved button",
@@ -34,7 +34,7 @@ PROFILES = {
 
 class Command(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    action: Literal["queue", "cancel", "retry"]
+    action: Literal["queue", "cancel", "retry", "reserve", "release"]
     profile: str | None = None
     caseVersionId: UUID | None = None
     jobId: UUID | None = None
@@ -78,12 +78,14 @@ def authorize(db, job):
     actor = db.get(User, db.get(Membership, job.requested_by).user_id)
     _, member, roles = _member(db, actor, job.project_id, write=True)
     if (actor.status != "active" or member.id != job.requested_by or role(job.profile) not in roles
-            or job.profile not in PROFILES):
+            or (job.profile not in PROFILES and job.profile != "mobile")):
         raise Problem(403, "dispatch_denied")
     case, binding = approved(db, job.project_id, job.case_version_id, actor)
     if (case.id != job.case_id or _current_baseline(db, job.project_id) != job.baseline_id
             or binding != job.binding["check"] or job.binding["policy"] != queue.POLICY):
         raise Problem(409, "source_changed")
+    if job.profile == "mobile":
+        return lab.dispatch(db, job)
     return {"profile": job.profile}
 
 
@@ -92,6 +94,13 @@ def validate(command, result):
         return "incomplete", {"finding": "timeout"}, None
     # Store only known synthetic values. Raw HTML, headers, arbitrary logs and personal data never pass.
     profile = command["profile"]
+    if profile == "mobile":
+        if result["status"] not in ("passed", "failed") or result["clean"] is not True:
+            raise ValueError
+        image = base64.b64decode(result["png"], validate=True)
+        if not image.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise ValueError
+        return result["status"], {"instrumentation": "finished", "cleanup": "verified"}, image
     if profile in ("latency", "latency-slow", "headers", "access"):
         if profile.startswith("latency"):
             value = result["milliseconds"]
@@ -142,6 +151,8 @@ def view(db, job, member, roles):
             actions.append("retry")
     lines = [job.binding["check"]["expected"], "Step " + job.binding["check"]["step"],
              "Clauses " + ", ".join(job.binding["check"]["clauses"])]
+    if job.profile == "mobile":
+        lines.extend([job.binding["target"], job.binding["build"]])
     pictures = []
     for attempt in history:
         lines.append(f"Attempt {attempt.number} · {attempt.outcome or 'running'} · {attempt.id}")
@@ -159,6 +170,7 @@ def view(db, job, member, roles):
 def board(projectId: UUID, db: Db, actor: Actor):
     _, member, roles = _member(db, actor, projectId)
     options = [dict(id=k, label=v) for k, v in PROFILES.items() if role(k) in roles]
+    controls = lab.controls(db, member, options) if "operator" in roles else []
     cases = []
     if options:
         for version in db.scalars(select(CaseVersion).where(CaseVersion.id.in_(
@@ -169,13 +181,17 @@ def board(projectId: UUID, db: Db, actor: Actor):
     jobs = db.scalars(select(Execution).where(Execution.project_id == projectId)
                       .order_by(Execution.created_at.desc(), Execution.id.desc()))
     return dict(projectId=str(projectId), profiles=options, cases=cases,
-                jobs=[view(db, job, member, roles) for job in jobs])
+                jobs=controls + [view(db, job, member, roles) for job in jobs])
 
 
 @router.post("", operation_id="executionCommand")
 def command(projectId: UUID, payload: Command, request: Request, response: Response, db: Db, actor: Actor):
     _, member, roles = _member(db, actor, projectId, write=True)
     write = Write(db, request, actor, payload)
+    if payload.action in ("reserve", "release"):
+        if "operator" not in roles:
+            raise Problem(403, "action_denied")
+        return write.replay(response) or lab.handle(db, member, write, payload, response)
     job = None
     if payload.action != "queue":
         job = db.scalar(select(Execution).where(Execution.project_id == projectId,
@@ -195,15 +211,19 @@ def command(projectId: UUID, payload: Command, request: Request, response: Respo
             authorize(db, job)
             queue.admit(db)
         queue.change(job, payload.action, queue.attempts(db, job))
+        if job.state == "cancelled":
+            lab.close(db, job)
     else:
-        if profile not in PROFILES or payload.jobId:
+        if (profile not in PROFILES and profile != "mobile") or payload.jobId:
             raise Problem(403, "target_denied")
         case, check = approved(db, projectId, payload.caseVersionId, actor)
         queue.admit(db)
+        extra = lab.bind(db, member) if profile == "mobile" else {}
+        title = PROFILES.get(profile, "Mobile testing")
         job = Execution(id=uuid4(), project_id=projectId, requested_by=member.id,
                         baseline_id=_current_baseline(db, projectId), case_id=case.id,
                         case_version_id=payload.caseVersionId, profile=profile,
-                        binding=dict(check=check, title=f"{case.code} · {PROFILES[profile]}", policy=queue.POLICY))
+                        binding=dict(check=check, title=f"{case.code} · {title}", policy=queue.POLICY, **extra))
         db.add(job)
     db.flush()
     return write.finish(response, "execution." + payload.action, job, {"id": str(job.id)}, kind="execution",

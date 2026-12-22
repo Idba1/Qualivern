@@ -48,7 +48,7 @@ internal fun LazyListScope.executionList(state: WorkspaceState, model: Workspace
             job.lines.forEach { Text(it) }
             job.actions.forEach { action ->
                 Action(action.replaceFirstChar { it.uppercase() }, enabled,
-                    { model.execute(JobInput(action, jobId = job.id), job.tag) }, secondary = true)
+                    { model.execute(JobInput(action, jobId = job.id), job.tag.takeIf { it.isNotEmpty() }) }, secondary = true)
             }
             job.pictures.forEach { id ->
                 val picture = state.picture?.takeIf { it.first == id }?.second

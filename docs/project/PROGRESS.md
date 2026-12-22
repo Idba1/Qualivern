@@ -1,3 +1,9 @@
+# M17 - Pin dedicated emulator builds and quarantine uncertain sessions - 22 December 2026
+
+Migration 0014 adds exclusive five-minute lab leases. Operators can reserve, release and queue only pinned emulator builds. A Compose instrumentation test captures only its synthetic checkout.
+
+Debug and instrumentation APKs built. Web execution, Android unit and runtime lease tests passed. ADB saw zero devices, no AVD exists and acceleration check returned 6 with firmware virtualization false. D8 lab disabled without explicit dedicated emulator and two signed-build digests. No device result, firmware change or reboot. Human review pending.
+
 # M14 - Measure bounded checkout profiles and flag breaches - 22 December 2026
 
 Both clients list versioned checkout latency, accessible button and response header profiles. One isolated request or browser action per check. Missing measurements cannot pass.

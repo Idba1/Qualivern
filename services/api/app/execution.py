@@ -72,6 +72,8 @@ def reveal(item):
 
 
 def maintain(db):
+    from app import lab
+    lab.expire(db)
     for item in db.scalars(select(Artifact).where(Artifact.expires <= now(), Artifact.encrypted.is_not(None))
                            .limit(100).with_for_update(skip_locked=True)):
         item.encrypted, item.state = None, "expired"
@@ -111,6 +113,8 @@ def claim(db, authorize):
     try:
         command = authorize(db, job)
     except Problem as error:
+        from app import lab
+        lab.close(db, job)
         job.state = "blocked"
         job.version += 1
         event(db, job, "execution.blocked", error.code)
@@ -136,6 +140,8 @@ def current(db, job_id, attempt_id):
 def finish(db, job, attempt, outcome, observation=None):
     if job.state == "cancelling" and outcome != "interrupted":
         outcome, observation = "cancelled", None
+    from app import lab
+    lab.close(db, job, clean=outcome in ("passed", "failed"))
     job.state = "completed" if outcome in ("passed", "failed") else outcome
     job.version += 1
     attempt.finished, attempt.outcome, attempt.observation = now(), outcome, observation
@@ -147,6 +153,8 @@ def launch(command, cancelled):
     with tempfile.TemporaryDirectory(prefix="qv-") as root:
         env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR", "ProgramFiles", "ProgramFiles(x86)", "USERPROFILE", "APPDATA", "LOCALAPPDATA") if k in os.environ}
         env.update(TMP=root, TEMP=root, HOME=root)
+        if command["profile"] == "mobile":
+            env["ANDROID_HOME"] = os.environ["ANDROID_HOME"]
         executable = os.getenv("QV_FIXTURE_PYTHON", sys.executable)
         with subprocess.Popen([executable, "-I", str(CHILD)], cwd=root, env=env,
                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as child:

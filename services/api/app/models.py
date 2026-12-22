@@ -990,3 +990,19 @@ class Artifact(Base):
         CheckConstraint("octet_length(digest) = 32 AND octet_length(encrypted) <= 524316"),
         Index("artifacts_expiry", "expires", postgresql_where=text("state = 'redacted'")),
     )
+
+
+class LabLease(Base):
+    __tablename__ = "lab_leases"
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id"))
+    owner_id: Mapped[UUID]
+    target: Mapped[str]
+    build: Mapped[str]
+    expires: Mapped[datetime]
+    state: Mapped[str] = mapped_column(default="reserved")
+    version: Mapped[int] = mapped_column(default=1)
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "owner_id"], ["memberships.project_id", "memberships.id"]),
+        CheckConstraint("state in ('reserved','queued','running','released','quarantined')"),
+        Index("exclusive_lab", "target", unique=True, postgresql_where=text("state <> 'released'")),
+    )
