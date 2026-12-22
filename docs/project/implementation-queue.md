@@ -40,9 +40,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **M10** Link M06 automated evidence and constrain configurable readiness inspection. Seven runtime tests and three web tests passed across traceability, regression and readiness. Android unit suite and web typecheck passed. D5 inspection only. No approved release policy, QRS weights, overrides or decisions.
 
+- **M16** Export private aggregate summaries and freeze automated evidence. Four runtime report tests, report UI test, web typecheck and build, Android unit and both APK builds passed. D7 local-only, no publication or trace export. The 24-hour window limits issuance. Downloaded local copies cannot be revoked.
+
 ## Next task
 
-D7 protected local summaries.
+Check pending validation, OAuth availability, full contract and cross-module regression.
 
 ## Prior sequence and dependencies
 

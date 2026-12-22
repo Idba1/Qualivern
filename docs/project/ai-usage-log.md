@@ -223,3 +223,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 ## M10 - Link M06 automated evidence and constrain configurable readiness inspection
 
 22 December 2026. Codex implemented and checked the local owner request. Seven runtime tests and three web tests passed across traceability, regression and readiness. Android unit suite and web typecheck passed. D5 inspection only. No approved release policy, QRS weights, overrides or decisions. No human approval inferred. Commit via `git log -1 --grep="^M10 "`.
+
+## M16 - Export private aggregate summaries and freeze automated evidence
+
+22 December 2026. Codex implemented and checked the local owner request. Four runtime report tests, report UI test, web typecheck and build, Android unit and both APK builds passed. D7 local-only, no publication or trace export. The 24-hour window limits issuance. Downloaded local copies cannot be revoked. No human approval inferred. Commit via `git log -1 --grep="^M16 "`.

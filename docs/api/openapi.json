@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Qualivern M01 to M05 workspace, requirements, generation, validation and independent case review",
-    "version": "1.14.0",
+    "title": "Qualivern local workspace and quality workflows",
+    "version": "1.15.0",
     "description": "QV-005A. Browser sessions require secure cookies, CSRF and exact origin on mutations. Native sessions use bearer credentials. OAuth requires an explicit link to a provisioned account."
   },
   "servers": [
@@ -6430,8 +6430,8 @@
     "/projects/{projectId}/report-previews/{reportId}/exports": {
       "post": {
         "operationId": "exportReport",
-        "summary": "Export a report (disabled)",
-        "description": "FR-M16.03. Always 403 export_disabled until D7 approves formats, recipients, publication rights and expiry. Nothing is produced.",
+        "summary": "Export a private local JSON summary",
+        "description": "D7. Administrator's own current snapshot under 24 hours old. Only counts and provenance.",
         "security": [
           {
             "WebCookie": [],
@@ -6450,9 +6450,6 @@
           },
           {
             "$ref": "#/components/parameters/Origin"
-          },
-          {
-            "$ref": "#/components/parameters/Key"
           }
         ],
         "responses": {
@@ -6494,6 +6491,80 @@
           },
           "default": {
             "$ref": "#/components/responses/Edefault"
+          },
+          "200": {
+            "description": "Export a private local JSON summary",
+            "headers": {
+              "X-Correlation-Id": {
+                "$ref": "#/components/headers/Correlation"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "format": {
+                      "const": "qualivern-summary-v1"
+                    },
+                    "template": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "baseline": {
+                      "type": "integer"
+                    },
+                    "digest": {
+                      "type": "string"
+                    },
+                    "sections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "figures": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "state",
+                          "figures"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "format",
+                    "template",
+                    "code",
+                    "createdAt",
+                    "baseline",
+                    "digest",
+                    "sections"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         }
       }

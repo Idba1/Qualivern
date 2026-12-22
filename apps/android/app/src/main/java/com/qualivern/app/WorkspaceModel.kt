@@ -573,11 +573,21 @@ class WorkspaceModel(
     }
     fun reports() = go(ui.copy(screen = Screen.Reports, reports = null, reportId = null, report = null))
     fun openReport(id: String) = go(ui.copy(screen = Screen.Report, reportId = id, report = null))
+    fun exportSummary(directory: java.io.File) = runRequest {
+        val report = checkNotNull(ui.report).value
+        val summary = repository.exportSummary(checkNotNull(ui.projectId), report.id)
+        if (summary.code != report.code || summary.digest != report.contentHash ||
+            summary.format != "qualivern-summary-v1") throw ApiError(502)
+        val file = java.io.File.createTempFile("summary-", ".json", directory)
+        file.writeText(kotlinx.serialization.json.Json.encodeToString(LocalSummary.serializer(), summary))
+        ui = ui.copy(notice = "Saved in private app cache as " + file.name)
+    }
     fun freezeReport(input: ReportInput) {
         if (ui.busy || ui.uncertain || ui.offline || input.template !in reportTemplates) return
         send(WriteIntent(input, "projects/${ui.projectId}/report-previews", null))
     }
     fun openReportLink(link: String) {
+        if (link == "execution") { execution(); return }
         val (kind, id) = link.split('/', limit = 2).takeIf { it.size == 2 } ?: return
         when (kind) { "runs" -> openRun(id); "defects" -> openDefect(id); "cases" -> openCase(id) }
     }

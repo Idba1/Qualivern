@@ -28,7 +28,7 @@ export function ReportList({ project }: { project: Project }) {
   const { items, fallback, controls } = useList<ReportPreviewSummary>(base(project) + '/report-previews?sort=-created_at')
   return <>
     <PageTitle title="Reports" intro="Protected previews frozen at the moment they are made. Reopening one shows what was seen then."/>
-    <Notice>{distributionNote}</Notice>
+    <Notice>{project.roles.includes('administrator') ? 'Your own current snapshots support a local summary for 24 hours. Publication is disabled.' : distributionNote}</Notice>
     <NewReport project={project}/>
     <section className="stack" aria-labelledby="history-heading">
       <h2 id="history-heading">History</h2>
@@ -75,6 +75,26 @@ function NewReport({ project }: { project: Project }) {
   </section>
 }
 
+function LocalSummary({ path, code }: { path: string; code: string }) {
+  const { offline } = useAccount()
+  const request = useWrite<{format:string; code:string}>(path, 'POST')
+  async function save() {
+    const response = await request.send({})
+    if (response?.value.format !== 'qualivern-summary-v1' || response.value.code !== code) return
+    const url = URL.createObjectURL(new Blob([JSON.stringify(response.value, null, 2)], {type:'application/json'}))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = code + '.json'
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+  return <div className="stack">
+    <Notice>Only your own current snapshots under 24 hours old qualify. The local JSON contains counts and source metadata. Keep it private.</Notice>
+    <button className="secondary fit" disabled={offline || request.busy} onClick={save}>Save local summary</button>
+    {request.error && <Notice>Summary unavailable. Check access and snapshot age.</Notice>}
+  </div>
+}
+
 export function ReportDetail({ project, reportId }: { project: Project; reportId: string }) {
   const { resource, fallback } = useResource<ReportPreview>(base(project) + '/report-previews/' + encodeURIComponent(reportId))
   if (!resource) return fallback
@@ -84,7 +104,9 @@ export function ReportDetail({ project, reportId }: { project: Project; reportId
     <PageTitle title={report.code + ' · ' + report.title}
       intro={`Baseline ${report.baseline.sequence} · ${report.createdBy.displayName ?? 'Former member'} · ${new Date(report.createdAt).toLocaleString()}`}/>
     {report.freshness === 'baseline_superseded' && <Notice>A newer baseline has replaced the one this preview describes.</Notice>}
-    <Notice>No score is shown. {distributionNote}</Notice>
+    {project.roles.includes('administrator') && report.baseline.current
+      ? <LocalSummary path={base(project) + '/report-previews/' + report.id + '/exports'} code={report.code}/>
+      : <Notice>No score is shown. {distributionNote}</Notice>}
     {report.sections.map(section => <section key={section.key} className="panel stack" aria-labelledby={'section-' + section.key}>
       <div className="report-head"><h2 id={'section-' + section.key}>{section.title}</h2>
         <span className={'tag ' + (section.state === 'available' ? 'state-open' : 'outcome-held')}>{sectionState[section.state]}</span></div>

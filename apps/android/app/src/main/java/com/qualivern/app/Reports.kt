@@ -17,6 +17,10 @@ import kotlinx.serialization.json.JsonNull
 
 // FR-M16.01 to FR-M16.03 as protected previews. Snapshots are frozen; export and publication wait for D7.
 
+@Serializable data class LocalSection(val key: String, val state: String, val figures: Map<String, Int>)
+@Serializable data class LocalSummary(val format: String, val template: String, val code: String,
+    val createdAt: String, val baseline: Int, val digest: String, val sections: List<LocalSection>)
+
 @Serializable
 data class ReportInput(val template: String, val baselineId: String? = null)
 
@@ -70,7 +74,7 @@ private fun String.words() = replace('_', ' ').replaceFirstChar { it.uppercase()
 private val coded = setOf("State", "Outcome", "Severity", "Priority", "Reason", "Blocker", "Decision")
 
 internal fun LazyListScope.reportList(state: WorkspaceState, model: WorkspaceModel) {
-    item { Secondary("Protected previews frozen at the moment they are made. $distributionNote") }
+    item { Secondary(if (state.project?.administrator == true) "Protected snapshots. Local summaries only." else distributionNote) }
     item { NewReport(state, model) }
     val reports = state.reports ?: return
     item { Text("History", style = MaterialTheme.typography.titleMedium) }
@@ -107,7 +111,11 @@ internal fun ReportDetails(state: WorkspaceState, model: WorkspaceModel) {
     Panel("${report.code} • ${report.title}") {
         Secondary("Baseline ${report.baseline.sequence} • ${report.createdBy.displayName ?: "Former member"} • ${report.createdAt}")
         if (report.freshness == "baseline_superseded") Secondary("A newer baseline has replaced the one this preview describes.")
-        Secondary("No score is shown. $distributionNote")
+        if (state.project?.administrator == true && report.baseline.current) {
+            val directory = androidx.compose.ui.platform.LocalContext.current.cacheDir
+            Secondary("Only your own current snapshots under 24 hours old qualify. Saves counts and source metadata in app-private cache.")
+            Action("Save local summary", state.mayEdit && !state.offline, { model.exportSummary(directory) })
+        } else Secondary("No score is shown. $distributionNote")
     }
     report.sections.forEach { section ->
         Panel("${section.title} • ${section.state.sectionState()}") {
@@ -118,7 +126,7 @@ internal fun ReportDetails(state: WorkspaceState, model: WorkspaceModel) {
                     if (cell.isEmpty()) "—" else if (section.columns.getOrNull(index) in coded) cell.words() else cell
                 }
                 val target = row.link
-                if (target != null && (target.startsWith("runs/") || target.startsWith("defects/") || target.startsWith("cases/")))
+                if (target != null && (target == "execution" || target.startsWith("runs/") || target.startsWith("defects/") || target.startsWith("cases/")))
                     Entry(text.first(), text.drop(1).joinToString(" • "), state.mayEdit) { model.openReportLink(target) }
                 else Secondary(text.joinToString(" • "))
             }

@@ -3,6 +3,7 @@
 from sqlalchemy import func, select
 
 from app.models import ReportSnapshot
+from tests.test_case_reviews import review_data  # noqa: F401
 from tests.test_m01_contract import call
 from tests.test_regression import finish, setup
 from tests.test_runs import create as run
@@ -91,3 +92,20 @@ def test_previews_need_a_baseline_and_membership(client, db, user, make_user):
     stranger = bearer(client, "Sam")
     call(client, "listReportPreviews", expected=404, projectId=project, headers=stranger)
     preview(client, project, stranger, "coverage", expected=404)
+
+
+def test_admin_local_summary_excludes_source_text(client, db, review_data):
+    project, owner, author, _, reviewer, records = review_data
+    from tests.test_requirements import url
+    report = preview(client, project, owner, "coverage").json()
+    path = url(project, "report-previews", report["id"], "exports")
+    for headers in (author, reviewer):
+        assert client.post(path, headers=write(headers), json={}).status_code == 403
+    response = client.post(path, headers=write(owner), json={})
+    assert response.status_code == 200, response.text
+    assert response.json()["digest"] == report["contentHash"] and response.headers["cache-control"] == "no-store"
+    assert set(response.json()["sections"][0]) == {"key", "state", "figures"}
+    assert "Pay for an order" not in response.text and "Morgan" not in response.text
+    other = preview(client, project, author, "coverage").json()
+    assert client.post(url(project, "report-previews", other["id"], "exports"),
+                       headers=write(owner), json={}).status_code == 403

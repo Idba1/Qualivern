@@ -619,6 +619,10 @@ interface WorkspaceApi {
         @Header("Idempotency-Key") key: String, @Body body: ScopeInput,
     ): Response<RegressionScope>
 
+    @POST("projects/{projectId}/report-previews/{reportId}/exports")
+    suspend fun exportSummary(@Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Path("reportId") reportId: String, @Body body: RunCompletionInput): Response<LocalSummary>
+
     @GET("projects/{projectId}/report-previews")
     suspend fun reports(
         @Header("Authorization") auth: String, @Path("projectId") id: String, @Query("sort") order: String,
@@ -911,6 +915,9 @@ class WorkspaceRepository(private val api: WorkspaceApi) {
         is RunCommand.Complete -> api.completeRun(auth, id, command.runId, intent.key, checkNotNull(intent.tag),
             RunCompletionInput()).versioned().runIn(command.runId)
     }
+    suspend fun exportSummary(id: String, reportId: String) =
+        api.exportSummary(auth, id, reportId, RunCompletionInput()).read()
+
     suspend fun reports(id: String, cursor: String?) = api.reports(auth, id, "-created_at", cursor).read()
     suspend fun report(id: String, reportId: String) = api.report(auth, id, reportId).versioned().also {
         if (it.value.id != reportId || !it.value.protected) throw ApiError(502)

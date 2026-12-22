@@ -1,3 +1,9 @@
+# M16 - Export private aggregate summaries and freeze automated evidence - 22 December 2026
+
+Admins may save their own current, verified snapshots for 24 hours. The web client saves local JSON and Android uses private cache. Exports contain counts and provenance only. Frozen summaries include completed worker attempts.
+
+Four runtime report tests, report UI test, web typecheck and build, Android unit and both APK builds passed. D7 local-only, no publication or trace export. The 24-hour window limits issuance. Downloaded local copies cannot be revoked. Human review pending.
+
 # M10 - Link M06 automated evidence and constrain configurable readiness inspection - 22 December 2026
 
 Trace links the latest exact-revision job. Gate counts and source times reflect measured attempts. A typed internal inspection policy supports required inputs and age limits.
