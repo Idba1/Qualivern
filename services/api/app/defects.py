@@ -22,7 +22,7 @@ from sqlalchemy import func, select
 from app.auth import Db, current_user
 from app.core import Problem
 from app.models import (
-    CaseVersion, Defect, RunCase, StepResult, TestCase, TestRun, TestStep, User,
+    Artifact, CaseVersion, Defect, RunCase, StepResult, TestCase, TestRun, TestStep, User,
 )
 from app.protocol import Page, Write, check_version, digest, tag
 from app.requirements import _replay
@@ -121,6 +121,18 @@ def _person(names, membership_id):
     return {"membershipId": str(membership_id), "displayName": names.get(membership_id)} if membership_id else None
 
 
+def _receipt_status(db, result):
+    from app.execution import reveal
+    item = db.scalar(select(Artifact).where(Artifact.result_id == result.id, Artifact.project_id == result.project_id))
+    if not item:
+        return "disabled"
+    try:
+        reveal(item)
+        return "verified"
+    except Problem:
+        return "unavailable"
+
+
 def _body(db, defect, membership, roles):
     result = db.get(StepResult, defect.step_result_id)
     run = db.get(TestRun, defect.run_id)
@@ -139,8 +151,8 @@ def _body(db, defect, membership, roles):
         "missing": _missing(defect) if defect.state == "draft" else [], "blockers": blockers,
         "viewer": {"canEdit": editable, "canConfirm": editable and not blockers and not _missing(defect),
                    "canWithdraw": editable},
-        # AI wording waits for D3 and evidence files for D4.
-        "suggestions": "disabled", "evidence": "disabled",
+        # Recheck the sealed status record on each read.
+        "suggestions": "disabled", "evidence": _receipt_status(db, result),
     }
 
 

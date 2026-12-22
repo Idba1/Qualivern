@@ -309,6 +309,7 @@ def exercise():
             button("Report defect").click()
             page.get_by_role("heading", name="BUG-1").wait_for()
             assert page.get_by_role("button", name="Confirm defect").is_disabled()
+            page.get_by_text("Source status receipt verified.", exact=False).first.wait_for()
             page.get_by_label("Summary").fill("Payment confirmation never appears")
             page.get_by_label("Severity").select_option("major")
             page.get_by_label("Priority").select_option("high")

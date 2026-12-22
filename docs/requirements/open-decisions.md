@@ -120,3 +120,7 @@ Owner instruction in this session, local version 1. D6 local builds only. No rem
 ## M07 - local engineering scope, 22 December 2026
 
 Owner instruction in this session, local version 1. D4 permits status-only JSON. Arbitrary uploads are rejected before retention. Disable the local route or dispatcher to roll back. Retain history.
+
+## M09 - local engineering scope, 22 December 2026
+
+Owner instruction in this session, local version 1. D4 retains original step history and human confirmation. No raw attachment distribution. Disable the local route or dispatcher to roll back. Retain history.

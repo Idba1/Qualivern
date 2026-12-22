@@ -281,7 +281,7 @@ export type Defect = DefectInput & { id: string; code: string; state: DefectStat
     revision: number; stepId: string; step: number; stepResultId: string; attempt: number; status: StepStatus
     actual: string | null; recordedAt: string }
   missing: ('severity' | 'priority')[]; blockers: ('source_changed' | 'baseline_superseded')[]
-  viewer: { canEdit: boolean; canConfirm: boolean; canWithdraw: boolean }; suggestions: 'disabled'; evidence: 'disabled' }
+  viewer: { canEdit: boolean; canConfirm: boolean; canWithdraw: boolean }; suggestions: 'disabled'; evidence: 'disabled' | 'verified' | 'unavailable' }
 
 // M12 regression on the manual channel. A frozen scope never changes and never creates a pass.
 export type RegressionCandidate = { caseId: string; caseCode: string; caseVersionId: string; revision: number; title: string

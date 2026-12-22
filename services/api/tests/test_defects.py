@@ -151,3 +151,13 @@ def test_defects_are_project_scoped(client, db, review_data, make_user):
     assert incomplete.json()["missing"] == ["severity", "priority"]
     assert call(client, "confirmDefect", expected=422, headers=write(taylor, incomplete.headers["etag"]), body={},
                 projectId=project, defectId=defect["id"]).json()["code"] == "defect_incomplete"
+
+
+def test_receipt_stays_bound_to_failed_attempt(client, db, review_data, make_user):
+    project, _, _, _, run, _, _, result, tester, _ = failed_run(client, db, review_data, make_user)
+    path = url(project, "runs", run["id"])
+    current = client.get(path, headers=tester)
+    attached = client.post(path + "/artifacts", headers=write(tester, current.headers["etag"]),
+                           json={"resultId": result["id"], "status": "failed"})
+    assert attached.status_code == 200
+    assert draft(client, project, tester, result["id"]).json()["evidence"] == "verified"

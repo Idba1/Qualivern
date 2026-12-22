@@ -207,3 +207,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 ## M07 - Seal status evidence for the latest assigned step
 
 22 December 2026. Codex implemented and checked the local owner request. Four runtime run tests, four web run tests, typecheck and Android unit suite passed. D4 permits status-only JSON. Arbitrary uploads are rejected before retention. No human approval inferred. Commit via `git log -1 --grep="^M07 "`.
+
+## M09 - Show verified status evidence on the source defect
+
+22 December 2026. Codex implemented and checked the local owner request. Four runtime defect tests, four web tests, typecheck and Android unit suite passed. D4 retains original step history and human confirmation. No raw attachment distribution. No human approval inferred. Commit via `git log -1 --grep="^M09 "`.

@@ -77,7 +77,7 @@ export function DefectDetail({ project, defectId }: { project: Project; defectId
     {defect.viewer.canEdit
       ? <DefectEditor key={current.tag} path={path} current={current} onSaved={setLocal} reload={reload}/>
       : <DefectView defect={defect}/>}
-    <p className="help">Suggested wording is disabled until AI use is approved. Evidence files are disabled until storage controls are approved.</p>
+    <p className="help">Suggested wording is disabled until AI use is approved. {defect.evidence === 'verified' ? 'Source status receipt verified.' : defect.evidence === 'unavailable' ? 'Source receipt unavailable.' : 'No status receipt attached.'}</p>
   </div>
 }
 

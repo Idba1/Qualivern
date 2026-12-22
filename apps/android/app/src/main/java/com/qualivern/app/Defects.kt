@@ -113,7 +113,12 @@ internal fun DefectDetails(state: WorkspaceState, model: WorkspaceModel) {
         defect.confirmedBy?.let { Secondary("Confirmed by ${it.displayName ?: "Former member"}") }
         defect.withdrawnBy?.let { Secondary("Withdrawn by ${it.displayName ?: "Former member"}") }
     }
-    Secondary("Suggested wording is disabled until AI use is approved. Evidence files are disabled until storage controls are approved.")
+    Secondary("Suggested wording is disabled until AI use is approved.")
+    Secondary(when (defect.evidence) {
+        "verified" -> "Source status receipt verified."
+        "unavailable" -> "Source receipt unavailable."
+        else -> "No status receipt attached."
+    })
 }
 
 @Composable

@@ -1,3 +1,9 @@
+# M09 - Show verified status evidence on the source defect - 22 December 2026
+
+A defect reads evidence for the exact failed step in the same project. Both clients distinguish missing and verified status receipts.
+
+Four runtime defect tests, four web tests, typecheck and Android unit suite passed. D4 retains original step history and human confirmation. No raw attachment distribution. Human review pending.
+
 # M07 - Seal status evidence for the latest assigned step - 22 December 2026
 
 The assignee can attach an expiring status receipt from either client. The API checks the active assignment, version, result, status and digest. Raw observations remain outside the receipt.

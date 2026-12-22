@@ -32,9 +32,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **M07** Seal status evidence for the latest assigned step. Four runtime run tests, four web run tests, typecheck and Android unit suite passed. D4 permits status-only JSON. Arbitrary uploads are rejected before retention.
 
+- **M09** Show verified status evidence on the source defect. Four runtime defect tests, four web tests, typecheck and Android unit suite passed. D4 retains original step history and human confirmation. No raw attachment distribution.
+
 ## Next task
 
-M09 defect evidence and D3 provider boundary.
+D3 provider contract tests.
 
 ## Prior sequence and dependencies
 

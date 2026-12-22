@@ -12978,11 +12978,11 @@
             "description": "AI wording waits for D3."
           },
           "evidence": {
-            "type": "string",
             "enum": [
-              "disabled"
-            ],
-            "description": "Evidence files wait for D4."
+              "disabled",
+              "verified",
+              "unavailable"
+            ]
           }
         },
         "required": [
