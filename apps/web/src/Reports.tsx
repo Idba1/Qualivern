@@ -17,6 +17,11 @@ const sectionReason: Record<ReportSection['reason'], string> = {
 }
 // Columns that hold stored codes rather than people's text.
 const coded = new Set(['State', 'Outcome', 'Severity', 'Priority', 'Reason', 'Blocker', 'Decision'])
+const dated = /^\d{4}-\d{2}-\d{2}T/
+const cellText = (cell: string, column: string) =>
+  !cell ? '—' : dated.test(cell) ? new Date(cell).toLocaleString() : coded.has(column) ? label(cell) : cell
+// Figure keys arrive as snake or camel case codes.
+const figureLabel = (key: string) => label(key.replace(/[A-Z]/g, letter => '_' + letter.toLowerCase()))
 const distributionNote = 'Export and publication are disabled until the data owner approves formats, recipients and expiry.'
 
 export function ReportList({ project }: { project: Project }) {
@@ -84,13 +89,13 @@ export function ReportDetail({ project, reportId }: { project: Project; reportId
       <div className="report-head"><h2 id={'section-' + section.key}>{section.title}</h2>
         <span className={'tag ' + (section.state === 'available' ? 'state-open' : 'outcome-held')}>{sectionState[section.state]}</span></div>
       <p className="help-text">{sectionReason[section.reason]}
-        {Object.entries(section.figures).map(([key, value]) => ` · ${label(key)} ${value}`).join('')}
+        {Object.entries(section.figures).map(([key, value]) => ` · ${figureLabel(key)} ${value}`).join('')}
         {section.sourceTime && ` · as of ${new Date(section.sourceTime).toLocaleString()}`}</p>
-      {section.rows.length > 0 ? <div className="report-table"><table aria-label={section.title}>
+      {section.rows.length > 0 ? <div className="report-table" role="region" tabIndex={0} aria-label={section.title + ' (scrollable)'}><table aria-label={section.title}>
         <thead><tr>{section.columns.map(column => <th key={column} scope="col">{column}</th>)}</tr></thead>
         <tbody>{section.rows.map((row, index) => <tr key={index}>{row.cells.map((cell, column) => <td key={column}>
           {column === 0 && row.link ? <Link to={base(project) + '/' + row.link}>{cell}</Link>
-            : !cell ? '—' : coded.has(section.columns[column] ?? '') ? label(cell) : cell}
+            : cellText(cell, section.columns[column] ?? '')}
         </td>)}</tr>)}</tbody></table></div>
         : <p className="help">Nothing recorded.</p>}
     </section>)}
