@@ -20,6 +20,8 @@ Remote HEAD da512e0 at entry. The owner's local development authorization supers
 
 - **M13** Migration 0015 preserves attempt, assertion hash, decision and rationale. An operator queues a separate verification for a uniquely matched moved button.
 
+- **M15** Migration 0016 records one job per signed checkout build. Integrators may bind the local main branch event. The dispatcher verifies the inbox again at claim and retry.
+
 ## QV-003 • local setup verified
 
 Use the [local development guide](../setup/local-development.md) before running commands. The checkout contains blank web and Android clients, a route-free FastAPI shell, one empty Alembic history and setup scripts. The two local databases run on a private loopback cluster. The machine defaults and existing database services serve other work. Keep local tools, credentials and data out of Git. No product features, shared-service changes, design edits, billing, publication or remote writes are authorized by the setup request.

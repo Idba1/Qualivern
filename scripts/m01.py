@@ -58,6 +58,8 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     migrate = commands.add_parser("migrate", help="Upgrade one local database to head")
     migrate.add_argument("target", choices=["test", "dev"])
+    build = commands.add_parser("build-event", help="Build and sign the local checkout event for a project")
+    build.add_argument("project_id")
     commands.add_parser("worker", help="Run the private local fixture dispatcher")
     commands.add_parser("test", help="Run tests in rollback transactions on qualivern_test")
     commands.add_parser("serve", help="Serve API and built web client on loopback HTTPS")
@@ -84,6 +86,8 @@ def main():
         run(env, "pytest", "-q", "-W", "error")
         # Second pass: the API on the service's own role, so a missing grant fails here (tests/conftest.py).
         run(env, "pytest", "-q", "-W", "error", "--runtime-role")
+    elif args.command == "build-event":
+        run(os.environ.copy(), "app.pipeline", args.project_id)
     elif args.command == "worker":
         env = environment("dev")
         key = ROOT / ".local/tls/m01-signing.key"

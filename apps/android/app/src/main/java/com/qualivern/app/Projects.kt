@@ -282,6 +282,7 @@ internal fun GrantChange.label(): String = when (this) {
     GrantChange.member -> "Member"
     GrantChange.author -> "Member and author"
     GrantChange.reviewer -> "Member and independent reviewer"
+    GrantChange.integrator -> "Member and integrator"
     GrantChange.operator -> "Member and operator"
     GrantChange.tester -> "Member and tester"
     GrantChange.revoked -> "Revoke access"
@@ -309,7 +310,7 @@ internal fun AccessChoices(state: WorkspaceState, model: WorkspaceModel) {
             Secondary("Access revoked. Reassignment requires an operator.")
         } else {
             Column(Modifier.selectableGroup()) {
-                listOf(GrantChange.member, GrantChange.author, GrantChange.reviewer, GrantChange.tester, GrantChange.operator, GrantChange.revoked).forEach { choice ->
+                listOf(GrantChange.member, GrantChange.author, GrantChange.reviewer, GrantChange.tester, GrantChange.operator, GrantChange.integrator, GrantChange.revoked).forEach { choice ->
                     Option(choice.label(), state.access == choice, state.mayEdit) { model.changeAccess(choice) }
                 }
             }

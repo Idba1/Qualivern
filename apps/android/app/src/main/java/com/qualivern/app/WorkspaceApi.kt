@@ -65,7 +65,7 @@ data class Membership(
         project.id == projectId && project.administrator && userId != actorId &&
             state == "active" && roles.toSet() in listOf(
                 setOf("member"), setOf("member", "author"), setOf("member", "independent_reviewer"),
-                setOf("member", "tester"), setOf("member", "operator"))
+                setOf("member", "tester"), setOf("member", "operator"), setOf("member", "integrator"))
 }
 
 @Serializable
@@ -77,6 +77,7 @@ data class GrantChange(val roles: List<String>, val state: String) {
         val reviewer = GrantChange(listOf("member", "independent_reviewer"), "active")
         // D2 (22 December 2026): authors and reviewers cannot test, so the tester grant stands alone.
         val tester = GrantChange(listOf("member", "tester"), "active")
+        val integrator = GrantChange(listOf("member", "integrator"), "active")
         val operator = GrantChange(listOf("member", "operator"), "active")
         val revoked = GrantChange(emptyList(), "revoked")
     }

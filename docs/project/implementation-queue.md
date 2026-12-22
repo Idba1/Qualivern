@@ -28,9 +28,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **M13** Require independent review for locator-only verification. Runtime review flow and Chrome verification passed. Web execution test, typecheck and Android unit suite passed. D2/D6 no self-review, automatic repair, arbitrary selectors or changed assertions. Synthetic tests provide no human approval.
 
+- **M15** Verify and deduplicate project-scoped local build events. Runtime branch, replay and signature revocation test passed. Android unit suite, web execution test and typecheck passed. D6 local builds only. No remote workflow, deployment or release action.
+
 ## Next task
 
-M15 local build receipts.
+Extend local evidence, regression, policy, AI and reports. Check provider configuration and run regression.
 
 ## Prior sequence and dependencies
 

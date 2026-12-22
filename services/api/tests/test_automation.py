@@ -126,3 +126,33 @@ def test_repair_is_separate_and_requires_human_decision(client, db, fixture, rev
     import os
     if os.getenv("QV_FIXTURE_PYTHON"):
         assert automation.validate(cmd, execution.launch(cmd, lambda: False))[0] == "passed"
+
+
+def test_signed_build_replay_and_revocation(client, db, fixture, review_data, monkeypatch, tmp_path, make_user):
+    from app import pipeline
+    from app.core import settings
+    import json
+    path, operator, _, version = fixture
+    project = review_data[0]
+    grant(db, project, join(db, project, make_user("Ian")), "integrator")
+    integrator = bearer(client, "Ian")
+    file = tmp_path / "event.json"
+    monkeypatch.setattr(pipeline, "path", lambda _: file)
+    event = dict(project=str(project), repository=pipeline.REPO, branch="main", commit="f"*40,
+                 build="a"*64, pipeline="checkout-v1")
+    def deliver(body):
+        file.write_text(json.dumps({**body, "signature": pipeline.sign(settings().secret, body)}))
+    deliver({**event, "branch": "unreviewed"})
+    assert not pipeline.read(project)
+    deliver(event)
+    profile, = client.get(path, headers=integrator).json()["profiles"]
+    body = dict(action="queue", caseVersionId=version, profile=profile["id"])
+    assert client.post(path, headers=write(operator), json=body).status_code == 403
+    initial = client.post(path, headers=write(integrator), json=body)
+    assert initial.status_code == 200, initial.text
+    assert client.post(path, headers=write(integrator), json=body).json() == initial.json()
+    file.write_text(json.dumps({**event, "signature": "invalid"}))
+    assert execution.claim(db, automation.authorize) is None
+    db.commit()
+    job, = client.get(path, headers=integrator).json()["jobs"]
+    assert job["state"] == "blocked" and not job["actions"]

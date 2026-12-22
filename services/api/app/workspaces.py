@@ -27,7 +27,7 @@ ROLES = get_args(Role)
 CREATOR_ROLES = ["member", "administrator"]
 ASSIGNABLE = {frozenset({"member"}), frozenset({"member", "author"}),
               frozenset({"member", "independent_reviewer"}), frozenset({"member", "tester"}),
-              frozenset({"member", "operator"})}
+              frozenset({"member", "operator"}), frozenset({"member", "integrator"})}
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Description = Annotated[str | None, Field(max_length=4000)]

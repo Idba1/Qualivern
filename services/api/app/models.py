@@ -1023,3 +1023,14 @@ class Repair(Base):
         ForeignKeyConstraint(["project_id", "reviewer_id"], ["memberships.project_id", "memberships.id"]),
         CheckConstraint("decision in ('approve','reject') AND btrim(reason) <> ''"),
     )
+
+
+class BuildReceipt(Base):
+    __tablename__ = "build_receipts"
+    project_id: Mapped[UUID]
+    job_id: Mapped[UUID] = mapped_column(unique=True)
+    event_key: Mapped[str]
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "job_id"], ["executions.project_id", "executions.id"]),
+        UniqueConstraint("project_id", "event_key"),
+    )

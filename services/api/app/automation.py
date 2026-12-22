@@ -7,12 +7,12 @@ from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
-from app import execution as queue, reviews, lab
+from app import execution as queue, reviews, lab, pipeline
 from app.auth import Db
 from app.core import Problem, audit
 from app.models import (Artifact, Assertion, AssertionSource, Attempt, CaseVersion, Execution,
                         Membership, Repair, TestCase, TestStep, User)
-from app.protocol import Write, check_version, tag
+from app.protocol import Write, digest, check_version, tag
 from app.runs import Actor, _current_baseline, _involved
 from app.validations import lock_baseline
 from app.workspaces import _member
@@ -72,19 +72,23 @@ def approved(db, project, version_id, actor):
 
 
 def role(profile):
-    return "operator"
+    return "integrator" if profile and profile.startswith("ci-") else "operator"
 
 
 def authorize(db, job):
     actor = db.get(User, db.get(Membership, job.requested_by).user_id)
     _, member, roles = _member(db, actor, job.project_id, write=True)
     if (actor.status != "active" or member.id != job.requested_by or role(job.profile) not in roles
-            or (job.profile not in PROFILES and job.profile not in ("mobile", "web-verify"))):
+            or (role(job.profile) != "integrator" and job.profile not in PROFILES and job.profile not in ("mobile", "web-verify"))):
         raise Problem(403, "dispatch_denied")
     case, binding = approved(db, job.project_id, job.case_version_id, actor)
     if (case.id != job.case_id or _current_baseline(db, job.project_id) != job.baseline_id
             or binding != job.binding["check"] or job.binding["policy"] != queue.POLICY):
         raise Problem(409, "source_changed")
+    if role(job.profile) == "integrator":
+        if pipeline.read(job.project_id) != job.binding["event"]:
+            raise Problem(403, "connector_disabled")
+        return {"profile": "web"}
     if job.profile == "web-verify":
         repair = db.get(Repair, UUID(job.binding["repair"]))
         if not repair or repair.decision != "approve" or repair.assertion != binding["assertion"] or repair.project_id != job.project_id:
@@ -208,6 +212,9 @@ def view(db, job, member, roles):
              "Clauses " + ", ".join(job.binding["check"]["clauses"])]
     if job.profile == "mobile":
         lines.extend([job.binding["target"], job.binding["build"]])
+    if "event" in job.binding:
+        lines.extend([f"{key} · {value}" for key, value in job.binding["event"].items()])
+        lines.append("Synthetic checkout dependency only · release withheld")
     if job.profile == "web-verify":
         lines.append("Original job " + job.binding["original"])
     if candidate(job, history):
@@ -237,6 +244,9 @@ def view(db, job, member, roles):
 def board(projectId: UUID, db: Db, actor: Actor):
     _, member, roles = _member(db, actor, projectId)
     options = [dict(id=k, label=v) for k, v in PROFILES.items() if role(k) in roles]
+    if "integrator" in roles and (event := pipeline.read(projectId)):
+        options.append(dict(id="ci-" + digest(event),
+            label=f"Bind local Qualivern main · {event['commit'][:8]} · build {event['build'][:8]} · credential [masked]"))
     controls = lab.controls(db, member, options) if "operator" in roles else []
     cases = []
     if options:
@@ -285,17 +295,33 @@ def command(projectId: UUID, payload: Command, request: Request, response: Respo
         if job.state == "cancelled":
             lab.close(db, job)
     else:
-        if (profile not in PROFILES and profile != "mobile") or payload.jobId:
+        if (profile not in PROFILES and profile != "mobile" and role(profile) != "integrator") or payload.jobId:
             raise Problem(403, "target_denied")
+        event = None
+        if role(profile) == "integrator":
+            event, previous = pipeline.bind(db, projectId)
+            if profile != "ci-" + digest(event):
+                raise Problem(409, "build_changed")
+            if previous:
+                if previous.case_version_id != payload.caseVersionId:
+                    raise Problem(409, "event_reused")
+                return write.finish(response, "pipeline.replayed", previous, {"id": str(previous.id)},
+                                    kind="execution", project_id=projectId, etag=etag(previous))
         case, check = approved(db, projectId, payload.caseVersionId, actor)
         queue.admit(db)
         extra = lab.bind(db, member) if profile == "mobile" else {}
         title = PROFILES.get(profile, "Mobile testing")
+        if event:
+            extra["event"] = event
+            title = "Local pipeline · " + event["commit"][:8]
         job = Execution(id=uuid4(), project_id=projectId, requested_by=member.id,
                         baseline_id=_current_baseline(db, projectId), case_id=case.id,
                         case_version_id=payload.caseVersionId, profile=profile,
                         binding=dict(check=check, title=f"{case.code} · {title}", policy=queue.POLICY, **extra))
         db.add(job)
+        if event:
+            db.flush()
+            pipeline.record(db, job, event)
     db.flush()
     return write.finish(response, "execution." + payload.action, job, {"id": str(job.id)}, kind="execution",
                         project_id=projectId, etag=etag(job))

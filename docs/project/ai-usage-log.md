@@ -199,3 +199,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 ## M13 - Require independent review for locator-only verification
 
 22 December 2026. Codex implemented and checked the local owner request. Runtime review flow and Chrome verification passed. Web execution test, typecheck and Android unit suite passed. D2/D6 no self-review, automatic repair, arbitrary selectors or changed assertions. Synthetic tests provide no human approval. No human approval inferred. Commit via `git log -1 --grep="^M13 "`.
+
+## M15 - Verify and deduplicate project-scoped local build events
+
+22 December 2026. Codex implemented and checked the local owner request. Runtime branch, replay and signature revocation test passed. Android unit suite, web execution test and typecheck passed. D6 local builds only. No remote workflow, deployment or release action. No human approval inferred. Commit via `git log -1 --grep="^M15 "`.

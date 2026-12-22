@@ -10,11 +10,11 @@ function editable(member: Membership, userId: string) {
 }
 // Local policy: one extra role at most. Authors cannot approve, so author and reviewer never combine,
 // and authors and reviewers cannot test (D2), so the tester role stands alone too.
-const grants = ['member', 'author', 'independent_reviewer', 'tester', 'operator'] as const
+const grants = ['member', 'author', 'independent_reviewer', 'tester', 'operator', 'integrator'] as const
 type Grant = typeof grants[number]
 const grantOf = (member: Membership): Grant =>
   member.roles.includes('author') ? 'author' : member.roles.includes('independent_reviewer') ? 'independent_reviewer'
-    : member.roles.includes('tester') ? 'tester' : member.roles.includes('operator') ? 'operator' : 'member'
+    : member.roles.includes('tester') ? 'tester' : member.roles.includes('operator') ? 'operator' : member.roles.includes('integrator') ? 'integrator' : 'member'
 export function Members({ projectId }: { projectId: string }) {
   const {session} = useAccount()
   const path = '/projects/' + projectId + '/memberships'
@@ -80,12 +80,14 @@ function EditMember({original, path, finish}: {
           <option value="member">Member</option>
           <option value="author">Member and author</option>
           <option value="independent_reviewer">Member and independent reviewer</option>
+          <option value="integrator">Member and integrator</option>
           <option value="operator">Member and operator</option>
           <option value="tester">Member and tester</option>
         </select>
       </div>
       <p>{grant === 'independent_reviewer'
         ? 'Reviewers confirm rules and approve requirements they never wrote. They cannot edit requirement text.'
+        : grant === 'integrator' ? 'Integrators bind signed local checkout builds.'
         : grant === 'operator' ? 'Operators can run compatible checks on local fixtures.'
         : grant === 'tester' ? 'Testers assign and record manual runs of approved cases. They cannot test a case they wrote or reviewed.'
         : 'The author role grants no review or administration rights.'}</p>

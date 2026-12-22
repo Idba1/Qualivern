@@ -1,3 +1,9 @@
+# M15 - Verify and deduplicate project-scoped local build events - 22 December 2026
+
+Migration 0016 records one job per signed checkout build. Integrators may bind the local main branch event. The dispatcher verifies the inbox again at claim and retry.
+
+Runtime branch, replay and signature revocation test passed. Android unit suite, web execution test and typecheck passed. D6 local builds only. No remote workflow, deployment or release action. Human review pending.
+
 # M13 - Require independent review for locator-only verification - 22 December 2026
 
 Migration 0015 preserves attempt, assertion hash, decision and rationale. An operator queues a separate verification for a uniquely matched moved button.
