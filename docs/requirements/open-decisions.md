@@ -148,3 +148,7 @@ Owner instruction in this session, local version 1. D3 no semantic clearance on 
 ## M01 - local engineering scope, 22 December 2026
 
 Owner instruction in this session, local version 1. D2 existing identities only. Live sign-in needs provider registration, hidden credential entry and owner linking. No credentials in Git. Disable the local route or dispatcher to roll back. Retain history.
+
+## QA - local engineering scope, 22 December 2026
+
+Owner instruction in this session, local version 1. D4 screenshots restricted to active execution, tester and reviewer grants. No production evidence. Disable the local route or dispatcher to roll back. Retain history.

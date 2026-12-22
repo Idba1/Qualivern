@@ -46,9 +46,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **M01** Add hidden local OAuth configuration and verify provider boundaries. Fourteen runtime tests passed using synthetic credentials. No OAuth file or client settings. GitHub CLI status 1, no gcloud CLI. Browser host unavailable and Chrome activation failed twice. D2 existing identities only. Live sign-in needs provider registration, hidden credential entry and owner linking. No credentials in Git.
 
+- **QA** Exercise real dispatch and restrict screenshot retrieval. 157 migrator tests passed. Web suite 41 passed. Android 41 unit tests and lint passed. Chrome workflow verified commit visibility, logout and the execution view at five widths. D4 screenshots restricted to active execution, tester and reviewer grants. No production evidence.
+
 ## Next task
 
-Reconcile contracts, worker tests and full regression.
+Complete operator referral and repeat runtime regression.
 
 ## Prior sequence and dependencies
 

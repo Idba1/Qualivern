@@ -235,3 +235,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 ## M01 - Add hidden local OAuth configuration and verify provider boundaries
 
 22 December 2026. Codex implemented and checked the local owner request. Fourteen runtime tests passed using synthetic credentials. No OAuth file or client settings. GitHub CLI status 1, no gcloud CLI. Browser host unavailable and Chrome activation failed twice. D2 existing identities only. Live sign-in needs provider registration, hidden credential entry and owner linking. No credentials in Git. No human approval inferred. Commit via `git log -1 --grep="^M01 "`.
+
+## QA - Exercise real dispatch and restrict screenshot retrieval
+
+22 December 2026. Codex implemented and checked the local owner request. 157 migrator tests passed. Web suite 41 passed. Android 41 unit tests and lint passed. Chrome workflow verified commit visibility, logout and the execution view at five widths. D4 screenshots restricted to active execution, tester and reviewer grants. No production evidence. No human approval inferred. Commit via `git log -1 --grep="^QA "`.

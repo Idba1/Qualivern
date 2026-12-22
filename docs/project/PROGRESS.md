@@ -1,3 +1,9 @@
+# QA - Exercise real dispatch and restrict screenshot retrieval - 22 December 2026
+
+Contract 1.16 covers the shared board, commands and protected screenshots. Real Chrome runs through the dispatcher and fails a synthetic checkout. Worker loss remains interrupted while cancelling unless termination is acknowledged.
+
+157 migrator tests passed. Web suite 41 passed. Android 41 unit tests and lint passed. Chrome workflow verified commit visibility, logout and the execution view at five widths. D4 screenshots restricted to active execution, tester and reviewer grants. No production evidence. Human review pending.
+
 # M01 - Add hidden local OAuth configuration and verify provider boundaries - 22 December 2026
 
 The oauth subcommand atomically stores Google or GitHub settings in the private ignored TLS directory. The existing account link, password and native handoff flows remain intact.

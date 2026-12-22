@@ -169,7 +169,11 @@ def launch(command, cancelled):
                         return json.loads(data)
                     except subprocess.TimeoutExpired:
                         payload = None
-                        if time.monotonic() >= deadline or cancelled():
+                        if cancelled():
+                            child.kill()
+                            child.wait()
+                            return {"status": "cancelled"}
+                        if time.monotonic() >= deadline:
                             return None
             finally:
                 if child.poll() is None:
@@ -191,13 +195,15 @@ def dispatch(authorize, validate, engine=None):
 
     try:
         try:
-            result = None if cancelled() else launch(command, cancelled)
-        except (OSError, ValueError, subprocess.SubprocessError):
+            result = {"status": "cancelled"} if cancelled() else launch(command, cancelled)
+        except (OSError, KeyError, ValueError, subprocess.SubprocessError):
             result = None
         with Session(engine) as db, db.begin():
             job, attempt = current(db, jid, aid)
-            if result is None or job.state == "cancelling":
-                finish(db, job, attempt, "interrupted" if job.state != "cancelling" else "cancelled")
+            if result is None:
+                finish(db, job, attempt, "interrupted")
+            elif job.state == "cancelling":
+                finish(db, job, attempt, "cancelled")
             else:
                 try:
                     outcome, observation, screenshot = validate(command, result)

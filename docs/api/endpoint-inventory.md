@@ -50,3 +50,18 @@ The range in each row refers to the SRS children in sequence. A single command m
 | GET P/baselines, GET P/baselines/{baselineId}, GET P/case-versions/{caseVersionId} | Read authorized snapshots for trace, review and execution. No bulk grant through reference. |
 
 Clients cannot call the worker claim interface, alter raw validation classifications, reset devices or impersonate a provider. Paths for unsupported policies are deliberately withheld. Denial tests verify both client and service behavior.
+
+
+## Implemented local contract 1.16.0
+
+The later local authorization supersedes the proposed per-channel URLs above. P denotes /api/v1/projects/{projectId}. All client calls use the existing HTTPS membership and session boundary.
+
+| Path | Behavior |
+|---|---|
+| GET P/execution | Read compatible approved cases, versioned local profiles and authoritative history. An operator sees applicable reservation and regression controls. Reviewer decisions need a verified locator failure. |
+| POST P/execution | Queue, cancel, retry, reserve or release, review a locator, verify a repair or dispatch a frozen scope. Use a unique operation key and the resource tag for transitions. No URL or credentials. |
+| GET P/execution/pictures/{pictureId} | Role-restricted, audited PNG evidence. No public file URL. |
+| POST P/runs/{runId}/artifacts | Attach a status-only receipt to the current recorded result. Assignee and current run tag required. |
+| POST P/report-previews/{reportId}/exports | Local counts and metadata for an administrator's own current snapshot under 24 hours old. No raw rows. Publication and trace file export remain forbidden. |
+
+The private dispatcher uses PostgreSQL locks inside the service and an isolated child pipe. See the [local guide](../setup/local-development.md) for operational limits.

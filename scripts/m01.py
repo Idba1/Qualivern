@@ -118,6 +118,13 @@ def main():
     elif args.command == "test":
         env = environment("test", migration=True)
         env["DATABASE_URL"] = environment("test")["DATABASE_URL"]
+        if os.name == "nt" and "QV_FIXTURE_PYTHON" not in env:
+            try:
+                env["QV_FIXTURE_PYTHON"] = subprocess.check_output(
+                    ["py", "-3.13", "-I", "-c", "import sys, playwright; print(sys.executable)"],
+                    text=True, stderr=subprocess.DEVNULL).strip()
+            except (OSError, subprocess.CalledProcessError):
+                pass  # Explicit Chrome tests skip when the optional interpreter is absent.
         run(env, "pytest", "-q", "-W", "error")
         # Second pass: the API on the service's own role, so a missing grant fails here (tests/conftest.py).
         run(env, "pytest", "-q", "-W", "error", "--runtime-role")

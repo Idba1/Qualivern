@@ -36,7 +36,7 @@ def test_approved_only_web_and_replay(client, db, fixture):
     execution.finish(db, job, attempt, "passed")
     db.commit()
     item, = client.get(path, headers=operator).json()["jobs"]
-    assert item["state"] == "completed" and "passed" in item["lines"][3]
+    assert item["state"] == "completed" and any("passed" in line for line in item["lines"])
     assert client.post(path, headers=write(operator, board["jobs"][0]["tag"]),
                        json=dict(action="cancel", jobId=item["id"])).status_code == 412
 
@@ -184,3 +184,24 @@ def test_automated_scope_exactness(client, db, fixture, review_data):
     body = call(client, "getReadiness", projectId=project, headers=reader).json()
     gate = next(g for g in body["gates"] if g["key"] == "api_testing")
     assert gate["figures"]["passed"] == 1 and gate["state"] == "available" and body["score"] is None
+
+
+def test_actual_dispatch_and_protected_screenshot(client, db, fixture, monkeypatch):
+    import os
+    from sqlalchemy.orm import Session
+    if not os.getenv("QV_FIXTURE_PYTHON"):
+        pytest.skip("requires local Chrome")
+    path, operator, reader, version = fixture
+    # Keep the service's transactions in the test's rollback boundary.
+    monkeypatch.setattr(execution, "Session", lambda engine: Session(engine, join_transaction_mode="create_savepoint"))
+    response = client.post(path, headers=write(operator),
+                           json=dict(action="queue", profile="web-regression", caseVersionId=version))
+    assert response.status_code == 200
+    assert execution.dispatch(automation.authorize, automation.validate, db.get_bind())
+    job, = client.get(path, headers=operator).json()["jobs"]
+    assert job["state"] == "completed" and any("failed" in line for line in job["lines"])
+    image, = job["pictures"]
+    route = path + "/pictures/" + image
+    assert client.get(route, headers=reader).status_code == 403
+    assert client.get(route, headers=operator).json()["png"].startswith("iVBOR")
+    assert not execution.dispatch(automation.authorize, automation.validate, db.get_bind())

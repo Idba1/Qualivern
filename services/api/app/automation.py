@@ -217,6 +217,7 @@ def view(db, job, member, roles):
             actions.append("retry")
     lines = [job.binding["check"]["expected"], "Step " + job.binding["check"]["step"],
              "Clauses " + ", ".join(job.binding["check"]["clauses"])]
+    lines.append("Queued " + job.created_at.isoformat())
     if job.profile == "mobile":
         lines.extend([job.binding["target"], job.binding["build"]])
     if "event" in job.binding:
@@ -237,7 +238,12 @@ def view(db, job, member, roles):
     pictures = []
     for attempt in history:
         lines.append(f"Attempt {attempt.number} · {attempt.outcome or 'running'} · {attempt.id}")
+        lines.append("Started " + attempt.created_at.isoformat())
+        if attempt.finished:
+            lines.append("Finished " + attempt.finished.isoformat())
         lines.extend(f"{key} = {value}" for key, value in (attempt.observation or {}).items())
+        if not set(roles).intersection({"operator", "independent_reviewer", "tester", "integrator"}):
+            continue
         for item in db.scalars(select(Artifact).where(Artifact.attempt_id == attempt.id)):
             if item.state == "redacted" and item.expires > queue.now():
                 pictures.append(str(item.id))
@@ -344,7 +350,9 @@ def command(projectId: UUID, payload: Command, request: Request, response: Respo
 
 @router.get("/pictures/{pictureId}", operation_id="executionPicture")
 def picture(projectId: UUID, pictureId: UUID, request: Request, db: Db, actor: Actor):
-    _member(db, actor, projectId)
+    _, _, roles = _member(db, actor, projectId, write=True)
+    if not set(roles).intersection({"operator", "independent_reviewer", "tester", "integrator"}):
+        raise Problem(403, "artifact_denied")
     item = db.scalar(select(Artifact).join(Attempt).where(Artifact.project_id == projectId,
         Artifact.id == pictureId, Artifact.media == "image/png"))
     if not item:
