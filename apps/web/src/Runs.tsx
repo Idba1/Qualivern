@@ -9,7 +9,7 @@ import { label, Notice, PageTitle, useAccount, useList, useResource, useWrite } 
 import { DefectTag, ReportDefect } from './Defects'
 
 // M07 manual testing. Runs bind exact approved revisions to one tester. Blocked, skipped and unrecorded
-// steps never count as passed. Evidence files stay disabled until D4 storage controls exist.
+// steps never count as passed. Status receipts exclude raw files and text.
 const base = (project: Project) => '/projects/' + project.id
 export const runStateLabel: Record<RunState, string> = { assigned: 'Assigned', in_progress: 'In progress', completed: 'Finished' }
 export const runOutcomeLabel: Record<RunOutcome, string> = { passed: 'Passed', failed: 'Failed', incomplete: 'Incomplete' }
@@ -166,6 +166,8 @@ export function RunDetail({ project, runId }: { project: Project; runId: string 
       {entry.preconditions && <p><strong>Preconditions:</strong> {entry.preconditions}</p>}
       <ol className="stack">{entry.steps.map(step => <li key={step.stepId}>
         <RunStepView step={step}/>
+        {step.result?.receipt ? <small>{step.result.receipt}</small> : run.evidence === 'status_receipt' &&
+          run.viewer.canRecord && step.result && <Attach path={path} step={step} current={current} onSaved={update}/>}
         {step.defect ? <p className="help-text">Defect <Link to={base(project) + '/defects/' + step.defect.id}>{step.defect.code}</Link>
           {' '}<DefectTag state={step.defect.state}/></p>
           : run.viewer.canReport && isTester(project) && step.result?.status === 'failed' &&
@@ -173,9 +175,23 @@ export function RunDetail({ project, runId }: { project: Project; runId: string 
         {run.viewer.canRecord && <RecordStep path={path} runCaseId={entry.runCaseId} step={step} onSaved={update}/>}
       </li>)}</ol>
     </section>)}
-    <p className="help">Evidence files are disabled until storage, redaction and retention controls are approved.</p>
+    <p className="help">Evidence files are disabled. Status receipts omit free text and expire after 24 hours.</p>
     {run.viewer.canRecord && <Finish path={path} current={current} onSaved={update} reload={() => { setLocal(undefined); refresh() }}/>}
   </div>
+}
+
+function Attach({path, step, current, onSaved}: {
+  path: string; step: RunStep; current: Resource<Run>; onSaved: (next: Resource<Run>) => void
+}) {
+  const save = useWrite<Run>(path + '/artifacts', 'POST')
+  const { offline } = useAccount()
+  return <>
+    <button className="secondary fit" disabled={save.busy || offline} onClick={async () => {
+      const next = await save.send({resultId:step.result?.id, status:step.result?.status}, current.tag ?? undefined)
+      if (next) onSaved(next)
+    }}>Attach redacted status</button>
+    {save.error && <Notice>{save.error.message}</Notice>}
+  </>
 }
 
 function RunStepView({ step }: { step: RunStep }) {

@@ -7,8 +7,7 @@ reconciled the case or contributed to or decided its requirement. Only that test
 Step results are append-only: a correction adds an attempt and the latest attempt counts.
 Blocked, skipped and unrecorded steps never count as passed.
 
-Evidence files need D4 storage, redaction and retention controls, so the attachment route stays
-disabled and nothing claims an attachment. Defect drafts from failed steps arrive with M09.
+Assigned testers can attach a sealed status receipt to the latest step. No raw files or free text.
 """
 
 from typing import Annotated, Literal
@@ -18,11 +17,11 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import func, select
 
-from app import reviews
+from app import reviews, execution
 from app.auth import Db, current_user
 from app.core import Problem
 from app.models import (
-    Assertion, Baseline, CaseAssessment, CaseDecision, CaseReview, CaseVersion, Defect, ImpactCheck, RegressionScope,
+    Artifact, Assertion, Baseline, CaseAssessment, CaseDecision, CaseReview, CaseVersion, Defect, ImpactCheck, RegressionScope,
     ImpactReconciliation, Membership, Requirement, ReviewDecision, RunCase, StepResult, TestCase,
     TestRun, TestStep, User, Validation,
 )
@@ -179,13 +178,21 @@ def _body(db, run, membership):
                       "caseVersionId": str(version.id), "revision": version.revision, "title": version.title,
                       "preconditions": version.preconditions, "approved": version.id in approved, "steps": steps})
     names |= _names(db, set(recorders))
+    evidence = {}
+    for item in db.scalars(select(Artifact).join(StepResult).where(
+            Artifact.project_id == run.project_id, StepResult.run_id == run.id)):
+        try:
+            execution.reveal(item)
+            evidence[item.result_id] = "Verified status receipt · " + item.digest[:12]
+        except Problem:
+            evidence[item.result_id] = "Evidence unavailable"
     from app.defects import defects_by_result  # M09 imports this module.
     defects = defects_by_result(db, [step["attempts"][-1].id for case in cases for step in case["steps"]
                                      if step["attempts"]])
     for case in cases:
         for step in case["steps"]:
             step["_attempts"] = step["attempts"]
-            attempts = [{"id": str(item.id), "attempt": item.attempt, "status": item.status,
+            attempts = [{"id": str(item.id), "receipt": evidence.get(item.id), "attempt": item.attempt, "status": item.status,
                          "expected": item.expected, "actual": item.actual, "reason": item.reason,
                          "recordedBy": names.get(item.recorded_by), "createdAt": item.created_at.isoformat()}
                         for item in step["attempts"]]
@@ -210,8 +217,7 @@ def _body(db, run, membership):
                    # M09. The assignee drafts defects from failed steps while the baseline is current.
                    "canReport": baseline.id == current and membership.id == run.assigned_to},
         "cases": cases,
-        # Files wait for D4 storage controls. Clients show this instead of an upload control.
-        "evidence": "disabled",
+        "evidence": "status_receipt",
     }
 
 
@@ -446,12 +452,40 @@ def complete_run(projectId: UUID, runId: UUID, payload: CompletionInput, request
     return _finish(write, response, db, "run.completed", run, membership)
 
 
+class EvidenceInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    resultId: UUID
+    status: Literal["passed", "failed", "skipped", "blocked"]
+
+
 @router.post("/runs/{runId}/artifacts", operation_id="attachRunEvidence")
-def attach_evidence(projectId: UUID, runId: UUID, db: Db, actor: Actor):
-    _member(db, actor, projectId)
-    _load(db, projectId, runId)
-    # FR-M07.04. No upload is accepted until D4 storage, redaction and retention controls exist.
-    raise Problem(403, "evidence_storage_disabled")
+def attach_evidence(projectId: UUID, runId: UUID, payload: EvidenceInput, request: Request,
+                    response: Response, db: Db, actor: Actor):
+    import json
+    from app.defects import _latest
+    member = _tester(db, actor, projectId)
+    run = _load(db, projectId, runId, lock=True)
+    if run.assigned_to != member.id:
+        raise Problem(403, "not_assignee")
+    write = Write(db, request, actor, payload)
+    if write.replay(response):
+        response.headers["ETag"] = _tag(run)
+        return _body(db, run, member)
+    check_version(write.match, _tag(run))
+    lock_baseline(db, projectId)
+    _open(db, projectId, run)
+    result = db.scalar(select(StepResult).where(StepResult.id == payload.resultId,
+        StepResult.run_id == run.id, StepResult.project_id == projectId))
+    if (not result or result.recorded_by != member.id or _latest(db, result).id != result.id
+            or result.status != payload.status):
+        raise Problem(409, "source_changed")
+    if db.scalar(select(Artifact.id).where(Artifact.result_id == result.id)):
+        raise Problem(409, "already_attached")
+    data = json.dumps(dict(status=result.status, attempt=result.attempt, step=str(result.step_id),
+                           observed=result.created_at.isoformat()), sort_keys=True).encode()
+    execution.retain(db, projectId, "application/json", data, result=result.id)
+    run.version += 1
+    return _finish(write, response, db, "evidence.attached", run, member)
 
 
 def latest_runs(db, version_ids, baseline_id):

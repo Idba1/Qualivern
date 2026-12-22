@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Qualivern M01 to M05 workspace, requirements, generation, validation and independent case review",
-    "version": "1.13.0",
+    "version": "1.14.0",
     "description": "QV-005A. Browser sessions require secure cookies, CSRF and exact origin on mutations. Native sessions use bearer credentials. OAuth requires an explicit link to a provisioned account."
   },
   "servers": [
@@ -4946,8 +4946,8 @@
     "/projects/{projectId}/runs/{runId}/artifacts": {
       "post": {
         "operationId": "attachRunEvidence",
-        "summary": "Attach run evidence (disabled)",
-        "description": "FR-M07.04. Always 403 evidence_storage_disabled until D4 storage, redaction and retention controls exist.",
+        "summary": "Attach redacted status",
+        "description": "FR-M07.04. Assignee only, latest step, status only.",
         "security": [
           {
             "WebCookie": [],
@@ -4969,17 +4969,23 @@
           },
           {
             "$ref": "#/components/parameters/Key"
+          },
+          {
+            "$ref": "#/components/parameters/Match"
           }
         ],
         "responses": {
-          "201": {
-            "description": "Attach run evidence (disabled)",
+          "200": {
+            "description": "Finish a run",
             "headers": {
               "X-Correlation-Id": {
                 "$ref": "#/components/headers/Correlation"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/Tag"
               }
             },
             "content": {
@@ -5002,6 +5008,18 @@
           "404": {
             "$ref": "#/components/responses/E404"
           },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
           "429": {
             "$ref": "#/components/responses/E429"
           },
@@ -5010,6 +5028,30 @@
           },
           "default": {
             "$ref": "#/components/responses/Edefault"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "resultId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "status": {
+                    "$ref": "#/components/schemas/StepStatus"
+                  }
+                },
+                "required": [
+                  "resultId",
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            }
           }
         }
       }
@@ -12170,6 +12212,12 @@
                             "createdAt": {
                               "type": "string",
                               "format": "date-time"
+                            },
+                            "receipt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
@@ -12237,6 +12285,12 @@
                               "createdAt": {
                                 "type": "string",
                                 "format": "date-time"
+                              },
+                              "receipt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
@@ -12314,11 +12368,7 @@
             }
           },
           "evidence": {
-            "type": "string",
-            "enum": [
-              "disabled"
-            ],
-            "description": "Evidence files wait for D4 storage, redaction and retention controls."
+            "const": "status_receipt"
           },
           "scope": {
             "oneOf": [

@@ -613,6 +613,7 @@ class WorkspaceModel(
         val allowed = when (command) {
             is RunCommand.Create -> (ui.tester || ui.scope?.value?.viewer?.canRun == true) && command.input.caseVersionIds.isNotEmpty()
             is RunCommand.Reassign -> current?.value?.viewer?.canReassign == true && !ui.conflict
+            is RunCommand.Attach -> current?.value?.viewer?.canRecord == true && !ui.conflict
             is RunCommand.Record -> current?.value?.viewer?.canRecord == true && command.input.valid
             is RunCommand.Complete -> current?.value?.viewer?.canRecord == true && !ui.conflict
         }
@@ -620,10 +621,11 @@ class WorkspaceModel(
         val path = "projects/${ui.projectId}/" + when (command) {
             is RunCommand.Create -> "manual-runs"
             is RunCommand.Reassign -> "runs/${command.runId}/assignment"
+            is RunCommand.Attach -> "runs/${command.runId}/artifacts"
             is RunCommand.Record -> "runs/${command.runId}/step-results"
             is RunCommand.Complete -> "runs/${command.runId}/completions"
         }
-        val tag = if (command is RunCommand.Reassign || command is RunCommand.Complete) current?.tag else null
+        val tag = if (command is RunCommand.Attach || command is RunCommand.Reassign || command is RunCommand.Complete) current?.tag else null
         send(WriteIntent(command, path, tag))
     }
     fun baselineImpact(id: String) = go(ui.copy(screen = Screen.BaselineImpact, baselineId = id, baselineImpact = null))
@@ -986,6 +988,7 @@ class WorkspaceModel(
                         library = null, trace = null, notice = when (value) {
                             is RunCommand.Create -> "Run ${saved.value.code} assigned to ${saved.value.assignee.displayName ?: "the tester"}."
                             is RunCommand.Reassign -> "Run reassigned. The audit keeps the change."
+                            is RunCommand.Attach -> "Redacted status attached."
                             is RunCommand.Record -> "Step result recorded."
                             is RunCommand.Complete -> "Run finished: ${saved.value.outcome?.outcomeText() ?: "Incomplete"}."
                         })

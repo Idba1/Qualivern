@@ -30,9 +30,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **M15** Verify and deduplicate project-scoped local build events. Runtime branch, replay and signature revocation test passed. Android unit suite, web execution test and typecheck passed. D6 local builds only. No remote workflow, deployment or release action.
 
+- **M07** Seal status evidence for the latest assigned step. Four runtime run tests, four web run tests, typecheck and Android unit suite passed. D4 permits status-only JSON. Arbitrary uploads are rejected before retention.
+
 ## Next task
 
-Extend local evidence, regression, policy, AI and reports. Check provider configuration and run regression.
+M09 defect evidence and D3 provider boundary.
 
 ## Prior sequence and dependencies
 

@@ -251,7 +251,7 @@ export type LibraryItem = { caseId: string; caseCode: string; requirementCode: s
 export type RunSummary = { id: string; code: string; state: RunState; outcome: RunOutcome | null; assignee: RunPerson
   caseCount: number; baselineId: string; createdAt: string; finishedAt: string | null }
 export type RunTotals = Record<'steps' | 'passed' | 'failed' | 'blocked' | 'skipped' | 'unrecorded', number>
-export type StepAttempt = { id: string; attempt: number; status: StepStatus; expected: string; actual: string | null
+export type StepAttempt = { receipt?: string | null; id: string; attempt: number; status: StepStatus; expected: string; actual: string | null
   reason: string | null; recordedBy: string | null; createdAt: string }
 export type RunStep = { stepId: string; ordinal: number; action: string; testData: DataItem[]; expected: string
   attempts: StepAttempt[]; result: StepAttempt | null; defect: DefectLink | null }
@@ -262,7 +262,7 @@ export type Run = { id: string; code: string; channel: 'manual'; state: RunState
   createdAt: string; finishedAt: string | null; totals: RunTotals
   summary: { totals: RunTotals; unresolved: { caseCode: string; runCaseId: string; stepId: string; step: number
     status: 'failed' | 'blocked' | 'skipped' | 'unrecorded' }[] } | null
-  viewer: { canRecord: boolean; canReassign: boolean; canReport: boolean }; cases: RunCase[]; evidence: 'disabled'
+  viewer: { canRecord: boolean; canReassign: boolean; canReport: boolean }; cases: RunCase[]; evidence: 'disabled' | 'status_receipt'
   scope: { id: string; code: string } | null }
 
 // M09 defect reports. AI wording waits for D3 and evidence files for D4.

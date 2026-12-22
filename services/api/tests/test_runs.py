@@ -75,7 +75,7 @@ def test_run_binds_approved_revisions_and_only_the_assignee_records(client, db, 
 
     made = create(client, project, casey_headers, taylor, [version])
     run = made.json()
-    assert run["code"] == "RUN-1" and run["state"] == "assigned" and run["evidence"] == "disabled"
+    assert run["code"] == "RUN-1" and run["state"] == "assigned" and run["evidence"] == "status_receipt"
     assert run["requestedBy"]["displayName"] == "Casey" and run["assignee"]["displayName"] == "Taylor"
     assert not run["viewer"]["canRecord"] and run["viewer"]["canReassign"]
     assert library(client, project, reader, assignment="open")["items"][0]["openRuns"] == 1
@@ -148,7 +148,7 @@ def test_run_binds_approved_revisions_and_only_the_assignee_records(client, db, 
     assert mine["items"] == []
 
 
-def test_involved_testers_are_refused_and_evidence_is_disabled(client, db, review_data, make_user):
+def test_involved_testers_are_refused_and_raw_files_are_disabled(client, db, review_data, make_user):
     project, owner, author, reader, reviewer, records = review_data
     approve(client, project, author, reviewer, records["functional"][1])
     taylor, taylor_headers = add_tester(client, db, project, make_user)
@@ -166,9 +166,22 @@ def test_involved_testers_are_refused_and_evidence_is_disabled(client, db, revie
     assert refused["errors"] == [{"pointer": "/caseVersionIds/0", "code": "tester_involved"}]
 
     run = create(client, project, casey_headers, taylor, [version]).json()
-    denied = call(client, "attachRunEvidence", expected=403, projectId=project, runId=run["id"],
-                  headers=write(taylor_headers), body={})
-    assert denied.json()["code"] == "evidence_storage_disabled"
+    path = url(project, "runs", run["id"], "artifacts")
+    assert client.post(path, headers=write(taylor_headers), json={"file": "canary"}).status_code == 422
+    entry = run["cases"][0]
+    saved = record(client, project, taylor_headers, run["id"], entry["runCaseId"], entry["steps"][0]["stepId"],
+                   status="failed", actual="canary")
+    result = saved.json()["cases"][0]["steps"][0]["result"]
+    body = {"resultId": result["id"], "status": "failed"}
+    assert client.post(path, headers=write(casey_headers), json=body).status_code == 403
+    headers = write(taylor_headers, saved.headers["etag"])
+    for _ in range(2):
+        receipt = client.post(path, headers=headers, json=body)
+        assert receipt.status_code == 200, receipt.text
+        assert receipt.json()["cases"][0]["steps"][0]["result"]["receipt"].startswith("Verified")
+    from app.models import Artifact
+    from app.execution import reveal
+    assert b"canary" not in reveal(db.scalar(select(Artifact)))
     # Non-members see nothing.
     make_user("Sam")
     stranger = bearer(client, "Sam")

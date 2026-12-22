@@ -1,3 +1,9 @@
+# M07 - Seal status evidence for the latest assigned step - 22 December 2026
+
+The assignee can attach an expiring status receipt from either client. The API checks the active assignment, version, result, status and digest. Raw observations remain outside the receipt.
+
+Four runtime run tests, four web run tests, typecheck and Android unit suite passed. D4 permits status-only JSON. Arbitrary uploads are rejected before retention. Human review pending.
+
 # M15 - Verify and deduplicate project-scoped local build events - 22 December 2026
 
 Migration 0016 records one job per signed checkout build. Integrators may bind the local main branch event. The dispatcher verifies the inbox again at claim and retry.

@@ -303,6 +303,8 @@ def exercise():
                     group.get_by_label("Reason").fill("Payment sandbox unavailable.")
                 group.get_by_role("button", name="Save result").click()
                 page.get_by_role("group", name=f"Correct step {index + 1}").wait_for()
+            button("Attach redacted status").click()
+            page.get_by_text("Verified status receipt", exact=False).first.wait_for()
             # M09: Casey reports the failure, sets severity and priority, and confirms the defect.
             button("Report defect").click()
             page.get_by_role("heading", name="BUG-1").wait_for()
@@ -472,6 +474,9 @@ def exercise():
             page.get_by_role("table", name="Planned cases").wait_for()
             assert page.get_by_role("button", name=re.compile("export|publish|download|share", re.I)).count() == 0
             snapshot("report", [SIZES[0], SIZES[-1]])
+            link("Execution").click()
+            visible("No jobs yet.")
+            snapshot("execution")
             button("Sign out").click()
             visible("Sign in to Qualivern")
             assert not errors, errors
@@ -653,7 +658,7 @@ def cleanup(engine, uid, *peers):
         cases = select(m.CaseVersion.id).where(m.CaseVersion.project_id.in_(projects))
         attempts = select(m.Validation.id).where(m.Validation.project_id.in_(projects))
         impacts = select(m.ImpactCheck.id).where(m.ImpactCheck.project_id.in_(projects))
-        for model in (m.ReportSnapshot, m.Defect, m.StepResult, m.RunCase, m.TestRun, m.RegressionItem,
+        for model in (m.Artifact, m.ReportSnapshot, m.Defect, m.StepResult, m.RunCase, m.TestRun, m.RegressionItem,
                       m.RegressionScope):
             db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
         db.query(m.ImpactLink).filter(m.ImpactLink.impact_id.in_(impacts)).delete(synchronize_session=False)

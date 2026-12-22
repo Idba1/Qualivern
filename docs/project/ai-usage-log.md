@@ -203,3 +203,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 ## M15 - Verify and deduplicate project-scoped local build events
 
 22 December 2026. Codex implemented and checked the local owner request. Runtime branch, replay and signature revocation test passed. Android unit suite, web execution test and typecheck passed. D6 local builds only. No remote workflow, deployment or release action. No human approval inferred. Commit via `git log -1 --grep="^M15 "`.
+
+## M07 - Seal status evidence for the latest assigned step
+
+22 December 2026. Codex implemented and checked the local owner request. Four runtime run tests, four web run tests, typecheck and Android unit suite passed. D4 permits status-only JSON. Arbitrary uploads are rejected before retention. No human approval inferred. Commit via `git log -1 --grep="^M07 "`.

@@ -116,3 +116,7 @@ Owner instruction in this session, local version 1. D2/D6 no self-review, automa
 ## M15 - local engineering scope, 22 December 2026
 
 Owner instruction in this session, local version 1. D6 local builds only. No remote workflow, deployment or release action. Disable the local route or dispatcher to roll back. Retain history.
+
+## M07 - local engineering scope, 22 December 2026
+
+Owner instruction in this session, local version 1. D4 permits status-only JSON. Arbitrary uploads are rejected before retention. Disable the local route or dispatcher to roll back. Retain history.

@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import kotlinx.serialization.Serializable
 
 // FR-M07.01 to FR-M07.05. Runs bind exact approved revisions to one tester. Blocked, skipped and
-// unrecorded steps never count as passed. Evidence files stay disabled until D4 storage controls exist.
+// unrecorded steps never count as passed. Status receipts exclude raw files and text.
 
 @Serializable
 data class RunPerson(val membershipId: String, val displayName: String?)
@@ -47,7 +47,7 @@ data class RunTotals(
 @Serializable
 data class StepAttempt(
     val id: String, val attempt: Int, val status: String, val expected: String, val actual: String?,
-    val reason: String?, val recordedBy: String?, val createdAt: String,
+    val reason: String?, val recordedBy: String?, val createdAt: String, val receipt: String? = null,
 )
 
 @Serializable
@@ -101,7 +101,10 @@ data class StepResultInput(val runCaseId: String, val stepId: String, val status
 @Serializable
 class RunCompletionInput
 
+@Serializable data class ReceiptInput(val resultId: String, val status: String)
+
 sealed interface RunCommand {
+    data class Attach(val runId: String, val input: ReceiptInput) : RunCommand
     data class Create(val input: ManualRunInput) : RunCommand
     data class Reassign(val runId: String, val input: RunAssignmentInput) : RunCommand
     data class Record(val runId: String, val input: StepResultInput) : RunCommand
@@ -172,7 +175,7 @@ internal fun RunDetails(state: WorkspaceState, model: WorkspaceModel) {
             unresolved.forEach { Secondary("${it.caseCode} step ${it.step}: ${it.status.statusText()}") }
         }
         run.scope?.let { scope -> Entry("Regression run for ${scope.code}", "Open the scope", state.mayEdit) { model.openScope(scope.id) } }
-        Secondary("Evidence files are disabled until storage, redaction and retention controls are approved.")
+        Secondary("Status receipts omit free text and expire after 24 hours. Raw files are disabled.")
     }
     if (run.viewer.canReassign) ReassignPanel(state, model, run)
     run.cases.forEach { entry ->
@@ -190,6 +193,11 @@ internal fun RunDetails(state: WorkspaceState, model: WorkspaceModel) {
                 step.defect?.let { link ->
                     Entry("Defect ${link.code}", link.state.defectStateText(), state.mayEdit) { model.openDefect(link.id) }
                 }
+                if (result?.receipt != null) Secondary(result.receipt)
+                else if (result != null && run.viewer.canRecord && run.evidence == "status_receipt")
+                    Action("Attach redacted status", state.mayEdit && !state.offline, {
+                        model.runCommand(RunCommand.Attach(run.id, ReceiptInput(result.id, result.status)))
+                    }, secondary = true)
                 if (step.defect == null && run.viewer.canReport && state.tester && result?.status == "failed")
                     Action("Report defect", state.mayEdit && !state.offline,
                         { model.defectCommand(DefectCommand.Draft(DefectDraftInput(result.id))) }, secondary = true)

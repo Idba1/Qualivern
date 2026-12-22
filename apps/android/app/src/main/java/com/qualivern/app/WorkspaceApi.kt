@@ -636,6 +636,11 @@ interface WorkspaceApi {
         @Header("Idempotency-Key") key: String, @Body body: ReportInput,
     ): Response<ReportPreview>
 
+    @POST("projects/{projectId}/runs/{runId}/artifacts")
+    suspend fun attach(@Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Path("runId") run: String, @Header("Idempotency-Key") key: String, @Header("If-Match") tag: String,
+        @Body body: ReceiptInput): Response<Run>
+
     @GET("projects/{projectId}/execution")
     suspend fun board(@Header("Authorization") auth: String, @Path("projectId") id: String): Response<JobBoard>
 
@@ -899,6 +904,8 @@ class WorkspaceRepository(private val api: WorkspaceApi) {
                 saved.value.cases.map { it.caseVersionId }.toSet() != command.input.caseVersionIds.toSet()) throw ApiError(502)
         }
         is RunCommand.Reassign -> api.reassignRun(auth, id, command.runId, intent.key, checkNotNull(intent.tag),
+            command.input).versioned().runIn(command.runId)
+        is RunCommand.Attach -> api.attach(auth, id, command.runId, intent.key, checkNotNull(intent.tag),
             command.input).versioned().runIn(command.runId)
         is RunCommand.Record -> api.recordStep(auth, id, command.runId, intent.key, command.input).versioned().runIn(command.runId)
         is RunCommand.Complete -> api.completeRun(auth, id, command.runId, intent.key, checkNotNull(intent.tag),
