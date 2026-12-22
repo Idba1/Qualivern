@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Qualivern · Checkout acceptance walkthrough</title>
+<style>
+*{box-sizing:border-box}
+html{color:#14223c;background:#f6f8fc;font:16px/1.55 system-ui,sans-serif}
+body{margin:auto;max-width:78rem;padding:clamp(1rem,4vw,3.5rem)}
+a{color:#3930a1;text-underline-offset:.25em}
+a:hover{color:#232064}
+a:focus-visible{outline:3px solid #0f766e;outline-offset:4px}
+header{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:1rem;border-bottom:1px solid #cdd5e5;padding-bottom:1.2rem}
+header strong{letter-spacing:-.05em;font-size:1.35rem}
+header span{background:#fff1ce;color:#784500;font-weight:650;font-size:.875rem;padding:.3rem .85rem;border-radius:2rem}
+h1,h2,h3{letter-spacing:-.035em;line-height:1.13;text-wrap:balance}
+h1{font-size:clamp(2rem,5vw,4.3rem);margin:.65em 0 .25em;max-width:19ch}
+h2{font-size:clamp(1.5rem,3vw,2.3rem);margin:0}
+h3{margin:.5rem 0;font-size:1.25rem}
+p{max-width:68ch;color:#44516b;margin:.7em 0 1.2em}
+nav,footer{display:flex;gap:.65rem 1.25rem;flex-wrap:wrap;font-weight:550}
+nav a,footer a{padding-block:.65rem}
+section{border-top:1px solid #ccd4e5;margin:2rem auto;padding-top:2rem}
+b,small{font-family:ui-monospace,monospace;color:#4238a2;letter-spacing:.05em}
+b{margin-right:.6em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr));gap:1.35rem}
+figure{margin:0;background:white;border:1px solid #dce1ed;border-radius:1rem;overflow:hidden}
+figure a{display:block;background:#e8edf7;padding:1rem;border-bottom:1px solid #dce1ed}
+figure a:focus-visible{outline-offset:-4px}
+img{width:100%;aspect-ratio:16/10;display:block;object-fit:contain}
+figure a:hover{background:#dadff4}
+figcaption{padding:1rem 1.25rem}
+figcaption p{font-size:.95rem;margin:0 0 .4em}
+small{font-weight:650}
+@media print{section{break-before:page;margin:0}.grid{grid-template-columns:1fr 1fr}figure{break-inside:avoid}footer,nav{display:none}}
+</style>
+</head>
+<body>
+<header id="start"><strong>Qualivern</strong><span>Release withheld</span></header>
+<main>
+<h1>From checkout rule to release evidence</h1>
+<p>23 December 2026 · Local synthetic rehearsal · <code>36d11ab</code></p>
+<p>Explore 20 original Chrome captures. Select an image to inspect the full page at its captured resolution. All actors are scripted. The phone-sized views show responsive web. No live AI or external targets participated.</p>
+<nav aria-label="Walkthrough chapters"><a href="#s01">01 Review the source</a>
+<a href="#s02">02 Challenge a generated case</a>
+<a href="#s03">03 Reproduce the failure</a>
+<a href="#s04">04 Verify a locator change</a>
+<a href="#s05">05 Stop at release evidence</a></nav>
+<section id="s01">
+<h2><b>01</b>Review the source</h2>
+<p>Start with a synthetic shopper requirement. Check which statements are explicit before approving a baseline.</p>
+<div class="grid">
+<figure>
+<a href="evidence/projects-1440.png"><img src="evidence/projects-1440.png" alt="Open full screenshot of choose the review workspace at 1440 pixels"></a>
+<figcaption><small>M01</small><h3>Choose the review workspace</h3><p>Access follows the signed-in project member.</p></figcaption>
+</figure>
+<figure>
+<a href="evidence/appearance-1440.png"><img src="evidence/appearance-1440.png" alt="Open full screenshot of reopen personal settings at 1440 pixels"></a>
+<figcaption><small>QR-03</small><h3>Reopen personal settings</h3><p>The dark, teal and soft tint settings survived reload.</p></figcaption>
+</figure>
+<figure>
+<a href="evidence/requirement-new-360.png"><img src="evidence/requirement-new-360.png" alt="Open full screenshot of capture the acceptance criterion at 360 pixels"></a>
+<figcaption><small>M02</small><h3>Capture the acceptance criterion</h3><p>The source says “quickly”. The criterion supplies a three-second bound.</p></figcaption>
+</figure>
+<figure>
+<a href="evidence/approved-1440.png"><img src="evidence/approved-1440.png" alt="Open full screenshot of pin the reviewed revision at 1440 pixels"></a>
+<figcaption><small>M02</small><h3>Pin the reviewed revision</h3><p>A different test identity confirmed the mapping and approved revision 3.</p></figcaption>
+</figure>
+</div>
+</section>
+<section id="s02">
+<h2><b>02</b>Challenge a generated case</h2>
+<p>Follow the references from the first drafts into the review queue. A prior clear result becomes obsolete when its input changes.</p>
+<div class="grid">
+<figure>
+<a href="evidence/generated-1440.png"><img src="evidence/generated-1440.png" alt="Open full screenshot of inspect the generated drafts at 1440 pixels"></a>
+<figcaption><small>M03</small><h3>Inspect the generated drafts</h3><p>Rule examples and source references are available before execution.</p></figcaption>
+</figure>
+<figure>
+<a href="evidence/validation-1440.png"><img src="evidence/validation-1440.png" alt="Open full screenshot of inspect a changed prediction at 1440 pixels"></a>
+<figcaption><small>M04</small><h3>Inspect a changed prediction</h3><p>Compare the current findings with the earlier validation marked out of date.</p></figcaption>
+</figure>
+<figure>
+<a href="evidence/case-review-1440.png"><img src="evidence/case-review-1440.png" alt="Open full screenshot of require explicit confirmation at 1440 pixels"></a>
+<figcaption><small>M05</small><h3>Require explicit confirmation</h3><p>This scripted interaction checks the confirmation step. No person assessed the case.</p></figcaption>
+</figure>
+<figure>
+<a href="evidence/trace-1440.png"><img src="evidence/trace-1440.png" alt="Open full screenshot of follow the clause links at 1440 pixels"></a>
+<figcaption><small>M06</small><h3>Follow the clause links</h3><p>Check approval and coverage separately from execution.</p></figcaption>
+</figure>
+</div>
+</section>
+<section id="s03">
+<h2><b>03</b>Reproduce the failure</h2>
+<p>Record the observed checkout result, change the limit from three to five seconds and compare the affected case with its earlier run.</p>
+<div class="grid">
+<figure>
+<a href="evidence/defect-draft-1440.png"><img src="evidence/defect-draft-1440.png" alt="Open full screenshot of draft the defect at 1440 pixels"></a>
+<figcaption><small>M09</small><h3>Draft the defect</h3><p>Review the expected and observed outcomes before confirming BUG-1.</p></figcaption>
+</figure>
+<figure>
+<a href="evidence/run-finished-1440.png"><img src="evidence/run-finished-1440.png" alt="Open full screenshot of close the manual run at 1440 pixels"></a>
+<figcaption><small>M07</small><h3>Close the manual run</h3><p>A recorded failure remains visible on the first baseline.</p></figcaption>
+</figure>
+<figure>
+<a href="evidence/impact-detail-1440.png"><img src="evidence/impact-detail-1440.png" alt="Open full screenshot of review one changed mapping at 1440 pixels"></a>
+<figcaption><small>M06</small><h3>Review one changed mapping</h3><p>The replacement baseline retains reconciliation history.</p></figcaption>
+</figure>
+<figure>
+<a href="evidence/regression-scope-1440.png"><img src="evidence/regression-scope-1440.png" alt="Open full screenshot of inspect the regression comparison at 1440 pixels"></a>
+<figcaption><small>M12</small><h3>Inspect the regression comparison</h3><p>The selected case now passes. This does not close the earlier defect.</p></figcaption>
+</figure>
+</div>
+</section>
+<section id="s04">
+<h2><b>04</b>Verify a locator change</h2>
+<p>Four jobs use a local checkout. An intentionally moved button produces the failure. A fifth job tests the proposed fix.</p>
+<div class="grid">
+<figure>
+<a href="evidence/request-draft-360.png"><img src="evidence/request-draft-360.png" alt="Open full screenshot of save without sending at 360 pixels"></a>
+<figcaption><small>M11</small><h3>Save without sending</h3><p>The private request uses an approved profile with a masked credential.</p></figcaption>
+</figure>
+<figure>
+<a href="evidence/worker-evidence-1440.png"><img src="evidence/worker-evidence-1440.png" alt="Open full screenshot of open the failed step at 1440 pixels"></a>
+<figcaption><small>M08 · M14</small><h3>Open the failed step</h3><p>The browser run retains a screenshot alongside the local API and header checks.</p></figcaption>
+</figure>
+<figure>
+<a href="evidence/locator-review-1440.png"><img src="evidence/locator-review-1440.png" alt="Open full screenshot of review the unique match at 1440 pixels"></a>
+<figcaption><small>M13</small><h3>Review the unique match</h3><p>The reviewer account supplies a rationale for changing only the locator.</p></figcaption>
+</figure>
+<figure>
+<a href="evidence/verification-1440.png"><img src="evidence/verification-1440.png" alt="Open full screenshot of keep both attempts at 1440 pixels"></a>
+<figcaption><small>M13</small><h3>Keep both attempts</h3><p>Verification passed. The original failure is still in the history.</p></figcaption>
+</figure>
+</div>
+</section>
+<section id="s05">
+<h2><b>05</b>Stop at release evidence</h2>
+<p>The policy is unapproved. The release action stays unavailable even after the verification run succeeds.</p>
+<div class="grid">
+<figure>
+<a href="evidence/local-summary-1440.png"><img src="evidence/local-summary-1440.png" alt="Open full screenshot of check local export eligibility at 1440 pixels"></a>
+<figcaption><small>M16</small><h3>Check local export eligibility</h3><p>Earlier in this run, the administrator saved a counts-only summary of RPT-2.</p></figcaption>
+</figure>
+<figure>
+<a href="evidence/release-evidence-1440.png"><img src="evidence/release-evidence-1440.png" alt="Open full screenshot of read the five blocker categories at 1440 pixels"></a>
+<figcaption><small>M10</small><h3>Read the five blocker categories</h3><p>The current baseline distinguishes prior defects from current automated failures.</p></figcaption>
+</figure>
+<figure>
+<a href="evidence/release-evidence-360.png"><img src="evidence/release-evidence-360.png" alt="Open full screenshot of inspect the narrow layout at 360 pixels"></a>
+<figcaption><small>M10</small><h3>Inspect the narrow layout</h3><p>The same facts are available at a 360-pixel browser width. This is a web capture.</p></figcaption>
+</figure>
+<figure>
+<a href="evidence/summary-1440.png"><img src="evidence/summary-1440.png" alt="Open full screenshot of reopen the frozen result at 1440 pixels"></a>
+<figcaption><small>M16</small><h3>Reopen the frozen result</h3><p>A fresh session reloaded RPT-3 and all five attempts after the API restarted.</p></figcaption>
+</figure>
+</div>
+</section>
+</main>
+<footer><a href="#start">Back to top</a><a href="results.txt">Test results</a><a href="evidence/acceptance.json">Worker record and hashes</a><a href="evidence/viewports.json">Viewports and release facts</a></footer>
+</body>
+</html>

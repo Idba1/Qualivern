@@ -1,3 +1,9 @@
+# AUDIT-05 - Record system acceptance and the defence rehearsal - 23 December 2026
+
+[Defence readiness](defence-readiness.md) maps all 17 modules, 110 SRS children and six research objectives. The [offline gallery](../defence/index.html) and [test excerpts](../defence/results.txt) preserve synthetic evidence from the audit of 71bc042 through 36d11ab.
+
+A clean replay at 36d11ab verified 255 image hashes, 38 browser states, four passed attempts and one expected locator failure. A fresh API process reopened the protected evidence. All 20 retained pictures loaded at four widths. The RTM separates 60 web observations, 28 service observations, 17 partial and five blocked paths. D3 live traffic, D5 decisions, OAuth setup and live D8 remain unavailable. Review identities were simulated. No human, research or academic acceptance is implied. Human review pending.
+
 # AUDIT-04 - Check reflow and persist synthetic rehearsal evidence - 23 December 2026
 
 Compared the Figma browser contract and Android directory. Fixed the requirement view at double text size, adjusted typography and controls, and clarified the missing mobile lab and baseline timestamp. Added per-run hashes, worker times, policy checks and a local verifier to the rehearsal.

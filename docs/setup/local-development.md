@@ -134,6 +134,6 @@ Run these alternatives from the repository root with PowerShell 7. They require 
 |---|---|
 | `pwsh -NoProfile -File .\start.ps1` | Validate checkout TLS, start and check the existing cluster, build offline, check runtime table access, verify HTTPS and serve the application and dispatcher at [localhost](https://localhost:8443/). Ctrl+C stops both child services. |
 | `pwsh -NoProfile -File .\start.ps1 -Check` | Run the same preflight and exercise the actual web and authentication endpoints. Stop without dispatching work. |
-| `pwsh -NoProfile -File .\start.ps1 -Defence` | Run the synthetic workflow on qualivern_test only with local provider configuration disabled. The script exits after verification. |
+| `pwsh -NoProfile -File .\start.ps1 -Defence` | Run the synthetic workflow on qualivern_test with live provider configuration disabled. The service restarts and reopens a report and protected screenshot. The script exits after verification. |
 
 Use one mode at a time. Occupied port 8443 causes a refusal. No global trust, firmware, package installation, data reset or account creation occurs on normal startup. The launcher verifies the HTTPS certificate using the checkout’s own certificate file. The OS browser may display a warning for this private identity. Never install a trust root for a demonstration. Normal operation requires a previously provisioned identity. The test mode supplies its own temporary identities.

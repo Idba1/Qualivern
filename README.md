@@ -12,6 +12,8 @@ From the repository root on Windows, run `pwsh -NoProfile -File .\start.ps1`. Op
 
 Use `-Check` for a startup smoke check without claiming jobs or `-Defence` for the isolated synthetic browser demonstration. Run one mode at a time. See [setup and account provisioning](docs/setup/local-development.md).
 
+See the [defence report](docs/project/defence-readiness.md), [local screenshot walkthrough](docs/defence/index.html) and [test output](docs/defence/results.txt). Open the HTML file locally for the walkthrough.
+
 ## QUAL-DES-004 • Owner decision
 
 The owner renamed TestPilot to Qualivern. Use Qualivern in current interfaces, design sources, instructions and development references. Keep submitted proposals, meeting evidence, historical task identifiers, source paths and original generation records intact. The rename leaves all requirements, access rules, workflows and design identifiers unchanged.

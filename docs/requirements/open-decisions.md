@@ -209,3 +209,7 @@ Owner instruction in this session, local version 1. D5 remains unapproved. D7 al
 ## AUDIT-04 - Check reflow and persist synthetic rehearsal evidence, 23 December 2026
 
 Owner instruction in this session, local version 1. Evidence is synthetic. OAuth consent, live AI permission, native execution, research review and D5 remain outstanding.
+
+## AUDIT-05 - Record system acceptance and the defence rehearsal, 23 December 2026
+
+Owner instruction in this session, local version 1. D3 live traffic, D5 decisions, OAuth setup and live D8 remain unavailable. Review identities were simulated. No human, research or academic acceptance is implied.

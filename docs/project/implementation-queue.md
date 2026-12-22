@@ -14,7 +14,7 @@ Nothing in this queue is accepted. No academic, business or client acceptance te
 
 ## Local delivery - 22–23 December 2026
 
-Use the [current module table](local-verification.md) and the next task below. The historical queue is retained for its earlier evidence.
+Start with the [defence audit](defence-readiness.md) and the next task below. The [previous module table](local-verification.md) predates this audit. The historical queue is retained for its earlier evidence.
 
 This section supersedes the historical blockers below. All human acceptance remains pending.
 
@@ -70,9 +70,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **AUDIT-04** Check reflow and persist synthetic rehearsal evidence. All 255 Chrome samples across 38 screens passed, including a separate 200% text check on every screen at 768 px. The initial requirement page measured 801 px and now fits. All 72 appearance combinations persisted across API sessions. API 161 passed, runtime 154 passed and seven privileged fixtures skipped. Production build and 42 web tests passed. Offline app and test APKs, 42 JVM tests and lint passed with one target warning. Launcher preflight passed. Evidence is synthetic. OAuth consent, live AI permission, native execution, research review and D5 remain outstanding.
 
+- **AUDIT-05** Record system acceptance and the defence rehearsal. A clean replay at 36d11ab verified 255 image hashes, 38 browser states, four passed attempts and one expected locator failure. A fresh API process reopened the protected evidence. All 20 retained pictures loaded at four widths. The RTM separates 60 web observations, 28 service observations, 17 partial and five blocked paths. D3 live traffic, D5 decisions, OAuth setup and live D8 remain unavailable. Review identities were simulated. No human, research or academic acceptance is implied.
+
 ## Next task
 
-Capture the clean revision, retain selected synthetic screenshots, reconcile the RTM and issue the defence audit.
+Stop at the [defence report](defence-readiness.md) per the owner. A future authorized pass can take up the documented gaps, including device parity, provider access, isolated restoration and the independent study.
 
 ## Prior sequence and dependencies
 

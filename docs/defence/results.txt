@@ -1,0 +1,90 @@
+Qualivern • 23 December 2026 • local synthetic verification
+
+Output excerpts with identities, paths, process IDs and credentials excluded.
+Application changes recorded at 36d11ab. Browser replay from a clean checkout of that revision.
+API, web, Android and preflight checks ran on the working files before the commit.
+
+pwsh -NoProfile -File .\start.ps1 -Check
+Verified the local browser build, HTTPS API and worker database access. No jobs claimed.
+
+python scripts/m01.py test  (migration role followed by restricted runtime)
+161 passed in 79.92s (0:01:19)
+154 passed, 7 skipped in 76.95s (0:01:16)
+Seven runtime exclusions carry migrator_only in services/api/tests. They require direct changes to expiry or account status, operator CLI access or audit detail reads.
+
+apps/web • npm.cmd run build and npm.cmd test
+✓ built in 316ms
+Test Files  12 passed (12)
+Tests  42 passed (42)
+Duration  6.32s (tests 47%, environment 32%, import 19%, transform 2%)
+
+apps/android • gradlew.bat --offline --no-daemon --max-workers=2 :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug
+BUILD SUCCESSFUL in 1m 11s
+81 actionable tasks: 16 executed, 65 up-to-date
+JVM totals computed from the Gradle XML reports
+com.qualivern.app.CasesTest  tests=23  failures=0  errors=0  skipped=0
+com.qualivern.app.ExecutionTest  tests=2  failures=0  errors=0  skipped=0
+com.qualivern.app.RequirementsTest  tests=8  failures=0  errors=0  skipped=0
+com.qualivern.app.WorkspaceTest  tests=9  failures=0  errors=0  skipped=0
+Total  tests=42  failures=0  errors=0  skipped=0
+Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the android.os.Build.VERSION_CODES javadoc for details. [OldTargetApi]
+0 errors, 1 warning
+app-debug-androidTest.apk  sha256  809a40b8d22a9f2e6331234ec24f85496e318fcbf4d7132798699817faa5e689
+app-debug.apk  sha256  4f733cd3c4015bdcab864de6027c95b20ed51519ea6238a56d61e63d964188f4
+
+Local lab • adb devices, emulator -list-avds, installed system.img count, CPU and emulator -accel-check
+ADB device entries 0
+AVDs 0
+System images 0
+Firmware virtualization enabled False
+CPU VM monitor mode extensions True
+accel:
+6
+Android Emulator hypervisor driver is not installed on this machine
+accel
+
+pwsh -NoProfile -File .\start.ps1 -Defence
+PostgreSQL 18.7 on 127.0.0.1:55432.
+Chrome 159.0.8154.108
+Checked login [320, 360, 390, 768, 1024, 1366, 1440, 1920]
+Checked projects [320, 360, 390, 768, 1024, 1366, 1440, 1920]
+Checked members [320, 360, 390, 768, 1366, 1440, 1920]
+Checked requirement-new [320, 360, 768, 1366, 1440, 1920]
+Checked requirement [320, 360, 390, 768, 1024, 1366, 1440, 1920]
+Checked requirements [320, 360, 768, 1366, 1440, 1920]
+Checked create [320, 360, 768, 1366, 1440, 1920]
+Checked dashboard [320, 360, 390, 768, 1024, 1366, 1440, 1920]
+Checked settings [320, 360, 768, 1366, 1440, 1920]
+Checked appearance [320, 360, 390, 768, 1024, 1366, 1440, 1920]
+Checked account [320, 360, 390, 768, 1366, 1440, 1920]
+Checked review [320, 360, 768, 1366, 1440, 1920]
+Checked approved [320, 360, 390, 768, 1366, 1440, 1920]
+Checked generated [320, 360, 768, 1366, 1440, 1920]
+Checked case [320, 360, 768, 1366, 1440, 1920]
+Checked validation [320, 360, 390, 768, 1024, 1366, 1440, 1920]
+Checked cases [320, 360, 768, 1366, 1440, 1920]
+Checked review-queue [320, 360, 768, 1366, 1440, 1920]
+Checked case-review [320, 360, 390, 768, 1024, 1366, 1440, 1920]
+Checked trace [320, 360, 390, 768, 1024, 1366, 1440, 1920]
+Checked run-library [320, 360, 768, 1366, 1440, 1920]
+Checked defect-draft [320, 360, 768, 1366, 1440, 1920]
+Checked run-finished [320, 360, 768, 1366, 1440, 1920]
+Checked impact [320, 360, 768, 1366, 1440, 1920]
+Checked impact-detail [320, 360, 768, 1366, 1440, 1920]
+Checked rebased [320, 360, 768, 1366, 1440, 1920]
+Checked regression-candidates [320, 360, 768, 1366, 1440, 1920]
+Checked regression-scope [320, 360, 768, 1366, 1440, 1920]
+Checked readiness [320, 360, 768, 1366, 1440, 1920]
+Checked report [320, 360, 768, 1366, 1440, 1920]
+Checked execution [320, 360, 390, 768, 1024, 1366, 1440, 1920]
+Checked local-summary [320, 360, 768, 1366, 1440, 1920]
+Checked request-draft [320, 360, 390, 768, 1024, 1366, 1440, 1920]
+Checked worker-evidence [320, 360, 390, 768, 1024, 1366, 1440, 1920]
+Checked locator-review [320, 360, 768, 1366, 1440, 1920]
+Checked verification [320, 360, 768, 1366, 1440, 1920]
+Checked release-evidence [320, 360, 390, 768, 1024, 1366, 1440, 1920]
+Checked summary [320, 360, 768, 1366, 1440, 1920]
+Browser workflow passed.
+Chrome 159.0.8154.108
+Frozen report, five attempts and protected evidence verified after API restart.
+Commit visibility and logout verified from a separate database connection.

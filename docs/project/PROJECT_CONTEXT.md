@@ -4,15 +4,15 @@ Daffodil International University final-year Software Engineering project, SQA a
 
 ## Current state - 23 December 2026
 
-[Local verification and module status](local-verification.md) covers the work since da512e0. Both databases are at 0018. OpenAPI 1.17 covers the shared execution board. See the [local setup guide](../setup/local-development.md) for startup and authorization boundaries.
+[Defence readiness](defence-readiness.md) covers the acceptance audit from 71bc042. [Earlier module verification](local-verification.md) records the preceding delivery. Both databases are at 0018. OpenAPI 1.18.1 includes the local export permission and mobile lab state. See the [local setup guide](../setup/local-development.md) for startup and authorization boundaries.
 
-Remote HEAD da512e0 at entry. The owner's local development authorization supersedes the earlier blanket D4/D6 hold. Preserve M01-M07, M09, manual M12, M10 evidence and protected M16 previews. Use the latest [queue](implementation-queue.md) and [decision register](../requirements/open-decisions.md). No academic acceptance, external targets, billing, publication, push or release permission.
+The acceptance audit started on main at 71bc042. The owner's local development authorization supersedes the earlier blanket D4/D6 hold. Preserve M01-M07, M09, manual M12, M10 evidence and protected M16 previews. Use the latest [queue](implementation-queue.md) and [decision register](../requirements/open-decisions.md). No academic acceptance, external targets, billing, publication, push or release permission.
 
 ## Local execution
 
 - **D4** Migration 0013 adds queued jobs, scoped attempts, sealed evidence, expiry and atomic service audit. The dispatcher runs fixed programs over private pipes in temporary directories with a minimal environment.
 
-- **M08** Use python scripts/m01.py worker alongside serve. Administrators may assign the standalone operator grant. Execution lists matching approved criterion cases and attempt screenshots on both clients.
+- **M08** The root launcher supervises the worker and API together. Administrators may assign the standalone operator grant. Execution lists matching approved criterion cases and attempt screenshots on both clients.
 
 - **M11** Both Execution screens preview fixed GET and POST shapes. An isolated server generates a per-attempt credential. The service checks only the order assertion and records status and elapsed time separately.
 
@@ -61,6 +61,8 @@ Remote HEAD da512e0 at entry. The owner's local development authorization supers
 - **AUDIT-03** Corrected historical gate links and times on both clients, kept prior defects separate, distinguished missing local runs from an unavailable lab and rechecked report ownership, age, baseline and digest on the server. Updated the API contract.
 
 - **AUDIT-04** Compared the Figma browser contract and Android directory. Fixed the requirement view at double text size, adjusted typography and controls, and clarified the missing mobile lab and baseline timestamp. Added per-run hashes, worker times, policy checks and a local verifier to the rehearsal.
+
+- **AUDIT-05** [Defence readiness](defence-readiness.md) maps all 17 modules, 110 SRS children and six research objectives. The [offline gallery](../defence/index.html) and [test excerpts](../defence/results.txt) preserve synthetic evidence from the audit of 71bc042 through 36d11ab.
 
 ## Historical QV-003 • local setup verified
 
