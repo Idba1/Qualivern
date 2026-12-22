@@ -20,9 +20,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **M08** Run reviewed checkout checks in offline Chrome. Two runtime tests passed including three real offline Chrome profiles. Web execution test, typecheck and Android unit suite passed. D2/D6 local operator cannot run a case they wrote or reviewed. Only the synthetic criterion Confirmation shows the order number is mapped. No host sandbox for untrusted programs.
 
+- **M11** Exercise allowlisted loopback APIs with masked observations. Three worker tests passed for returned order, missing order and timeout. D6 permits only the worker-owned loopback server. No configurable URLs, client credentials or redirects.
+
 ## Next task
 
-M11 synthetic API checks.
+M14 bounded local measurements.
 
 ## Prior sequence and dependencies
 

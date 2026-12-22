@@ -19,6 +19,9 @@ from app.workspaces import _member
 
 router = APIRouter(prefix="/projects/{projectId}/execution")
 PROFILES = {
+    "api": "API testing ? GET /orders/42 ? loopback ? ephemeral bearer [masked]",
+    "api-empty": "API testing ? POST /checkout {} ? missing number ? ephemeral bearer [masked]",
+    "api-timeout": "API testing ? GET /orders/42 ? timeout fixture ? ephemeral bearer [masked]",
     "web": "Web automation · Chrome · Checkout v1",
     "web-regression": "Web automation · Chrome · Missing order number",
     "web-moved": "Web automation · Chrome · Moved button",
@@ -84,6 +87,16 @@ def validate(command, result):
     if result == {"status": "timeout"}:
         return "incomplete", {"finding": "timeout"}, None
     # Store only known synthetic values. Raw HTML, headers, arbitrary logs and personal data never pass.
+    if command["profile"].startswith("api"):
+        status, elapsed = result["code"], result["milliseconds"]
+        if type(status) is not int or not 100 <= status <= 599 or type(elapsed) is not int or not 0 <= elapsed <= 30000:
+            raise ValueError
+        value = result["order"]
+        if type(value) is not int or value not in (0, 42):
+            raise ValueError
+        return ("passed" if value == 42 else "failed"), {
+            "HTTP (unasserted)": status, "milliseconds": elapsed, "order": value or "missing",
+            "authorization": "[masked]"}, None
     if not command["profile"].startswith("web"):
         raise ValueError
     value = result["status"]

@@ -96,3 +96,7 @@ Owner instruction in this session, local version 1. D4 limits local work to 16 a
 ## M08 - local engineering scope, 22 December 2026
 
 Owner instruction in this session, local version 1. D2/D6 local operator cannot run a case they wrote or reviewed. Only the synthetic criterion Confirmation shows the order number is mapped. No host sandbox for untrusted programs. Disable the local route or dispatcher to roll back. Retain history.
+
+## M11 - local engineering scope, 22 December 2026
+
+Owner instruction in this session, local version 1. D6 permits only the worker-owned loopback server. No configurable URLs, client credentials or redirects. Disable the local route or dispatcher to roll back. Retain history.

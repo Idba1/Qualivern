@@ -183,3 +183,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 ## M08 - Run reviewed checkout checks in offline Chrome
 
 22 December 2026. Codex implemented and checked the local owner request. Two runtime tests passed including three real offline Chrome profiles. Web execution test, typecheck and Android unit suite passed. D2/D6 local operator cannot run a case they wrote or reviewed. Only the synthetic criterion Confirmation shows the order number is mapped. No host sandbox for untrusted programs. No human approval inferred. Commit via `git log -1 --grep="^M08 "`.
+
+## M11 - Exercise allowlisted loopback APIs with masked observations
+
+22 December 2026. Codex implemented and checked the local owner request. Three worker tests passed for returned order, missing order and timeout. D6 permits only the worker-owned loopback server. No configurable URLs, client credentials or redirects. No human approval inferred. Commit via `git log -1 --grep="^M11 "`.

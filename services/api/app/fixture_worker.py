@@ -34,8 +34,61 @@ def browser(profile):
             chrome.close()
 
 
+def api(profile):
+    from http.client import HTTPConnection
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    import secrets
+    from threading import Thread
+    import time
+
+    bearer = "Bearer " + secrets.token_urlsafe(32)
+    method, path = ("POST", "/checkout") if profile == "api-empty" else ("GET", "/orders/42")
+
+    class Checkout(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def handle_order(self):
+            if self.path != path or self.command != method or self.headers.get("Authorization") != bearer:
+                self.send_error(403)
+                return
+            if method == "POST" and self.rfile.read(2) != b"{}":
+                self.send_error(400)
+                return
+            if profile == "api-timeout":
+                time.sleep(.35)
+                return
+            self.send_response(201 if method == "POST" else 200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(b'{"paid":true}' if method == "POST" else b'{"paid":true,"order":42}')
+
+        do_GET = do_POST = handle_order
+
+    with HTTPServer(("127.0.0.1", 0), Checkout) as target:
+        target.timeout = 2
+        thread = Thread(target=target.handle_request, daemon=True)
+        thread.start()
+        conn = HTTPConnection(*target.server_address, timeout=.15 if profile == "api-timeout" else 2)
+        start = time.monotonic()
+        try:
+            conn.request(method, path, b"{}" if method == "POST" else None, {"Authorization": bearer})
+            response = conn.getresponse()
+            body = json.loads(response.read(1024))
+            return {"code": response.status, "order": body.get("order", 0),
+                    "milliseconds": round((time.monotonic() - start) * 1000)}
+        except TimeoutError:
+            return {"status": "timeout"}
+        finally:
+            conn.close()
+            thread.join(timeout=2)
+
+
 def run(command):
     profile = command["profile"]
+    if profile in ("api", "api-empty", "api-timeout"):
+        return api(profile)
     if profile in ("web", "web-regression", "web-moved"):
         return browser(profile)
     raise ValueError

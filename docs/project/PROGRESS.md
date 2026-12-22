@@ -1,3 +1,9 @@
+# M11 - Exercise allowlisted loopback APIs with masked observations - 22 December 2026
+
+Both Execution screens preview fixed GET and POST shapes. An isolated server generates a per-attempt credential. The service checks only the order assertion and records status and elapsed time separately.
+
+Three worker tests passed for returned order, missing order and timeout. D6 permits only the worker-owned loopback server. No configurable URLs, client credentials or redirects. Human review pending.
+
 # M08 - Run reviewed checkout checks in offline Chrome - 22 December 2026
 
 Use python scripts/m01.py worker alongside serve. Administrators may assign the standalone operator grant. Execution lists matching approved criterion cases and attempt screenshots on both clients.

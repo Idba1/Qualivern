@@ -41,7 +41,17 @@ def test_approved_only_web_and_replay(client, db, fixture):
                        json=dict(action="cancel", jobId=item["id"])).status_code == 412
 
 
-def test_real_offline_chrome(monkeypatch):
+@pytest.mark.parametrize("profile,expected", [("api", "passed"), ("api-empty", "failed"), ("api-timeout", "incomplete")])
+def test_loopback_api(profile, expected):
+    cmd = {"profile": profile}
+    result = execution.launch(cmd, lambda: False)
+    outcome, observed, image = automation.validate(cmd, result)
+    assert outcome == expected and not image and "Bearer" not in str(result)
+    if expected != "incomplete":
+        assert observed["HTTP (unasserted)"] in (200, 201) and observed["authorization"] == "[masked]"
+
+
+def test_real_offline_chrome():
     import os
     if not os.getenv("QV_FIXTURE_PYTHON"):
         pytest.skip("requires the local Chrome driver")
