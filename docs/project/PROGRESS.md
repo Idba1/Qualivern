@@ -1,3 +1,29 @@
+# M16 • Report generation, protected previews • 22 December 2026
+
+**Members freeze a report preview bound to an exact baseline and reopen it later exactly as it was.** D7 limits this module to protected previews, so export and publication answer 403 and no file is produced.
+
+## Work
+
+- **API `4d23703`.** Migration 0012 adds the insert-only `report_snapshots` table. [OpenAPI 1.13.0](../api/openapi.json) adds `listReportPreviews`, `createReportPreview` and `getReportPreview`. It also adds `exportReport` and `publishReport`, which always return 403 (`export_disabled`, `publication_disabled`).
+  - There are four templates: test summary, defects, requirement coverage and release readiness (FR-M16.01). They read the same records as the trace, runs, defects and readiness pages. `409 baseline_required` means the project has no approved baseline.
+  - A snapshot stores its sections, author, time and hash, and never changes. On reopening, freshness says whether its baseline has since been replaced (FR-M16.02).
+  - Planned cases and executed runs are separate sections. Open runs never count as executed. A replaced baseline is marked `stale`, missing runs are marked `unavailable`, and `score` is always null.
+- **Web `0289397`, `7021d5b`.** Reports page with template and baseline choice, history and section tables. Each table scrolls in its own focusable region on narrow screens. No export, publish or share control.
+- **Android `79cfe86`.** The same flow in Compose. The client rejects a snapshot that offers distribution or describes another template or baseline.
+- **Browser run `9102ae0`.** Casey freezes a test summary after RUN-2. The executed and planned tables appear and no distribution control exists. The snapshot is recorded against Casey's membership.
+
+## Verification
+
+| Work | Evidence and limitations | Human review | Commit |
+|---|---|---|---|
+| M16 API | `python scripts/m01.py test`: 129 passed (migrator), 122 passed and 7 skipped (runtime). Migration 0012 round-tripped on test and applied to dev. | Pending | 4d23703 |
+| M16 web | 40 tests, typecheck and build passed. | Pending | 0289397, 7021d5b |
+| M16 Android | Offline build, 40 unit tests and lint passed with the existing OldTargetApi warning. No device run. | Pending | 79cfe86 |
+| Browser run | Passed at 360 and 1440 px with a database check. The sweep found no leftover accounts. | Pending | 9102ae0 |
+| Handover | Recorded M16 previews. | Pending | Resolve with `git log -1 --format=%h -- docs/project/PROGRESS.md` |
+
+Limitations: preview only. Formats, recipients, publication rights, expiry and protected downloads need D7. Open to all members because analyst grants are undecided (D2). No device run.
+
 # M10 • Release readiness, read-only view • 22 December 2026
 
 **Every project member sees the facts that would feed a release decision: gate evidence, blockers and the baseline they belong to.** No gate passes, no score exists and no decision can be recorded until the owner approves a release policy (D5).
@@ -21,7 +47,7 @@
 | M10 web | 39 tests, typecheck and build passed. | Pending | 72799b0 |
 | M10 Android | Offline build, 39 unit tests and lint passed with the existing OldTargetApi warning. No device run. | Pending | f36b8e8 |
 | Browser run | Passed at 360 and 1440 px with a database check. The sweep found no leftover accounts. | Pending | a539b13 |
-| Handover | Recorded M10 read-only. | Pending | Resolve with `git log -1 --format=%h -- docs/project/PROGRESS.md` |
+| Handover | Recorded M10 read-only. | Pending | baa2783 |
 
 Limitations: read-only. QRS, gate thresholds, release decisions and overrides need D5. Open to all members because analyst and release-reviewer roles are undecided (D2). No device run.
 

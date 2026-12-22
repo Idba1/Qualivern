@@ -165,3 +165,13 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 | Readiness API | 126 migrator and 119 runtime API tests passed. | Pending | 8f38078 |
 | Clients | Web 39 tests, Android 39 unit tests, builds and lint passed. No device run. | Pending | 72799b0, f36b8e8 |
 | Browser run | Readiness after a regression run verified in Chrome. | Pending | a539b13 |
+
+## M16 • Report generation, protected previews
+
+22 December 2026 (UTC+06). Claude Code (Claude Opus 5.5) continued under the owner's instruction to keep working. It added frozen report previews across the API, web and Android, within D7's preview-only limit. Export and publication are refused, no file is produced, no score is inferred and nothing was pushed.
+
+| Work | Evidence and limitations | Human review | Commit |
+|---|---|---|---|
+| Report API | 129 migrator and 122 runtime API tests passed. Migration 0012 round-tripped on test and applied to dev. | Pending | 4d23703 |
+| Clients | 40 web tests and 40 Android unit tests passed. Builds and lint passed. No device run. | Pending | 0289397, 7021d5b, 79cfe86 |
+| Browser run | Report preview after a regression run verified in Chrome. | Pending | 9102ae0 |
