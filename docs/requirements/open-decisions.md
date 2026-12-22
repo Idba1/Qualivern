@@ -168,3 +168,7 @@ Owner instruction in this session, local version 1. D7 allows counts and provena
 ## M09 - Preserve reproduction independence after role changes, 23 December 2026
 
 Owner instruction in this session, local version 1. D2 uses the project membership that requested execution when enforcing independence, including after a role change.
+
+## M11 - Save private API profile drafts without dispatch, 23 December 2026
+
+Owner instruction in this session, local version 1. D6 permits only the three fixed API profiles. A draft stores no URL, credential, case or request payload and gives no authority to send.

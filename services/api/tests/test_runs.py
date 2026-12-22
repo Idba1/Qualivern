@@ -117,7 +117,7 @@ def test_run_binds_approved_revisions_and_only_the_assignee_records(client, db, 
                        status="passed", actual="Confirmation shown").json()
     attempts = corrected["cases"][0]["steps"][0]["attempts"]
     assert [item["status"] for item in attempts] == ["failed", "passed"]
-    assert db.scalar(select(func.count()).select_from(StepResult)) == 2
+    assert db.scalar(select(func.count()).select_from(StepResult).where(StepResult.project_id == project)) == 2
 
     # Trace shows the run without an outcome while it is open.
     case = trace(client, project, reader)["requirements"][0]["cases"]

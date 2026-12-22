@@ -251,3 +251,37 @@ def test_failure_referral_requires_independent_observation(client, db, fixture, 
                     status="failed", actual="Confirmed missing number").json()
     defect = draft(client, project, tester, failed["cases"][0]["steps"][0]["result"]["id"]).json()
     assert defect["state"] == "draft" and str(aid) in defect["reproduction"]
+
+
+def test_private_api_draft_has_no_dispatch_or_cross_operator_access(client, db, fixture, review_data, make_user):
+    from tests.test_m01_contract import call
+    from app.models import Execution
+    from sqlalchemy import select
+
+    path, operator, reader, version = fixture
+    project = review_data[0]
+    grant(db, project, join(db, project, make_user("Parker")), "operator")
+    other = bearer(client, "Parker")
+
+    def board(who):
+        return call(client, "executionBoard", projectId=project, headers=who).json()
+
+    body = {"action": "save_draft", "profile": "api"}
+    assert board(operator)["draft"] is None
+    assert client.post(path, headers=write(reader), json=body).status_code == 403
+    for extra in [{"profile": "web"}, {"profile": "https://example.com"}, {"caseVersionId": version},
+                  {"reason": "canary"}, {"authorization": "canary"}]:
+        assert client.post(path, headers=write(operator), json={**body, **extra}).status_code == 422
+    headers = write(operator)
+    first = call(client, "executionCommand", projectId=project, headers=headers, body=body)
+    original = board(operator)["draft"]
+    assert original == {"profile": "api", "tag": first.headers["etag"]}
+    assert board(reader)["draft"] is None and board(other)["draft"] is None
+    changed = {**body, "profile": "api-empty"}
+    assert client.post(path, headers=write(operator), json=changed).status_code == 428
+    replace = client.post(path, headers=write(operator, original["tag"]), json=changed)
+    assert replace.status_code == 200 and replace.json() == first.json()
+    assert client.post(path, headers=write(operator, original["tag"]), json=body).status_code == 412
+    assert client.post(path, headers=headers, json=body).json() == first.json()
+    assert board(operator)["draft"]["profile"] == "api-empty"
+    assert db.scalar(select(Execution.id).where(Execution.project_id == project)) is None

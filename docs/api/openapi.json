@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Qualivern local workspace and quality workflows",
-    "version": "1.16.0",
+    "version": "1.17.0",
     "description": "QV-005A. Browser sessions require secure cookies, CSRF and exact origin on mutations. Native sessions use bearer credentials. OAuth requires an explicit link to a provisioned account."
   },
   "servers": [
@@ -6765,13 +6765,41 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "draft": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "profile": {
+                              "enum": [
+                                "api",
+                                "api-empty",
+                                "api-timeout"
+                              ]
+                            },
+                            "tag": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "profile",
+                            "tag"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "projectId",
                     "profiles",
                     "cases",
-                    "jobs"
+                    "jobs",
+                    "draft"
                   ],
                   "additionalProperties": false
                 }
@@ -6926,7 +6954,8 @@
                       "regression_web",
                       "regression_api",
                       "refer",
-                      "reproduce"
+                      "reproduce",
+                      "save_draft"
                     ]
                   },
                   "profile": {

@@ -162,8 +162,9 @@ def test_reconciliation_recomputes_truth_and_only_a_rebase_moves_the_case(client
     # The original comparisons never change. History is appended.
     check = db.get(ImpactCheck, rejection)
     assert (check.disposition, check.current_class) == ("unmapped", None)
-    assert db.scalar(select(func.count()).select_from(ImpactReconciliation)) == 3
-    assert db.scalar(select(func.count()).select_from(ImpactLink).where(ImpactLink.relation == "replaced")) == 2
+    assert db.scalar(select(func.count()).select_from(ImpactReconciliation).where(ImpactReconciliation.project_id == project)) == 3
+    assert db.scalar(select(func.count()).select_from(ImpactLink).join(ImpactCheck).where(
+        ImpactCheck.project_id == project, ImpactLink.relation == "replaced")) == 2
 
     # Rebasing creates a new revision with no eligibility. Fresh validation finds the stale rejection.
     tc1 = client.get(url(project, "cases", codes["TC-1"]), headers=author)

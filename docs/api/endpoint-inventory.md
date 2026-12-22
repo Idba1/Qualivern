@@ -1,6 +1,6 @@
 # Shared endpoint inventory • candidate
 
-Base /api/v1. **P** below expands to /projects/{projectId}. Brace names are UUIDs unless a configured provider identifier is specified. This inventory includes proposed paths. Use [OpenAPI](openapi.json) for the current local operations through M05 and [progress](../project/PROGRESS.md) for implementation status. The [conventions](api-conventions.md) and [permissions](../requirements/permission-matrix.md) apply to every row. A production route requires the corresponding policy.
+Base /api/v1. **P** below expands to /projects/{projectId}. Brace names are UUIDs unless a configured provider identifier is specified. This inventory includes proposed paths. Use [OpenAPI](openapi.json) for the current local operations through M17 and [progress](../project/PROGRESS.md) for implementation status. The [conventions](api-conventions.md) and [permissions](../requirements/permission-matrix.md) apply to every row. A production route requires the corresponding policy.
 
 ## Foundation
 
@@ -52,16 +52,18 @@ The range in each row refers to the SRS children in sequence. A single command m
 Clients cannot call the worker claim interface, alter raw validation classifications, reset devices or impersonate a provider. Paths for unsupported policies are deliberately withheld. Denial tests verify both client and service behavior.
 
 
-## Implemented local contract 1.16.0
+## Implemented local contract 1.17.0
 
 The later local authorization supersedes the proposed per-channel URLs above. P denotes /api/v1/projects/{projectId}. All client calls use the existing HTTPS membership and session boundary.
 
 | Path | Behavior |
 |---|---|
 | GET P/execution | Read compatible approved cases, versioned local profiles and authoritative history. An operator sees applicable reservation and regression controls. Reviewer decisions need a verified locator failure. |
-| POST P/execution | Queue, cancel, retry, reserve or release, review a locator, verify a repair or dispatch a frozen scope. Use a unique operation key and the resource tag for transitions. No URL or credentials. |
+| POST P/execution | Save a private API profile draft, queue, cancel, retry, reserve or release, review a locator, verify a repair, refer a failure for separate reproduction or dispatch a frozen scope. Use a unique operation key and the resource tag for transitions. No URL or credentials. |
 | GET P/execution/pictures/{pictureId} | Role-restricted, audited PNG evidence. No public file URL. |
 | POST P/runs/{runId}/artifacts | Attach a status-only receipt to the current recorded result. Assignee and current run tag required. |
 | POST P/report-previews/{reportId}/exports | Local counts and metadata for an administrator's own current snapshot under 24 hours old. No raw rows. Publication and trace file export remain forbidden. |
+
+FR-M11.01 uses the save_draft action with a fixed API profile only. The operator’s current draft tag is required on replacement. Loading a draft never queues a job. The operator must choose a current approved case and queue separately.
 
 The private dispatcher uses PostgreSQL locks inside the service and an isolated child pipe. See the [local guide](../setup/local-development.md) for operational limits.

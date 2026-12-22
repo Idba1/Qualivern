@@ -5,13 +5,13 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app import execution as queue, reviews, lab, pipeline
 from app.auth import Db
 from app.core import Problem, audit
 from app.models import (Artifact, Assertion, AssertionSource, Attempt, CaseVersion, Execution,
-                        Membership, Repair, Referral, TestCase, TestStep, User)
+                        Membership, Repair, Referral, RequestDraft, TestCase, TestStep, User)
 from app.protocol import Write, digest, check_version, tag
 from app.runs import Actor, _current_baseline, _involved
 from app.validations import lock_baseline
@@ -34,7 +34,7 @@ PROFILES = {
 
 class Command(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    action: Literal["queue", "cancel", "retry", "reserve", "release", "approve", "reject", "verify", "regression_web", "regression_api", "refer", "reproduce"]
+    action: Literal["save_draft", "queue", "cancel", "retry", "reserve", "release", "approve", "reject", "verify", "regression_web", "regression_api", "refer", "reproduce"]
     reason: str | None = Field(default=None, max_length=500)
     profile: str | None = None
     caseVersionId: UUID | None = None
@@ -264,6 +264,40 @@ def view(db, job, member, roles):
                 lines=lines, actions=actions, pictures=pictures)
 
 
+def request_draft(db, member):
+    return db.scalar(select(RequestDraft).where(RequestDraft.owner_id == member.id,
+                                               RequestDraft.project_id == member.project_id))
+
+
+def draft_tag(row):
+    return tag("request-draft", row, row.profile)
+
+
+def save_draft(db, member, payload, write, response):
+    # Drafts reference the closed catalog only. No client URL, headers, body or credentials.
+    if (payload.profile not in {"api", "api-empty", "api-timeout"} or payload.profile not in PROFILES
+            or payload.reason is not None or payload.caseVersionId or payload.jobId):
+        raise Problem(422, "invalid_draft")
+    if saved := write.replay(response):
+        return saved
+    # Serialize first creation as well as replacement across the browser and native clients.
+    lock = int.from_bytes(bytes.fromhex(digest("request-draft", member.id))[:8], signed=True)
+    db.execute(select(func.pg_advisory_xact_lock(lock)))
+    row = request_draft(db, member)
+    if row:
+        check_version(write.match, draft_tag(row))
+        row.profile = payload.profile
+        row.version += 1
+    elif write.match:
+        raise Problem(412, "stale_version")
+    else:
+        row = RequestDraft(owner_id=member.id, project_id=member.project_id, profile=payload.profile)
+        db.add(row)
+    db.flush()
+    return write.finish(response, "execution.draft_saved", row, {"id": str(row.id)},
+                        kind="request-draft", project_id=member.project_id, etag=draft_tag(row))
+
+
 @router.get("", operation_id="executionBoard")
 def board(projectId: UUID, db: Db, actor: Actor):
     _, member, roles = _member(db, actor, projectId)
@@ -284,7 +318,9 @@ def board(projectId: UUID, db: Db, actor: Actor):
         controls.extend(automated_scopes(db, projectId, {item["id"] for item in cases}))
     jobs = db.scalars(select(Execution).where(Execution.project_id == projectId)
                       .order_by(Execution.created_at.desc(), Execution.id.desc()))
+    draft = request_draft(db, member) if "operator" in roles else None
     return dict(projectId=str(projectId), profiles=options, cases=cases,
+                draft=dict(profile=draft.profile, tag=draft_tag(draft)) if draft else None,
                 jobs=controls + [view(db, job, member, roles) for job in jobs])
 
 
@@ -292,6 +328,10 @@ def board(projectId: UUID, db: Db, actor: Actor):
 def command(projectId: UUID, payload: Command, request: Request, response: Response, db: Db, actor: Actor):
     _, member, roles = _member(db, actor, projectId, write=True)
     write = Write(db, request, actor, payload)
+    if payload.action == "save_draft":
+        if "operator" not in roles:
+            raise Problem(403, "action_denied")
+        return save_draft(db, member, payload, write, response)
     if payload.action in ("refer", "reproduce"):
         return refer(db, actor, member, roles, payload, write, response)
     if payload.action.startswith("regression_"):

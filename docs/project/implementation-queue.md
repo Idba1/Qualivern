@@ -56,9 +56,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **M09** Preserve reproduction independence after role changes. A PostgreSQL regression reproduced an erroneous HTTP 200 after a real membership change. After the fix, the role-switch referral and ordinary reassignment tests both passed under the runtime role. D2 uses the project membership that requested execution when enforcing independence, including after a role change.
 
+- **M11** Save private API profile drafts without dispatch. PostgreSQL passed 160 migration-role and 153 runtime-role tests with seven expected skips. Web and Android each passed 42 tests. Both APKs and web built. Chrome passed 97 viewport checks on 33 screens, including restoring a saved request after reload. A separate connection verified no job existed. D6 permits only the three fixed API profiles. A draft stores no URL, credential, case or request payload and gives no authority to send.
+
 ## Next task
 
-Complete FR-M11.01 draft persistence and check that saving an API configuration sends no traffic to the target.
+Refine the narrow-screen draft preview, then record the final evidence and owner-only gates.
 
 ## Prior sequence and dependencies
 

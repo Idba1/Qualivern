@@ -1045,3 +1045,16 @@ class Referral(Base):
         ForeignKeyConstraint(["project_id", "attempt_id"], ["execution_attempts.project_id", "execution_attempts.id"]),
         ForeignKeyConstraint(["project_id", "run_id"], ["test_runs.project_id", "test_runs.id"]),
     )
+
+
+class RequestDraft(Base):
+    __tablename__ = "request_drafts"
+    project_id: Mapped[UUID]
+    owner_id: Mapped[UUID] = mapped_column(unique=True)
+    profile: Mapped[str]
+    version: Mapped[int] = mapped_column(default=1)
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "owner_id"], ["memberships.project_id", "memberships.id"]),
+        CheckConstraint("profile in ('api', 'api-empty', 'api-timeout')"),
+        CheckConstraint("version > 0"),
+    )

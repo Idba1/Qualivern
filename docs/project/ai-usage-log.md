@@ -255,3 +255,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 ## M09 - Preserve reproduction independence after role changes
 
 23 December 2026. Codex performed the owner-authorized local work. A PostgreSQL regression reproduced an erroneous HTTP 200 after a real membership change. After the fix, the role-switch referral and ordinary reassignment tests both passed under the runtime role. D2 uses the project membership that requested execution when enforcing independence, including after a role change. No independent review inferred. Find this commit with git log --fixed-strings --grep="M09 Preserve reproduction independence after role changes".
+
+## M11 - Save private API profile drafts without dispatch
+
+23 December 2026. Codex performed the owner-authorized local work. PostgreSQL passed 160 migration-role and 153 runtime-role tests with seven expected skips. Web and Android each passed 42 tests. Both APKs and web built. Chrome passed 97 viewport checks on 33 screens, including restoring a saved request after reload. A separate connection verified no job existed. D6 permits only the three fixed API profiles. A draft stores no URL, credential, case or request payload and gives no authority to send. No independent review inferred. Find this commit with git log --fixed-strings --grep="M11 Save private API profile drafts without dispatch".

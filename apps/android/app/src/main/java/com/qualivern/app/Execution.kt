@@ -21,8 +21,12 @@ import kotlinx.serialization.Serializable
 @Serializable data class JobChoice(val id: String, val label: String)
 @Serializable data class JobRow(val id: String, val title: String, val state: String, val tag: String,
     val lines: List<String>, val actions: List<String>, val pictures: List<String>)
+@Serializable data class RequestDraft(val profile: String, val tag: String)
 @Serializable data class JobBoard(val projectId: String, val profiles: List<JobChoice>, val cases: List<JobChoice>,
-    val jobs: List<JobRow>) {
+    val jobs: List<JobRow>, val draft: RequestDraft? = null) {
+    fun draftInput(profile: String): JobInput? =
+        if (profile in setOf("api", "api-empty", "api-timeout") && profile != draft?.profile &&
+            profiles.any { it.id == profile }) JobInput("save_draft", profile) else null
     fun permits(profile: String, version: String) = profiles.any { it.id == profile } && cases.any { it.id == version }
 }
 
@@ -35,6 +39,15 @@ internal fun LazyListScope.executionList(state: WorkspaceState, model: Workspace
         var version by remember { mutableStateOf("") }
         Panel("Local profile") {
             board.profiles.forEach { Option(it.label, profile == it.id, enabled) { profile = it.id } }
+            board.profiles.firstOrNull { it.id == board.draft?.profile }?.let { saved ->
+                Secondary("Private draft · " + saved.label)
+                Action("Use saved request", enabled && profile != saved.id, { profile = saved.id }, secondary = true)
+            }
+            board.draftInput(profile)?.let { body ->
+                Secondary("Saving keeps the profile private to you in this project. It sends no request to the target.")
+                Action(if (board.draft == null) "Save API draft" else "Replace API draft", enabled,
+                    { model.execute(body, board.draft?.tag) }, secondary = true)
+            }
             Text("Approved case")
             if (board.cases.isEmpty()) Secondary("No eligible case. This fixture checks “Confirmation shows the order number”.")
             board.cases.forEach { Option(it.label, version == it.id, enabled) { version = it.id } }

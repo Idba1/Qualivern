@@ -498,6 +498,26 @@ def exercise():
             assert summary["sections"] and all(set(s) == {"key", "state", "figures"} for s in summary["sections"])
             assert all(term not in json.dumps(summary) for term in
                        ("Morgan", "Casey", "Jamie", "Timely confirmation", "@example.com", "Payment confirmation"))
+            # FR-M11.01: change a completed tester's role and save a draft without a case or job.
+            link("Members").click()
+            button("Edit access for Casey").click()
+            page.locator("#role").select_option("operator")
+            button("Save access").click()
+            page.locator("#role").wait_for(state="hidden")
+            button("Sign out").click()
+            visible("Sign in to Qualivern")
+            login(inputs["tester_password"], inputs["tester_email"])
+            page.get_by_text("Review workspace", exact=True).first.click()
+            link("Execution").click()
+            page.get_by_label("Local profile", exact=True).select_option("api")
+            button("Save API draft").click()
+            page.get_by_text("Private draft · API testing", exact=False).first.wait_for()
+            page.reload()
+            button("Use saved request").click()
+            assert page.locator("#fixture").input_value() == "api"
+            assert button("Queue run").is_disabled()
+            visible("No jobs yet.")
+            snapshot("request-draft")
             button("Sign out").click()
             visible("Sign in to Qualivern")
             assert not errors, errors
@@ -654,7 +674,13 @@ def run():
             assert recorders and all(row == (1, tester) for row in recorders), recorders
             assert db.scalar(select(m.MembershipRole.role).join(m.Membership).where(
                 m.Membership.user_id == tester, m.Membership.project_id == project_id,
-                m.MembershipRole.ended_at.is_(None), m.MembershipRole.role != "member")) == "tester"
+                m.MembershipRole.ended_at.is_(None), m.MembershipRole.role != "member")) == "operator"
+            assert db.scalar(select(m.MembershipRole.id).join(m.Membership).where(
+                m.Membership.user_id == tester, m.Membership.project_id == project_id,
+                m.MembershipRole.ended_at.is_not(None), m.MembershipRole.role == "tester"))
+            assert db.scalar(select(m.RequestDraft.profile).join(m.Membership).where(
+                m.Membership.user_id == tester, m.RequestDraft.project_id == project_id)) == "api"
+            assert db.scalar(select(m.Execution.id).where(m.Execution.project_id == project_id)) is None
             assert db.scalar(select(m.BaselineItem.requirement_version_id).join(m.Baseline).where(
                 m.Baseline.project_id == project_id, m.Baseline.superseded_at.is_(None))) is not None
             assert db.scalar(select(m.Clarification.id).where(m.Clarification.project_id == project_id))
@@ -682,7 +708,7 @@ def cleanup(engine, uid, *peers):
         cases = select(m.CaseVersion.id).where(m.CaseVersion.project_id.in_(projects))
         attempts = select(m.Validation.id).where(m.Validation.project_id.in_(projects))
         impacts = select(m.ImpactCheck.id).where(m.ImpactCheck.project_id.in_(projects))
-        for model in (m.Artifact, m.ReportSnapshot, m.Defect, m.StepResult, m.RunCase, m.TestRun, m.RegressionItem,
+        for model in (m.RequestDraft, m.Artifact, m.ReportSnapshot, m.Defect, m.StepResult, m.RunCase, m.TestRun, m.RegressionItem,
                       m.RegressionScope):
             db.query(model).filter(model.project_id.in_(projects)).delete(synchronize_session=False)
         db.query(m.ImpactLink).filter(m.ImpactLink.impact_id.in_(impacts)).delete(synchronize_session=False)

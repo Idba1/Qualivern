@@ -1,3 +1,9 @@
+# M11 - Save private API profile drafts without dispatch - 23 December 2026
+
+FR-M11.01 and OpenAPI 1.17 add one private profile choice per project operator on both clients. Replacing a saved choice needs its current version. Migration 0018 applied to development and test.
+
+PostgreSQL passed 160 migration-role and 153 runtime-role tests with seven expected skips. Web and Android each passed 42 tests. Both APKs and web built. Chrome passed 97 viewport checks on 33 screens, including restoring a saved request after reload. A separate connection verified no job existed. D6 permits only the three fixed API profiles. A draft stores no URL, credential, case or request payload and gives no authority to send. Human review pending.
+
 # M09 - Preserve reproduction independence after role changes - 23 December 2026
 
 The original operator cannot claim the reproduction by switching to tester, or receive it through reassignment. Both clients use the same action list.

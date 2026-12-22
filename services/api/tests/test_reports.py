@@ -72,7 +72,7 @@ def test_snapshots_never_change_and_distribution_is_refused(client, db, make_use
         refused = call(client, operation, expected=403, projectId=project, reportId=made["id"],
                        headers=write(s["reviewer"]), body={})
         assert refused.json()["code"] == code
-    assert db.scalar(select(func.count()).select_from(ReportSnapshot)) == 2
+    assert db.scalar(select(func.count()).select_from(ReportSnapshot).where(ReportSnapshot.project_id == project)) == 2
 
     # Replays return the first receipt instead of a second snapshot.
     headers = write(s["reader"])
@@ -80,7 +80,7 @@ def test_snapshots_never_change_and_distribution_is_refused(client, db, make_use
                  body={"template": "coverage"}).json()
     again = call(client, "createReportPreview", expected=201, projectId=project, headers=headers,
                  body={"template": "coverage"}).json()
-    assert first == again and db.scalar(select(func.count()).select_from(ReportSnapshot)) == 3
+    assert first == again and db.scalar(select(func.count()).select_from(ReportSnapshot).where(ReportSnapshot.project_id == project)) == 3
 
 
 def test_previews_need_a_baseline_and_membership(client, db, user, make_user):

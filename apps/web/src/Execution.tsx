@@ -4,7 +4,7 @@ import { label, Notice, PageTitle, useAccount, useResource, useWrite } from './u
 
 type Choice = { id: string; label: string }
 type Job = { id: string; title: string; state: string; tag: string; lines: string[]; actions: string[]; pictures: string[] }
-type Board = { projectId: string; profiles: Choice[]; cases: Choice[]; jobs: Job[] }
+type Board = { draft: { profile: string; tag: string } | null; projectId: string; profiles: Choice[]; cases: Choice[]; jobs: Job[] }
 
 export function Execution({ project }: { project: Project }) {
   const path = '/projects/' + project.id + '/execution'
@@ -23,6 +23,8 @@ export function Execution({ project }: { project: Project }) {
   }
   if (!resource) return fallback
   const data = resource.value
+  const saved = data.profiles.find(p => p.id === data.draft?.profile)
+  const canSave = ['api', 'api-empty', 'api-timeout'].includes(profile) && data.profiles.some(p => p.id === profile)
   if (data.projectId !== project.id) return <Notice>Project mismatch</Notice>
   return <>
     <PageTitle title="Execution" intro="Run reviewed checks on the local sample checkout. Refresh to see worker progress."/>
@@ -35,6 +37,19 @@ export function Execution({ project }: { project: Project }) {
           <option value="">Choose a profile</option>
           {data.profiles.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
         </select></div>
+      {saved && <div className="stack">
+        <p>Private draft · {saved.label}</p>
+        <button className="secondary fit" disabled={locked || saved.id === profile}
+          onClick={() => choose(saved.id)}>Use saved request</button>
+      </div>}
+      {canSave && <div className="stack">
+        <p>{data.profiles.find(p => p.id === profile)?.label}</p>
+        <p className="help-text">Saving keeps the profile private to you in this project. It sends no request to the target.</p>
+        <button className="secondary fit" disabled={locked || saved?.id === profile}
+          onClick={() => send({ action: 'save_draft', profile }, data.draft?.tag)}>
+          {saved ? 'Replace API draft' : 'Save API draft'}
+        </button>
+      </div>}
       <div className="field"><label htmlFor="approved">Approved case</label>
         <select id="approved" value={version} onChange={e => select(e.target.value)}>
           <option value="">Choose a case</option>
