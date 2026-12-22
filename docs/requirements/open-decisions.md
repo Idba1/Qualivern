@@ -164,3 +164,7 @@ Owner instruction in this session, local version 1. D4/D6 keep keys out of Git, 
 ## QA - Verify local summary downloads and isolate concurrent test assertions, 23 December 2026
 
 Owner instruction in this session, local version 1. D7 allows counts and provenance from the administrator’s own current snapshot only. No publication or credential delivery.
+
+## M09 - Preserve reproduction independence after role changes, 23 December 2026
+
+Owner instruction in this session, local version 1. D2 uses the project membership that requested execution when enforcing independence, including after a role change.

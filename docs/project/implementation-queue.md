@@ -54,9 +54,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **QA** Verify local summary downloads and isolate concurrent test assertions. The first concurrent run exposed four assertions counting unrelated browser records. After fixing them, 159 migration-role tests passed and 152 runtime-role tests passed with seven migration-only skips. Chrome passed 92 viewport checks across 32 screens. D7 allows counts and provenance from the administrator’s own current snapshot only. No publication or credential delivery.
 
+- **M09** Preserve reproduction independence after role changes. A PostgreSQL regression reproduced an erroneous HTTP 200 after a real membership change. After the fix, the role-switch referral and ordinary reassignment tests both passed under the runtime role. D2 uses the project membership that requested execution when enforcing independence, including after a role change.
+
 ## Next task
 
-Verify independent reproduction after membership changes, then finish the local handover.
+Complete FR-M11.01 draft persistence and check that saving an API configuration sends no traffic to the target.
 
 ## Prior sequence and dependencies
 

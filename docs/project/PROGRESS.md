@@ -1,3 +1,9 @@
+# M09 - Preserve reproduction independence after role changes - 23 December 2026
+
+The original operator cannot claim the reproduction by switching to tester, or receive it through reassignment. Both clients use the same action list.
+
+A PostgreSQL regression reproduced an erroneous HTTP 200 after a real membership change. After the fix, the role-switch referral and ordinary reassignment tests both passed under the runtime role. D2 uses the project membership that requested execution when enforcing independence, including after a role change. Human review pending.
+
 # QA - Verify local summary downloads and isolate concurrent test assertions - 23 December 2026
 
 Chrome checks the tester and administrator views, the actual saved file, its allowed fields and its audit attribution. The integration tests now scope project counts and compare pre-existing identities during simulated sign-in.

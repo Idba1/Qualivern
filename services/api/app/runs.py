@@ -21,7 +21,7 @@ from app import reviews, execution
 from app.auth import Db, current_user
 from app.core import Problem
 from app.models import (
-    Referral, Artifact, Assertion, Baseline, CaseAssessment, CaseDecision, CaseReview, CaseVersion, Defect, ImpactCheck, RegressionScope,
+    Attempt, Execution, Referral, Artifact, Assertion, Baseline, CaseAssessment, CaseDecision, CaseReview, CaseVersion, Defect, ImpactCheck, RegressionScope,
     ImpactReconciliation, Membership, Requirement, ReviewDecision, RunCase, StepResult, TestCase,
     TestRun, TestStep, User, Validation,
 )
@@ -376,6 +376,13 @@ def reassign_run(projectId: UUID, runId: UUID, payload: AssignmentInput, request
         raise Problem(409, "run_started")
     cases = [db.get(TestCase, entry.case_id) for entry in _run_cases(db, run)]
     assignee = _assignee(db, projectId, payload.assigneeId, cases, lambda _: "/assigneeId")
+    source_operator = db.scalar(select(Execution.requested_by).select_from(Referral)
+                                .join(Attempt, Attempt.id == Referral.attempt_id)
+                                .join(Execution, Execution.id == Attempt.job_id)
+                                .where(Referral.project_id == projectId, Referral.run_id == run.id))
+    if assignee.id == source_operator:
+        raise Problem(403, "tester_not_independent",
+                      errors=[{"pointer": "/assigneeId", "code": "tester_involved"}])
     if assignee.id != run.assigned_to:
         run.assigned_to = assignee.id
         run.version += 1

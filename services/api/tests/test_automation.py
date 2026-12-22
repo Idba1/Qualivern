@@ -227,9 +227,24 @@ def test_failure_referral_requires_independent_observation(client, db, fixture, 
         item, = board["jobs"]
         assert action in item["actions"]
         body = {"action": action, "jobId": queued.json()["id"]}
+        if action == "reproduce":
+            # A role change must not allow the original operator to reproduce their own referral.
+            owner = review_data[1]
+            path_to_member = url(project, "memberships", str(job.requested_by))
+            current = client.get(path_to_member, headers=owner)
+            changed = client.put(path_to_member, headers=write(owner, current.headers["etag"]),
+                                 json={"state": "active", "roles": ["member", "tester"]})
+            assert changed.status_code == 200
+            call(client, "executionCommand", projectId=project, headers=write(operator, item["tag"]),
+                 body=body, expected=403)
+            own, = client.get(path, headers=operator).json()["jobs"]
+            assert "reproduce" not in own["actions"]
         call(client, "executionCommand", projectId=project, headers=write(who, item["tag"]), body=body)
-    run_id = str(db.scalar(select(Referral.run_id)))
-    run = call(client, "getRun", projectId=project, runId=run_id, headers=tester).json()
+    run_id = str(db.scalar(select(Referral.run_id).where(Referral.attempt_id == aid)))
+    opened = call(client, "getRun", projectId=project, runId=run_id, headers=tester)
+    call(client, "reassignRun", projectId=project, runId=run_id, headers=write(tester, opened.headers["etag"]),
+         body={"assigneeId": str(job.requested_by)}, expected=403)
+    run = opened.json()
     assert run["sourceAttempt"] == str(aid) and run["totals"]["unrecorded"] == 1
     entry = run["cases"][0]
     failed = record(client, project, tester, run_id, entry["runCaseId"], entry["steps"][0]["stepId"],

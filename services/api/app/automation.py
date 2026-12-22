@@ -232,7 +232,7 @@ def view(db, job, member, roles):
             lines.append("Manual reproduction · " + db.get(TestRun, referral.run_id).code)
         elif referral:
             lines.append("Awaiting manual reproduction")
-            if "tester" in roles:
+            if "tester" in roles and member.id != job.requested_by:
                 actions.append("reproduce")
         elif member.id == job.requested_by and "operator" in roles:
             actions.append("refer")
@@ -382,7 +382,11 @@ def refer(db, actor, member, roles, payload, write, response):
     if not job or payload.caseVersionId or payload.profile or payload.reason:
         raise Problem(404, "job_not_found")
     opening = payload.action == "refer"
-    if (opening and ("operator" not in roles or job.requested_by != member.id)) or (not opening and "tester" not in roles):
+    if opening:
+        allowed = "operator" in roles and job.requested_by == member.id
+    else:
+        allowed = "tester" in roles and job.requested_by != member.id
+    if not allowed:
         raise Problem(403, "action_denied")
     if saved := write.replay(response):
         return saved

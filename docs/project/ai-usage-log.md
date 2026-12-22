@@ -251,3 +251,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 ## QA - Verify local summary downloads and isolate concurrent test assertions
 
 23 December 2026. Codex performed the owner-authorized local work. The first concurrent run exposed four assertions counting unrelated browser records. After fixing them, 159 migration-role tests passed and 152 runtime-role tests passed with seven migration-only skips. Chrome passed 92 viewport checks across 32 screens. D7 allows counts and provenance from the administrator’s own current snapshot only. No publication or credential delivery. No independent review inferred. Find this commit with git log --fixed-strings --grep="QA Verify local summary downloads and isolate concurrent test assertions".
+
+## M09 - Preserve reproduction independence after role changes
+
+23 December 2026. Codex performed the owner-authorized local work. A PostgreSQL regression reproduced an erroneous HTTP 200 after a real membership change. After the fix, the role-switch referral and ordinary reassignment tests both passed under the runtime role. D2 uses the project membership that requested execution when enforcing independence, including after a role change. No independent review inferred. Find this commit with git log --fixed-strings --grep="M09 Preserve reproduction independence after role changes".
