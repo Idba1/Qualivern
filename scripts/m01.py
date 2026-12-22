@@ -17,8 +17,7 @@ PROVIDER_KEYS = {f"QV_{name}_CLIENT_{part}" for name in ("GOOGLE", "GITHUB")
                  for part in ("ID", "SECRET")}
 
 
-def configure_providers(env):
-    """Only the server receives provider credentials. Environment overrides the private file."""
+def private_providers():
     path = ROOT / ".local/tls/oauth.json"
     try:
         values = json.loads(path.read_text(encoding="utf-8-sig")) if path.exists() else {}
@@ -27,6 +26,37 @@ def configure_providers(env):
             raise ValueError
     except (ValueError, OSError):
         sys.exit("Check the private OAuth settings file. Use only documented keys.")
+    return values
+
+
+def save_provider(provider):
+    from getpass import getpass
+    from tempfile import NamedTemporaryFile
+    if provider not in ("google", "github") or not sys.stdin.isatty():
+        sys.exit("Use an interactive terminal. Do not pass secrets as arguments.")
+    path = ROOT / ".local/tls/oauth.json"
+    if not path.parent.is_dir() or path.is_symlink():
+        sys.exit("Configure the private TLS directory first.")
+    values = private_providers()
+    print(f"Callback URL https://localhost:8443/api/v1/auth/oauth/{provider}/callback")
+    for name in ("ID", "SECRET"):
+        value = getpass(f"{provider} client {name.lower()} (hidden): ").strip()
+        if not 5 <= len(value) <= 1024 or not value.isascii() or not value.isprintable() or " " in value:
+            sys.exit("Invalid client settings. Nothing changed.")
+        values[f"QV_{provider.upper()}_CLIENT_{name}"] = value
+    with NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf8", delete=False) as temp:
+        json.dump(values, temp)
+    staging = Path(temp.name)
+    try:
+        staging.replace(path)
+    finally:
+        staging.unlink(missing_ok=True)
+    print("Settings saved. Restart the API and link this provider from Sign-in methods.")
+
+
+def configure_providers(env):
+    """Only the server receives provider credentials. Environment overrides the private file."""
+    values = private_providers()
     for key in PROVIDER_KEYS:
         value = os.environ.get(key, values.get(key, "")).strip()
         if value:
@@ -56,6 +86,8 @@ def run(env, *arguments):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    oauth = commands.add_parser("oauth", help="Save an OAuth client privately using hidden prompts")
+    oauth.add_argument("provider", choices=["google", "github"])
     migrate = commands.add_parser("migrate", help="Upgrade one local database to head")
     migrate.add_argument("target", choices=["test", "dev"])
     build = commands.add_parser("build-event", help="Build and sign the local checkout event for a project")
@@ -68,6 +100,9 @@ def main():
     assign = commands.add_parser("assign", help="Give a provisioned account base membership")
     assign.add_argument("project_id")
     args = parser.parse_args()
+    if args.command == "oauth":
+        save_provider(args.provider)
+        return
 
     for name in list(os.environ):
         if name.startswith("PG") or name in ("DATABASE_URL", "MIGRATION_DATABASE_URL"):

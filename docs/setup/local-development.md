@@ -110,3 +110,15 @@ The mobile inventory is empty by default. Only on a dedicated authorized, alread
 ## Local build inbox
 
 After starting the API once, run `python scripts/m01.py build-event PROJECT_UUID` from the tool shell on main with a clean web tree. The command builds the web bundle offline and signs the project, repository, commit, branch, pipeline and bundle digest. A project integrator can bind that event to an approved checkout check from Execution. Repeated delivery resolves to one job. Removing the private per-project manifest from .local/tls or replacing it invalidates outstanding dispatch authority. The synthetic downstream test checks the fixture only. It cannot attest that the whole product works or release any build.
+
+
+## Provider setup
+
+Email/password uses explicitly provisioned identities. Use `python scripts/m01.py provision` in a private terminal. Sign in first and link each provider from Sign-in methods. Email matching never enrolls an account. OAuth clients must be registered for this local service before the provider buttons become usable.
+
+| Provider | Exact callback | Hidden credential prompt |
+|---|---|---|
+| Google web client | `https://localhost:8443/api/v1/auth/oauth/google/callback` | `python scripts/m01.py oauth google` |
+| GitHub OAuth app | `https://localhost:8443/api/v1/auth/oauth/github/callback` | `python scripts/m01.py oauth github` |
+
+Use the protected TLS directory on the service machine. Both prompts are hidden. The command updates only the chosen provider in ignored `.local/tls/oauth.json` under the directory's private ACL. Environment overrides take precedence. Restart the service after changes. Do not paste secrets into chat, shell arguments, the browser client, APK, screenshots or project files.

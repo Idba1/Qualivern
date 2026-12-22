@@ -231,3 +231,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 ## M04 - Persist pending validator outages and require explicit revalidation
 
 22 December 2026. Codex implemented and checked the local owner request. Ten runtime validation tests, ten web case tests, typecheck and Android unit suite passed. D3 no semantic clearance on outage or automatic resubmission. M05 rejects pending review submissions. No human approval inferred. Commit via `git log -1 --grep="^M04 "`.
+
+## M01 - Add hidden local OAuth configuration and verify provider boundaries
+
+22 December 2026. Codex implemented and checked the local owner request. Fourteen runtime tests passed using synthetic credentials. No OAuth file or client settings. GitHub CLI status 1, no gcloud CLI. Browser host unavailable and Chrome activation failed twice. D2 existing identities only. Live sign-in needs provider registration, hidden credential entry and owner linking. No credentials in Git. No human approval inferred. Commit via `git log -1 --grep="^M01 "`.

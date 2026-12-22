@@ -1,3 +1,9 @@
+# M01 - Add hidden local OAuth configuration and verify provider boundaries - 22 December 2026
+
+The oauth subcommand atomically stores Google or GitHub settings in the private ignored TLS directory. The existing account link, password and native handoff flows remain intact.
+
+Fourteen runtime tests passed using synthetic credentials. No OAuth file or client settings. GitHub CLI status 1, no gcloud CLI. Browser host unavailable and Chrome activation failed twice. D2 existing identities only. Live sign-in needs provider registration, hidden credential entry and owner linking. No credentials in Git. Human review pending.
+
 # M04 - Persist pending validator outages and require explicit revalidation - 22 December 2026
 
 Timeouts and connection failures now record a blocking pending finding. Both clients explain the retry. A new validation preserves prior history.

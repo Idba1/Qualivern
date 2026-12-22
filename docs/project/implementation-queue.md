@@ -44,9 +44,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **M04** Persist pending validator outages and require explicit revalidation. Ten runtime validation tests, ten web case tests, typecheck and Android unit suite passed. D3 no semantic clearance on outage or automatic resubmission. M05 rejects pending review submissions.
 
+- **M01** Add hidden local OAuth configuration and verify provider boundaries. Fourteen runtime tests passed using synthetic credentials. No OAuth file or client settings. GitHub CLI status 1, no gcloud CLI. Browser host unavailable and Chrome activation failed twice. D2 existing identities only. Live sign-in needs provider registration, hidden credential entry and owner linking. No credentials in Git.
+
 ## Next task
 
-M01 private configuration and cross-module QA.
+Reconcile contracts, worker tests and full regression.
 
 ## Prior sequence and dependencies
 

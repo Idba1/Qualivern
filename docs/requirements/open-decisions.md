@@ -144,3 +144,7 @@ Owner instruction in this session, local version 1. D7 local-only, no publicatio
 ## M04 - local engineering scope, 22 December 2026
 
 Owner instruction in this session, local version 1. D3 no semantic clearance on outage or automatic resubmission. M05 rejects pending review submissions. Disable the local route or dispatcher to roll back. Retain history.
+
+## M01 - local engineering scope, 22 December 2026
+
+Owner instruction in this session, local version 1. D2 existing identities only. Live sign-in needs provider registration, hidden credential entry and owner linking. No credentials in Git. Disable the local route or dispatcher to roll back. Retain history.
