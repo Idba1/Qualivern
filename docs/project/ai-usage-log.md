@@ -239,3 +239,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 ## QA - Exercise real dispatch and restrict screenshot retrieval
 
 22 December 2026. Codex implemented and checked the local owner request. 157 migrator tests passed. Web suite 41 passed. Android 41 unit tests and lint passed. Chrome workflow verified commit visibility, logout and the execution view at five widths. D4 screenshots restricted to active execution, tester and reviewer grants. No production evidence. No human approval inferred. Commit via `git log -1 --grep="^QA "`.
+
+## M09 - Refer worker failures for independent manual reproduction
+
+22 December 2026. Codex implemented and checked the local owner request. Two targeted PostgreSQL checks passed. The full suite passed 158 under the migration role and 151 under the runtime role with seven skips. Web build, 41 web tests, Android debug builds, unit tests and lint completed. D2/D4 keep reproduction independent. A worker cannot file a defect or supply human observations. No human approval inferred. Commit via `git log -1 --grep="^M09 "`.

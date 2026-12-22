@@ -146,6 +146,7 @@ export function RunDetail({ project, runId }: { project: Project; runId: string 
     <PageTitle title={run.code} intro={`Assigned to ${name(run.assignee)} by ${name(run.requestedBy)} on baseline ${run.baseline.sequence}.`}>
       <RunTag state={run.state} outcome={run.outcome}/>
     </PageTitle>
+    {run.sourceAttempt && <p className="help" style={{overflowWrap:'anywhere'}}>Reproduce the failure from <Link to={base(project) + '/execution'}>attempt {run.sourceAttempt}</Link>. Record only what you observe.</p>}
     {run.scope && <p className="help">Regression run for <Link to={base(project) + '/regression/' + run.scope.id}>{run.scope.code}</Link>.</p>}
     {!run.baseline.current && run.state !== 'completed' &&
       <Notice>A newer baseline replaced this run's baseline. Steps can no longer be recorded.</Notice>}

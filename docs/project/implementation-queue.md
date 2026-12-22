@@ -48,9 +48,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **QA** Exercise real dispatch and restrict screenshot retrieval. 157 migrator tests passed. Web suite 41 passed. Android 41 unit tests and lint passed. Chrome workflow verified commit visibility, logout and the execution view at five widths. D4 screenshots restricted to active execution, tester and reviewer grants. No production evidence.
 
+- **M09** Refer worker failures for independent manual reproduction. Two targeted PostgreSQL checks passed. The full suite passed 158 under the migration role and 151 under the runtime role with seven skips. Web build, 41 web tests, Android debug builds, unit tests and lint completed. D2/D4 keep reproduction independent. A worker cannot file a defect or supply human observations.
+
 ## Next task
 
-Complete operator referral and repeat runtime regression.
+Verify local build-event issuance, report delivery in Chrome and the final handover.
 
 ## Prior sequence and dependencies
 

@@ -11,7 +11,7 @@ from app import execution as queue, reviews, lab, pipeline
 from app.auth import Db
 from app.core import Problem, audit
 from app.models import (Artifact, Assertion, AssertionSource, Attempt, CaseVersion, Execution,
-                        Membership, Repair, TestCase, TestStep, User)
+                        Membership, Repair, Referral, TestCase, TestStep, User)
 from app.protocol import Write, digest, check_version, tag
 from app.runs import Actor, _current_baseline, _involved
 from app.validations import lock_baseline
@@ -34,7 +34,7 @@ PROFILES = {
 
 class Command(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    action: Literal["queue", "cancel", "retry", "reserve", "release", "approve", "reject", "verify", "regression_web", "regression_api"]
+    action: Literal["queue", "cancel", "retry", "reserve", "release", "approve", "reject", "verify", "regression_web", "regression_api", "refer", "reproduce"]
     reason: str | None = Field(default=None, max_length=500)
     profile: str | None = None
     caseVersionId: UUID | None = None
@@ -225,6 +225,17 @@ def view(db, job, member, roles):
         lines.append("Synthetic checkout dependency only · release withheld")
     if job.profile == "web-verify":
         lines.append("Original job " + job.binding["original"])
+    if history and history[-1].outcome == "failed" and job.state == "completed":
+        referral = db.scalar(select(Referral).where(Referral.attempt_id == history[-1].id))
+        if referral and referral.run_id:
+            from app.models import TestRun
+            lines.append("Manual reproduction · " + db.get(TestRun, referral.run_id).code)
+        elif referral:
+            lines.append("Awaiting manual reproduction")
+            if "tester" in roles:
+                actions.append("reproduce")
+        elif member.id == job.requested_by and "operator" in roles:
+            actions.append("refer")
     if candidate(job, history):
         repair = db.scalar(select(Repair).where(Repair.source_id == job.id))
         lines.extend(["#pay absent · #pay-now uniquely matches Confirm payment",
@@ -281,6 +292,8 @@ def board(projectId: UUID, db: Db, actor: Actor):
 def command(projectId: UUID, payload: Command, request: Request, response: Response, db: Db, actor: Actor):
     _, member, roles = _member(db, actor, projectId, write=True)
     write = Write(db, request, actor, payload)
+    if payload.action in ("refer", "reproduce"):
+        return refer(db, actor, member, roles, payload, write, response)
     if payload.action.startswith("regression_"):
         if "operator" not in roles or payload.caseVersionId or payload.profile or payload.reason:
             raise Problem(403, "action_denied")
@@ -360,6 +373,40 @@ def picture(projectId: UUID, pictureId: UUID, request: Request, db: Db, actor: A
     data = queue.reveal(item)
     audit(db, request, "artifact.read", actor_id=actor.id, project_id=projectId, subject_id=item.id)
     return {"png": base64.b64encode(data).decode()}
+
+
+def refer(db, actor, member, roles, payload, write, response):
+    from app import runs
+    job = db.scalar(select(Execution).where(Execution.id == payload.jobId,
+                    Execution.project_id == member.project_id).with_for_update())
+    if not job or payload.caseVersionId or payload.profile or payload.reason:
+        raise Problem(404, "job_not_found")
+    opening = payload.action == "refer"
+    if (opening and ("operator" not in roles or job.requested_by != member.id)) or (not opening and "tester" not in roles):
+        raise Problem(403, "action_denied")
+    if saved := write.replay(response):
+        return saved
+    check_version(write.match, etag(job))
+    history = queue.attempts(db, job)
+    case, _ = approved(db, job.project_id, job.case_version_id, actor)
+    if (job.baseline_id != _current_baseline(db, job.project_id) or job.state != "completed"
+            or not history or history[-1].outcome != "failed"):
+        raise Problem(409, "source_changed")
+    attempt = history[-1]
+    referral = db.scalar(select(Referral).where(Referral.attempt_id == attempt.id))
+    if opening and not referral:
+        db.add(Referral(project_id=job.project_id, attempt_id=attempt.id))
+    elif not opening and referral and not referral.run_id:
+        assignee = runs._assignee(db, job.project_id, member.id, [case], lambda _: "/jobId")
+        run = runs.assign(db, job.project_id, member, assignee, [db.get(CaseVersion, job.case_version_id)], [case])
+        referral.run_id = run.id
+        audit(db, write.request, "run.created", actor_id=actor.id, project_id=job.project_id, subject_id=run.id)
+    else:
+        raise Problem(409, "transition_denied")
+    job.version += 1
+    db.flush()
+    return write.finish(response, "execution." + payload.action, job, {"id": str(job.id)},
+                        kind="execution", project_id=member.project_id, etag=etag(job))
 
 
 def main():

@@ -21,7 +21,7 @@ from app import reviews, execution
 from app.auth import Db, current_user
 from app.core import Problem
 from app.models import (
-    Artifact, Assertion, Baseline, CaseAssessment, CaseDecision, CaseReview, CaseVersion, Defect, ImpactCheck, RegressionScope,
+    Referral, Artifact, Assertion, Baseline, CaseAssessment, CaseDecision, CaseReview, CaseVersion, Defect, ImpactCheck, RegressionScope,
     ImpactReconciliation, Membership, Requirement, ReviewDecision, RunCase, StepResult, TestCase,
     TestRun, TestStep, User, Validation,
 )
@@ -201,6 +201,7 @@ def _body(db, run, membership):
             # M09. The open defect drafted from the current result, if any.
             step["defect"] = defects.get(step_attempts[-1].id) if (step_attempts := step["_attempts"]) else None
             del step["_attempts"]
+    source = db.scalar(select(Referral.attempt_id).where(Referral.run_id == run.id))
     open_ = run.state in OPEN and run.baseline_id == current
     return {
         "id": str(run.id), "code": run.code, "channel": run.channel, "state": run.state, "outcome": run.outcome,
@@ -217,7 +218,7 @@ def _body(db, run, membership):
                    # M09. The assignee drafts defects from failed steps while the baseline is current.
                    "canReport": baseline.id == current and membership.id == run.assigned_to},
         "cases": cases,
-        "evidence": "status_receipt",
+        "evidence": "status_receipt", "sourceAttempt": str(source) if source else None,
     }
 
 
@@ -335,17 +336,22 @@ def create_run(projectId: UUID, payload: RunInput, request: Request, response: R
     if len({case.id for case in cases}) != len(cases):
         raise Problem(422, "duplicate_case", errors=[{"pointer": "/caseVersionIds", "code": "duplicate"}])
     assignee = _assignee(db, projectId, payload.assigneeId, cases, lambda index: f"/caseVersionIds/{index}")
+    run = assign(db, projectId, membership, assignee, versions, cases, payload.scopeId)
+    return _finish(write, response, db, "run.created", run, membership, created=True)
+
+
+def assign(db, projectId, membership, assignee, versions, cases, scope_id=None):
     db.execute(select(func.pg_advisory_xact_lock(
         int.from_bytes(bytes.fromhex(digest("run-code", projectId))[:8], signed=True))))
     count = db.scalar(select(func.count()).select_from(TestRun).where(TestRun.project_id == projectId))
     run = TestRun(id=uuid4(), project_id=projectId, code=f"RUN-{count + 1}",
                   baseline_id=_current_baseline(db, projectId), requested_by=membership.id,
-                  assigned_to=assignee.id, scope_id=payload.scopeId)
+                  assigned_to=assignee.id, scope_id=scope_id)
     db.add(run)
     db.flush()
     db.add_all(RunCase(project_id=projectId, run_id=run.id, case_id=case.id, case_version_id=version.id,
                        ordinal=index) for index, (case, version) in enumerate(zip(cases, versions), start=1))
-    return _finish(write, response, db, "run.created", run, membership, created=True)
+    return run
 
 
 def _open(db, project_id, run):

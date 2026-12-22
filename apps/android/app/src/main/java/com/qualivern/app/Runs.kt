@@ -79,7 +79,7 @@ data class Run(
     val id: String, val code: String, val channel: String, val state: String, val outcome: String?,
     val baseline: RunBaseline, val requestedBy: RunPerson, val assignee: RunPerson, val createdAt: String,
     val finishedAt: String?, val totals: RunTotals, val summary: RunOutcomeSummary?, val viewer: RunViewer,
-    val cases: List<RunCase>, val evidence: String, val scope: RunScopeLink?,
+    val cases: List<RunCase>, val evidence: String, val scope: RunScopeLink?, val sourceAttempt: String? = null,
 )
 
 @Serializable
@@ -163,6 +163,7 @@ internal fun RunDetails(state: WorkspaceState, model: WorkspaceModel) {
     val current = state.run ?: return
     val run = current.value
     Panel(run.code) {
+        run.sourceAttempt?.let { Secondary("Reproduce the failure from attempt $it. Record only what you observe.") }
         Text("${label(run.state, run.outcome)} • assigned to ${name(run.assignee)} by ${name(run.requestedBy)} " +
             "on baseline ${run.baseline.sequence}")
         if (!run.baseline.current && run.state != "completed")

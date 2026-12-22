@@ -22,7 +22,7 @@ from sqlalchemy import func, select
 from app.auth import Db, current_user
 from app.core import Problem
 from app.models import (
-    Artifact, CaseVersion, Defect, RunCase, StepResult, TestCase, TestRun, TestStep, User,
+    Referral, Artifact, CaseVersion, Defect, RunCase, StepResult, TestCase, TestRun, TestStep, User,
 )
 from app.protocol import Page, Write, check_version, digest, tag
 from app.requirements import _replay
@@ -177,6 +177,9 @@ def _reproduction(db, result):
     steps = db.scalars(select(TestStep).where(TestStep.case_version_id == version.id,
                                              TestStep.ordinal <= failed.ordinal).order_by(TestStep.ordinal)).all()
     lines = [f"Preconditions: {version.preconditions}"] if version.preconditions else []
+    attempt = db.scalar(select(Referral.attempt_id).where(Referral.run_id == result.run_id))
+    if attempt:
+        lines.insert(0, f"Reproduction of worker attempt {attempt}")
     for step in steps:
         data = ", ".join(f"{item['name']} = {item['value']}" for item in step.test_data or [])
         lines.append(f"{step.ordinal}. {step.action}" + (f" ({data})" if data else ""))

@@ -118,7 +118,7 @@ def test_repair_is_separate_and_requires_human_decision(client, db, fixture, rev
     assert client.post(path, headers=write(reader, item["tag"]), json=decision).status_code == 403
     assert client.post(path, headers=write(reviewer, item["tag"]), json=decision).status_code == 200
     accepted, = client.get(path, headers=operator).json()["jobs"]
-    assert accepted["actions"] == ["verify"] and accepted["state"] == "completed"
+    assert set(accepted["actions"]) == {"verify","refer"} and accepted["state"] == "completed"
     check = client.post(path, headers=write(operator, accepted["tag"]), json=verify)
     assert check.status_code == 200 and check.json()["id"] != source
     jid, aid, cmd = execution.claim(db, automation.authorize)
@@ -205,3 +205,34 @@ def test_actual_dispatch_and_protected_screenshot(client, db, fixture, monkeypat
     assert client.get(route, headers=reader).status_code == 403
     assert client.get(route, headers=operator).json()["png"].startswith("iVBOR")
     assert not execution.dispatch(automation.authorize, automation.validate, db.get_bind())
+
+
+def test_failure_referral_requires_independent_observation(client, db, fixture, review_data, make_user):
+    from tests.test_runs import add_tester, record
+    from tests.test_defects import draft
+    from tests.test_m01_contract import call
+    from app.models import Referral
+    from sqlalchemy import select
+    path, operator, _, version = fixture
+    project = review_data[0]
+    _, tester = add_tester(client, db, project, make_user)
+    queued = client.post(path, headers=write(operator), json=dict(action="queue", profile="api-empty", caseVersionId=version))
+    jid, aid, cmd = execution.claim(db, automation.authorize)
+    job, attempt = execution.current(db, jid, aid)
+    outcome, observed, _ = automation.validate(cmd, execution.launch(cmd, lambda: False))
+    execution.finish(db, job, attempt, outcome, observed)
+    db.commit()
+    for action, who in [("refer", operator), ("reproduce", tester)]:
+        board = call(client, "executionBoard", headers=who, projectId=project).json()
+        item, = board["jobs"]
+        assert action in item["actions"]
+        body = {"action": action, "jobId": queued.json()["id"]}
+        call(client, "executionCommand", projectId=project, headers=write(who, item["tag"]), body=body)
+    run_id = str(db.scalar(select(Referral.run_id)))
+    run = call(client, "getRun", projectId=project, runId=run_id, headers=tester).json()
+    assert run["sourceAttempt"] == str(aid) and run["totals"]["unrecorded"] == 1
+    entry = run["cases"][0]
+    failed = record(client, project, tester, run_id, entry["runCaseId"], entry["steps"][0]["stepId"],
+                    status="failed", actual="Confirmed missing number").json()
+    defect = draft(client, project, tester, failed["cases"][0]["steps"][0]["result"]["id"]).json()
+    assert defect["state"] == "draft" and str(aid) in defect["reproduction"]

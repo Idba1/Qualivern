@@ -152,3 +152,7 @@ Owner instruction in this session, local version 1. D2 existing identities only.
 ## QA - local engineering scope, 22 December 2026
 
 Owner instruction in this session, local version 1. D4 screenshots restricted to active execution, tester and reviewer grants. No production evidence. Disable the local route or dispatcher to roll back. Retain history.
+
+## M09 - local engineering scope, 22 December 2026
+
+Owner instruction in this session, local version 1. D2/D4 keep reproduction independent. A worker cannot file a defect or supply human observations. Disable the local route or dispatcher to roll back. Retain history.

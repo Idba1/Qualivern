@@ -262,7 +262,7 @@ export type Run = { id: string; code: string; channel: 'manual'; state: RunState
   createdAt: string; finishedAt: string | null; totals: RunTotals
   summary: { totals: RunTotals; unresolved: { caseCode: string; runCaseId: string; stepId: string; step: number
     status: 'failed' | 'blocked' | 'skipped' | 'unrecorded' }[] } | null
-  viewer: { canRecord: boolean; canReassign: boolean; canReport: boolean }; cases: RunCase[]; evidence: 'disabled' | 'status_receipt'
+  viewer: { canRecord: boolean; canReassign: boolean; canReport: boolean }; cases: RunCase[]; sourceAttempt?: string | null; evidence: 'disabled' | 'status_receipt'
   scope: { id: string; code: string } | null }
 
 // M09 defect reports. AI wording waits for D3 and evidence files for D4.

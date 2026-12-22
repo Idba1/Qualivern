@@ -1,3 +1,9 @@
+# M09 - Refer worker failures for independent manual reproduction - 22 December 2026
+
+Migration 0017 ties an operator referral to one failed attempt. A tester starts a blank M07 run from that referral, records an observation and may then draft a linked defect on either client.
+
+Two targeted PostgreSQL checks passed. The full suite passed 158 under the migration role and 151 under the runtime role with seven skips. Web build, 41 web tests, Android debug builds, unit tests and lint completed. D2/D4 keep reproduction independent. A worker cannot file a defect or supply human observations. Human review pending.
+
 # QA - Exercise real dispatch and restrict screenshot retrieval - 22 December 2026
 
 Contract 1.16 covers the shared board, commands and protected screenshots. Real Chrome runs through the dispatcher and fails a synthetic checkout. Worker loss remains interrupted while cancelling unless termination is acknowledged.

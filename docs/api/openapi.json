@@ -6924,7 +6924,9 @@
                       "reject",
                       "verify",
                       "regression_web",
-                      "regression_api"
+                      "regression_api",
+                      "refer",
+                      "reproduce"
                     ]
                   },
                   "profile": {
@@ -12877,6 +12879,17 @@
                   "code"
                 ],
                 "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sourceAttempt": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uuid"
               },
               {
                 "type": "null"

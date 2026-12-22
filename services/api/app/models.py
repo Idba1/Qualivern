@@ -1034,3 +1034,14 @@ class BuildReceipt(Base):
         ForeignKeyConstraint(["project_id", "job_id"], ["executions.project_id", "executions.id"]),
         UniqueConstraint("project_id", "event_key"),
     )
+
+
+class Referral(Base):
+    __tablename__ = "failure_referrals"
+    project_id: Mapped[UUID]
+    attempt_id: Mapped[UUID] = mapped_column(unique=True)
+    run_id: Mapped[UUID | None] = mapped_column(unique=True)
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "attempt_id"], ["execution_attempts.project_id", "execution_attempts.id"]),
+        ForeignKeyConstraint(["project_id", "run_id"], ["test_runs.project_id", "test_runs.id"]),
+    )
