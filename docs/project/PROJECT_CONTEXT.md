@@ -28,6 +28,8 @@ Remote HEAD da512e0 at entry. The owner's local development authorization supers
 
 - **D3** A fixture adapter and Gemini JSON envelope adapter support clarification, edge ideas, assertion advice and wording in synthetic integration tests. The adapter checks citation, purpose, response bounds and failure state. No transport wired to project records.
 
+- **M12** The execution board lists compatible scope revisions. Operators choose web or API. The dispatcher rechecks all inclusions and comparison uses observed results and same-channel predecessors.
+
 ## QV-003 • local setup verified
 
 Use the [local development guide](../setup/local-development.md) before running commands. The checkout contains blank web and Android clients, a route-free FastAPI shell, one empty Alembic history and setup scripts. The two local databases run on a private loopback cluster. The machine defaults and existing database services serve other work. Keep local tools, credentials and data out of Git. No product features, shared-service changes, design edits, billing, publication or remote writes are authorized by the setup request.

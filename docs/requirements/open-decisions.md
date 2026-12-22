@@ -128,3 +128,7 @@ Owner instruction in this session, local version 1. D4 retains original step his
 ## D3 - local engineering scope, 22 December 2026
 
 Owner instruction in this session, local version 1. D3 no approved free credentials or handling policy. Live M02, M03, M04 and M09 advice unavailable. Independent decisions remain mandatory. Disable the local route or dispatcher to roll back. Retain history.
+
+## M12 - local engineering scope, 22 December 2026
+
+Owner instruction in this session, local version 1. D6 local compatible checks only. No automatic pass from selection. Disable the local route or dispatcher to roll back. Retain history.

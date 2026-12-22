@@ -22,10 +22,11 @@ from app import reviews
 from app.auth import Db, current_user
 from app.core import Problem
 from app.models import (
+    Attempt, Execution,
     Baseline, BaselineItem, CaseVersion, ImpactCheck, RegressionItem, RegressionScope, Requirement, RunCase,
     StepResult, TestCase, TestRun, TestStep, User,
 )
-from app.protocol import Page, Write, digest, tag
+from app.protocol import Page, Write, digest, tag, check_version
 from app.requirements import _contributors, _replay
 from app.runs import _current_baseline
 from app.validations import _names, lock_baseline
@@ -148,6 +149,28 @@ def _comparison(db, scope, items, baseline):
     current = _observed(db, finished.where(TestRun.scope_id == scope.id))
     previous = _observed(db, finished.where(TestRun.baseline_id == baseline.predecessor_id)) \
         if baseline.predecessor_id else {}
+    # Compare automation only against a matching channel. A manual observation is not its baseline.
+    jobs = db.execute(select(Execution, Attempt).join(Attempt).where(
+        Execution.project_id == scope.project_id, Execution.baseline_id == baseline.id,
+        Execution.binding["scope"].astext == str(scope.id), Execution.state.in_(("completed", "incomplete")),
+        Attempt.finished.is_not(None)).order_by(Attempt.finished, Attempt.id))
+    for job, result in jobs:
+        prior = current.get(job.case_id)
+        if prior and prior["runCode"].startswith("RUN-") and db.get(TestRun, UUID(prior["runId"])).finished_at > result.finished:
+            continue
+        def observation(entry, attempt):
+            return dict(runId=str(entry.id), runCode=entry.profile + "-" + str(entry.id)[:8],
+                        caseVersionId=str(entry.case_version_id), outcome=attempt.outcome)
+        current[job.case_id] = observation(job, result)
+        previous.pop(job.case_id, None)
+        if baseline.predecessor_id:
+            before = db.execute(select(Execution, Attempt).join(Attempt).where(
+                Execution.project_id == scope.project_id, Execution.baseline_id == baseline.predecessor_id,
+                Execution.profile == job.profile, Execution.case_id == job.case_id,
+                Execution.state == "completed", Attempt.outcome.in_(("passed", "failed")))
+                .order_by(Attempt.finished.desc()).limit(1)).first()
+            if before:
+                previous[job.case_id] = observation(*before)
     rows, totals = [], {"included": 0, "observed": 0, "passed": 0, "failed": 0, "incomplete": 0, "unobserved": 0,
                         "regressed": 0, "fixed": 0, "new": 0}
     for item in items:
@@ -311,3 +334,39 @@ def create_scope(projectId: UUID, payload: ScopeInput, request: Request, respons
     return write.finish(response, "regression.scope_frozen", _receipt(scope), body, kind="regression-scope",
                         project_id=projectId, created=True, etag=_tag(scope),
                         location=f"/api/v1/projects/{projectId}/regression-scopes/{scope.id}")
+
+
+def automated_scopes(db, project_id, compatible):
+    scopes = db.scalars(select(RegressionScope).where(RegressionScope.project_id == project_id,
+        RegressionScope.baseline_id == _current_baseline(db, project_id)))
+    for scope in scopes:
+        versions = sorted(str(v) for v in included_versions(db, scope))
+        if versions and set(versions) <= compatible:
+            yield dict(id=str(scope.id), title="Regression · " + scope.code, state="selected", tag=_tag(scope),
+                       pictures=[], actions=["regression_web", "regression_api"], lines=versions)
+
+
+def dispatch_scope(db, actor, member, payload, write, response):
+    from app import automation, execution
+    lock_baseline(db, member.project_id)
+    scope = load_scope(db, member.project_id, payload.jobId)
+    check_version(write.match, _tag(scope))
+    if scope.baseline_id != _current_baseline(db, member.project_id):
+        raise Problem(409, "scope_invalidated")
+    versions = sorted(included_versions(db, scope))
+    profile = payload.action.removeprefix("regression_")
+    if not versions or profile not in automation.PROFILES:
+        raise Problem(409, "scope_invalidated")
+    execution.admit(db, len(versions))
+    group = uuid4()
+    for version in versions:
+        case, check = automation.approved(db, member.project_id, version, actor)
+        job = Execution(id=uuid4(), project_id=member.project_id, requested_by=member.id, profile=profile,
+                        baseline_id=scope.baseline_id, case_id=case.id, case_version_id=version,
+                        binding=dict(scope=str(scope.id), group=str(group), policy=execution.POLICY,
+                                     title=f"{scope.code} · {case.code} · {profile}", check=check))
+        db.add(job)
+        execution.event(db, job, "regression.queued")
+    db.flush()
+    return write.finish(response, "regression.dispatched", job, {"id": str(group)}, kind="execution",
+                        project_id=member.project_id, etag=automation.etag(job))

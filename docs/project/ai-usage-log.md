@@ -215,3 +215,7 @@ Local date 20 December 2026. Claude Code, Claude Opus 5.5. The main session wrot
 ## D3 - Validate synthetic provider advice separately from deterministic findings
 
 22 December 2026. Codex implemented and checked the local owner request. Fifteen adapter and validator tests passed including withholding, malformed output, timeout and stale evidence. D3 no approved free credentials or handling policy. Live M02, M03, M04 and M09 advice unavailable. Independent decisions remain mandatory. No human approval inferred. Commit via `git log -1 --grep="^D3 "`.
+
+## M12 - Queue frozen web and API regression scopes atomically
+
+22 December 2026. Codex implemented and checked the local owner request. Four runtime regression tests passed including a real loopback attempt and rejection of extra scope input. D6 local compatible checks only. No automatic pass from selection. No human approval inferred. Commit via `git log -1 --grep="^M12 "`.

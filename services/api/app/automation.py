@@ -34,7 +34,7 @@ PROFILES = {
 
 class Command(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    action: Literal["queue", "cancel", "retry", "reserve", "release", "approve", "reject", "verify"]
+    action: Literal["queue", "cancel", "retry", "reserve", "release", "approve", "reject", "verify", "regression_web", "regression_api"]
     reason: str | None = Field(default=None, max_length=500)
     profile: str | None = None
     caseVersionId: UUID | None = None
@@ -85,6 +85,13 @@ def authorize(db, job):
     if (case.id != job.case_id or _current_baseline(db, job.project_id) != job.baseline_id
             or binding != job.binding["check"] or job.binding["policy"] != queue.POLICY):
         raise Problem(409, "source_changed")
+    if "scope" in job.binding:
+        from app.regression import included_versions, load_scope
+        scope = load_scope(db, job.project_id, UUID(job.binding["scope"]))
+        versions = included_versions(db, scope)
+        if (scope.baseline_id != job.baseline_id or job.case_version_id not in versions
+                or not versions.issubset(set(db.scalars(reviews.approved_versions(job.project_id))))):
+            raise Problem(409, "scope_invalidated")
     if role(job.profile) == "integrator":
         if pipeline.read(job.project_id) != job.binding["event"]:
             raise Problem(403, "connector_disabled")
@@ -255,6 +262,9 @@ def board(projectId: UUID, db: Db, actor: Actor):
             case = db.get(TestCase, version.case_id)
             if compatible(db, version) and actor.id not in _involved(db, case):
                 cases.append(dict(id=str(version.id), label=f"{case.code} · r{version.revision} · {version.title}"))
+    if "operator" in roles:
+        from app.regression import automated_scopes
+        controls.extend(automated_scopes(db, projectId, {item["id"] for item in cases}))
     jobs = db.scalars(select(Execution).where(Execution.project_id == projectId)
                       .order_by(Execution.created_at.desc(), Execution.id.desc()))
     return dict(projectId=str(projectId), profiles=options, cases=cases,
@@ -265,6 +275,11 @@ def board(projectId: UUID, db: Db, actor: Actor):
 def command(projectId: UUID, payload: Command, request: Request, response: Response, db: Db, actor: Actor):
     _, member, roles = _member(db, actor, projectId, write=True)
     write = Write(db, request, actor, payload)
+    if payload.action.startswith("regression_"):
+        if "operator" not in roles or payload.caseVersionId or payload.profile or payload.reason:
+            raise Problem(403, "action_denied")
+        from app.regression import dispatch_scope
+        return write.replay(response) or dispatch_scope(db, actor, member, payload, write, response)
     if payload.action in ("approve", "reject", "verify"):
         return repair_action(db, actor, member, roles, payload, write, response)
     if payload.reason is not None:

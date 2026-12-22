@@ -1,3 +1,9 @@
+# M12 - Queue frozen web and API regression scopes atomically - 22 December 2026
+
+The execution board lists compatible scope revisions. Operators choose web or API. The dispatcher rechecks all inclusions and comparison uses observed results and same-channel predecessors.
+
+Four runtime regression tests passed including a real loopback attempt and rejection of extra scope input. D6 local compatible checks only. No automatic pass from selection. Human review pending.
+
 # D3 - Validate synthetic provider advice separately from deterministic findings - 22 December 2026
 
 A fixture adapter and Gemini JSON envelope adapter support clarification, edge ideas, assertion advice and wording in synthetic integration tests. The adapter checks citation, purpose, response bounds and failure state. No transport wired to project records.

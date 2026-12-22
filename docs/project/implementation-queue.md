@@ -36,9 +36,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **D3** Validate synthetic provider advice separately from deterministic findings. Fifteen adapter and validator tests passed including withholding, malformed output, timeout and stale evidence. D3 no approved free credentials or handling policy. Live M02, M03, M04 and M09 advice unavailable. Independent decisions remain mandatory.
 
+- **M12** Queue frozen web and API regression scopes atomically. Four runtime regression tests passed including a real loopback attempt and rejection of extra scope input. D6 local compatible checks only. No automatic pass from selection.
+
 ## Next task
 
-M12 frozen automated scopes.
+M06 automation links, D5 readiness and D7 local export.
 
 ## Prior sequence and dependencies
 

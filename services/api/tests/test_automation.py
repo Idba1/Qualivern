@@ -156,3 +156,26 @@ def test_signed_build_replay_and_revocation(client, db, fixture, review_data, mo
     db.commit()
     job, = client.get(path, headers=integrator).json()["jobs"]
     assert job["state"] == "blocked" and not job["actions"]
+
+
+def test_automated_scope_exactness(client, db, fixture, review_data):
+    from tests.test_regression import freeze
+    from tests.test_m01_contract import call
+    path, operator, reader, version = fixture
+    project, _, _, _, reviewer, _ = review_data
+    scope = freeze(client, project, reviewer, included=[{"caseVersionId": version}]).json()
+    control, = client.get(path, headers=operator).json()["jobs"]
+    assert control["lines"] == [version]
+    body = dict(action="regression_api", jobId=scope["id"])
+    assert client.post(path, headers=write(operator, control["tag"]),
+                       json={**body, "caseVersionId": version}).status_code == 403
+    sent = client.post(path, headers=write(operator, control["tag"]), json=body)
+    assert sent.status_code == 200, sent.text
+    jid, aid, cmd = execution.claim(db, automation.authorize)
+    job, attempt = execution.current(db, jid, aid)
+    assert str(job.case_version_id) == version
+    outcome, observed, _ = automation.validate(cmd, execution.launch(cmd, lambda: False))
+    execution.finish(db, job, attempt, outcome, observed)
+    db.commit()
+    view = call(client, "getRegressionScope", projectId=project, scopeId=scope["id"], headers=reader)
+    assert view.json()["comparison"]["totals"]["passed"] == 1
