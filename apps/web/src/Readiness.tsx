@@ -15,7 +15,7 @@ const reasonLabel: Record<ReadinessGate['reason'], string> = {
 }
 const blockerLabel: Record<string, string> = {
   uncovered_clauses: 'Clauses without a case', cases_not_approved: 'Cases not approved', unreconciled_impact: 'Impact checks to reconcile',
-  failed_runs: 'Failed runs', confirmed_defects: 'Confirmed defects', regressions: 'Regressions',
+  failed_runs: 'Failed manual runs', failed_attempts: 'Failed automated attempts', prior_confirmed_defects: 'Confirmed defects from earlier baselines', confirmed_defects: 'Confirmed defects', regressions: 'Regressions',
 }
 const routes: Record<string, string> = { execution: '/execution', trace: '/trace', runs: '/runs', defects: '/defects', regression: '/regression', impact: '/trace' }
 
@@ -24,6 +24,11 @@ export function Readiness({ project }: { project: Project }) {
   const { resource, fallback } = useResource<ReadinessData>(base(project) + '/readiness' + (baselineId ? '?baselineId=' + baselineId : ''))
   if (!resource) return fallback
   const data = resource.value
+  const destination = (link: string) => {
+    if (link === 'impact' && data.baseline) return base(project) + '/baselines/' + data.baseline.id + '/impact'
+    const filter = link === 'trace' && data.baseline && !data.baseline.current ? '?baselineId=' + data.baseline.id : ''
+    return base(project) + (routes[link] ?? '') + filter
+  }
   return <>
     <PageTitle title="Release readiness" intro="Facts from the current records. No gate passes and no decision is made until a release policy is approved."/>
     <Notice>Release policy not approved. Score and decision are withheld.</Notice>
@@ -33,10 +38,10 @@ export function Readiness({ project }: { project: Project }) {
     {data.blockers.length > 0 && <section className="panel stack" aria-labelledby="blockers-heading">
       <h2 id="blockers-heading">Blockers</h2>
       <ul>{data.blockers.map(item => <li key={item.kind}>
-        <Link to={base(project) + (routes[item.link] ?? '')}>{blockerLabel[item.kind] ?? label(item.kind)}</Link>: {item.count}</li>)}</ul>
+        <Link to={destination(item.link)}>{blockerLabel[item.kind] ?? label(item.kind)}</Link>: {item.count}</li>)}</ul>
     </section>}
     <ul className="trace-cases" aria-label="Gates">{data.gates.map(gate => <li key={gate.key}>
-      <div><strong>{gate.link ? <Link to={base(project) + (routes[gate.link] ?? '')}>{gate.label}</Link> : gate.label}</strong>
+      <div><strong>{gate.link ? <Link to={destination(gate.link)}>{gate.label}</Link> : gate.label}</strong>
         <p className="help-text">{reasonLabel[gate.reason]}{gate.decisions.length > 0 && ' ' + gate.decisions.join(', ') + '.'}
           {Object.entries(gate.figures).map(([key, value]) => ` · ${label(key)} ${value}`).join('')}
           {gate.sourceTime && ` · as of ${new Date(gate.sourceTime).toLocaleString()}`}</p></div>

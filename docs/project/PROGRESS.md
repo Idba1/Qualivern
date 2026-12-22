@@ -1,3 +1,9 @@
+# AUDIT-03 - Bind readiness facts and local report access to their sources - 23 December 2026
+
+Corrected historical gate links and times on both clients, kept prior defects separate, distinguished missing local runs from an unavailable lab and rechecked report ownership, age, baseline and digest on the server. Updated the API contract.
+
+The first backend check exposed a serialized timestamp error. After correction 37 targeted runtime checks passed with 3 Chrome cases deferred to the full runner. Production web build and 42 web tests passed. Both Android debug APKs, 42 JVM tests and lint passed with one OldTargetApi warning. D5 remains unapproved. D7 allows only a creator administrator's current summary under 24 hours. No physical device result. Human review pending.
+
 # QA - Exercise the checkout through worker evidence and a server restart - 23 December 2026
 
 The defence scenario now adds an independently approved checkout criterion on the replacement baseline. A dispatcher scoped to the new synthetic test project exercises web, API, response-header and locator verification checks. The API restarts before a new sign-in.

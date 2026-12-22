@@ -58,6 +58,8 @@ Remote HEAD da512e0 at entry. The owner's local development authorization supers
 
 - **QA** The defence scenario now adds an independently approved checkout criterion on the replacement baseline. A dispatcher scoped to the new synthetic test project exercises web, API, response-header and locator verification checks. The API restarts before a new sign-in.
 
+- **AUDIT-03** Corrected historical gate links and times on both clients, kept prior defects separate, distinguished missing local runs from an unavailable lab and rechecked report ownership, age, baseline and digest on the server. Updated the API contract.
+
 ## Historical QV-003 • local setup verified
 
 Use the [local development guide](../setup/local-development.md) before running commands. The checkout contains blank web and Android clients, a route-free FastAPI shell, one empty Alembic history and setup scripts. The two local databases run on a private loopback cluster. The machine defaults and existing database services serve other work. Keep local tools, credentials and data out of Git. No product features, shared-service changes, design edits, billing, publication or remote writes are authorized by the setup request.

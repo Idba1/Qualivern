@@ -94,10 +94,11 @@ def test_previews_need_a_baseline_and_membership(client, db, user, make_user):
     preview(client, project, stranger, "coverage", expected=404)
 
 
-def test_admin_local_summary_excludes_source_text(client, db, review_data):
+def test_admin_local_summary_excludes_source_text(client, db, review_data, monkeypatch):
     project, owner, author, _, reviewer, records = review_data
     from tests.test_requirements import url
     report = preview(client, project, owner, "coverage").json()
+    assert report["canSaveLocal"] is True
     path = url(project, "report-previews", report["id"], "exports")
     for headers in (author, reviewer):
         assert client.post(path, headers=write(headers), json={}).status_code == 403
@@ -107,5 +108,27 @@ def test_admin_local_summary_excludes_source_text(client, db, review_data):
     assert set(response.json()["sections"][0]) == {"key", "state", "figures"}
     assert "Pay for an order" not in response.text and "Morgan" not in response.text
     other = preview(client, project, author, "coverage").json()
+    assert other["canSaveLocal"] is False
+    assert call(client, "getReportPreview", projectId=project, reportId=other["id"], headers=owner).json()["canSaveLocal"] is False
     assert client.post(url(project, "report-previews", other["id"], "exports"),
                        headers=write(owner), json={}).status_code == 403
+
+    from app import reports
+    from datetime import datetime, timedelta
+
+    class NextDay(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return super().now(tz) + timedelta(hours=25)
+
+    ids = dict(projectId=project, reportId=report["id"])
+    with monkeypatch.context() as patch:
+        patch.setattr(reports, "datetime", NextDay)
+        expired = call(client, "getReportPreview", headers=owner, **ids)
+        assert expired.json()["canSaveLocal"] is False
+        assert client.post(path, headers=write(owner), json={}).status_code == 403
+
+    monkeypatch.setattr(reports, "digest", lambda *args: "0" * 64)
+    corrupt = call(client, "getReportPreview", expected=409, headers=owner, **ids)
+    assert corrupt.json()["code"] == "snapshot_corrupt"
+    assert client.post(path, headers=write(owner), json={}).status_code == 409

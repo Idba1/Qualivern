@@ -66,9 +66,11 @@ This section supersedes the historical blockers below. All human acceptance rema
 
 - **QA** Exercise the checkout through worker evidence and a server restart. Chrome passed 137 viewport checks on 38 screens. A new browser read the frozen report, five attempts and screenshot after restart. The database confirmed four passes, the original locator failure, one version and assertion hash, event ordering and logout. D2/D5 synthetic role accounts exercise review controls only. Readiness withholds release. No live pipeline, research data or human decision.
 
+- **AUDIT-03** Bind readiness facts and local report access to their sources. The first backend check exposed a serialized timestamp error. After correction 37 targeted runtime checks passed with 3 Chrome cases deferred to the full runner. Production web build and 42 web tests passed. Both Android debug APKs, 42 JVM tests and lint passed with one OldTargetApi warning. D5 remains unapproved. D7 allows only a creator administrator's current summary under 24 hours. No physical device result.
+
 ## Next task
 
-Fix baseline and report navigation and verify the final evidence package.
+Rerun the complete local acceptance rehearsal and reconcile all 17 modules against the frozen sources and RTM.
 
 ## Prior sequence and dependencies
 

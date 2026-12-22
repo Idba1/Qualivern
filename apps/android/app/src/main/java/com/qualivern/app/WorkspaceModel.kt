@@ -101,6 +101,7 @@ data class WorkspaceState(
     val scopeId: String? = null,
     val scope: Version<RegressionScope>? = null,
     val readiness: Readiness? = null,
+    val readinessBaseline: String? = null,
     val board: JobBoard? = null,
     val picture: Pair<String, JobPicture>? = null,
     val reports: Page<ReportSummary>? = null,
@@ -485,7 +486,7 @@ class WorkspaceModel(
                         ui = ui.copy(library = if (tester) repository.manualLibrary(id) else null,
                             testers = if (tester) repository.testers(id) else emptyList(), runs = repository.runs(id, null))
                     }
-                    Screen.Readiness -> ui = ui.copy(readiness = repository.readiness(id))
+                    Screen.Readiness -> ui = ui.copy(readiness = repository.readiness(id, ui.readinessBaseline))
                     Screen.Execution -> ui = ui.copy(board = repository.board(id), picture = null)
                     Screen.Reports -> ui = ui.copy(reports = repository.reports(id, null),
                         reportBaselines = repository.trace(id, TraceFilter()).baselines)
@@ -562,7 +563,19 @@ class WorkspaceModel(
     fun trace(filter: TraceFilter = TraceFilter()) = go(ui.copy(screen = Screen.Trace, traceFilter = filter, trace = null))
     fun runs() = go(ui.copy(screen = Screen.Runs, runs = null, library = null, runId = null, run = null))
     fun openRun(id: String) = go(ui.copy(screen = Screen.Run, runId = id, run = null))
-    fun readiness() = go(ui.copy(screen = Screen.Readiness, readiness = null))
+    fun readiness() = showReadiness(null)
+    fun showReadiness(baseline: String?) = go(ui.copy(screen = Screen.Readiness, readiness = null, readinessBaseline = baseline))
+    fun evidence(link: String, baseline: String?) {
+        when (link) {
+            "execution" -> execution()
+            "trace" -> trace(TraceFilter(baseline))
+            "impact" -> if (baseline != null) baselineImpact(baseline) else trace()
+            "runs" -> runs()
+            "defects" -> defects()
+            "regression" -> regression()
+            "readiness" -> showReadiness(baseline)
+        }
+    }
     fun execution() = go(ui.copy(screen = Screen.Execution, board = null, picture = null))
     fun execute(body: JobInput, tag: String? = null) {
         if (!ui.mayEdit || ui.offline) return
@@ -587,7 +600,7 @@ class WorkspaceModel(
         send(WriteIntent(input, "projects/${ui.projectId}/report-previews", null))
     }
     fun openReportLink(link: String) {
-        if (link == "execution") { execution(); return }
+        if ('/' !in link) { evidence(link, ui.report?.value?.baseline?.id); return }
         val (kind, id) = link.split('/', limit = 2).takeIf { it.size == 2 } ?: return
         when (kind) { "runs" -> openRun(id); "defects" -> openDefect(id); "cases" -> openCase(id) }
     }

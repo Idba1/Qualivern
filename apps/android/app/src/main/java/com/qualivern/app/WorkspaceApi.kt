@@ -658,7 +658,8 @@ interface WorkspaceApi {
         @Path("pictureId") picture: String): Response<JobPicture>
 
     @GET("projects/{projectId}/readiness")
-    suspend fun readiness(@Header("Authorization") auth: String, @Path("projectId") id: String): Response<Readiness>
+    suspend fun readiness(@Header("Authorization") auth: String, @Path("projectId") id: String,
+        @Query("baselineId") baselineId: String?): Response<Readiness>
 
     @GET("projects/{projectId}/trace")
     suspend fun trace(
@@ -934,7 +935,9 @@ class WorkspaceRepository(private val api: WorkspaceApi) {
     suspend fun execute(id: String, intent: WriteIntent, body: JobInput) =
         api.execute(auth, id, intent.key, intent.tag, body).read()
     suspend fun picture(id: String, picture: String) = api.picture(auth, id, picture).read()
-    suspend fun readiness(id: String) = api.readiness(auth, id).read().also { if (!it.withheld) throw ApiError(502) }
+    suspend fun readiness(id: String, baselineId: String?) = api.readiness(auth, id, baselineId).read().also {
+        if (!it.withheld || (baselineId != null && it.baseline?.id != baselineId)) throw ApiError(502)
+    }
     suspend fun regressionCandidates(id: String) = api.regressionCandidates(auth, id).read()
     suspend fun regressionScopes(id: String, cursor: String?) = api.regressionScopes(auth, id, "-created_at", cursor).read()
     suspend fun regressionScope(id: String, scopeId: String) = api.regressionScope(auth, id, scopeId).versioned().also {

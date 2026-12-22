@@ -15,7 +15,7 @@ import androidx.compose.ui.Modifier
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNull
 
-// FR-M16.01 to FR-M16.03 as protected previews. Snapshots are frozen; export and publication wait for D7.
+// Frozen snapshots with server-authorized local counts and no publication.
 
 @Serializable data class LocalSection(val key: String, val state: String, val figures: Map<String, Int>)
 @Serializable data class LocalSummary(val format: String, val template: String, val code: String,
@@ -47,6 +47,7 @@ data class ReportPreview(
     val id: String, val code: String, val template: String, val title: String, val contentHash: String,
     val createdAt: String, val createdBy: ReportAuthor, val baseline: ReportBaseline, val freshness: String,
     val score: JsonNull?, val sections: List<ReportSection>, val distribution: ReportDistribution,
+    val canSaveLocal: Boolean = false,
 ) {
     // A response that offers distribution or a score is outside the contract and is rejected.
     val protected get() = distribution.status == "disabled" && sections.none { it.state == "passed" }
@@ -111,22 +112,24 @@ internal fun ReportDetails(state: WorkspaceState, model: WorkspaceModel) {
     Panel("${report.code} • ${report.title}") {
         Secondary("Baseline ${report.baseline.sequence} • ${report.createdBy.displayName ?: "Former member"} • ${report.createdAt}")
         if (report.freshness == "baseline_superseded") Secondary("A newer baseline has replaced the one this preview describes.")
-        if (state.project?.administrator == true && report.baseline.current) {
+        if (state.project?.administrator == true && report.baseline.current && report.canSaveLocal) {
             val directory = androidx.compose.ui.platform.LocalContext.current.cacheDir
             Secondary("Only your own current snapshots under 24 hours old qualify. Saves counts and source metadata in app-private cache.")
             Action("Save local summary", state.mayEdit && !state.offline, { model.exportSummary(directory) })
-        } else Secondary("No score is shown. $distributionNote")
+        } else Secondary("No score is shown. Export and publication are disabled for this preview.")
     }
     report.sections.forEach { section ->
         Panel("${section.title} • ${section.state.sectionState()}") {
             Secondary(section.reason.sectionReason() + section.figures.entries.joinToString("") { " • ${it.key} ${it.value}" })
+            section.sourceTime?.let { Secondary("As of $it") }
             if (section.rows.isEmpty()) Secondary("Nothing recorded.")
             section.rows.forEach { row ->
                 val text = row.cells.mapIndexed { index, cell ->
                     if (cell.isEmpty()) "—" else if (section.columns.getOrNull(index) in coded) cell.words() else cell
                 }
                 val target = row.link
-                if (target != null && (target == "execution" || target.startsWith("runs/") || target.startsWith("defects/") || target.startsWith("cases/")))
+                if (target != null && (target in setOf("execution", "trace", "regression", "impact", "runs", "defects", "readiness") ||
+                        target.startsWith("runs/") || target.startsWith("defects/") || target.startsWith("cases/")))
                     Entry(text.first(), text.drop(1).joinToString(" • "), state.mayEdit) { model.openReportLink(target) }
                 else Secondary(text.joinToString(" • "))
             }

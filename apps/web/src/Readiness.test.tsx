@@ -17,8 +17,8 @@ const data: Readiness = {
   gates: [
     { key: 'traceability', label: 'Requirement coverage (M06)', state: 'available', reason: 'derived',
       figures: { uncovered: 1 }, sourceTime: null, link: 'trace', decisions: [] },
-    { key: 'api_testing', label: 'API testing (M11)', state: 'unavailable', reason: 'decision_pending', figures: {},
-      sourceTime: null, link: null, decisions: ['D4', 'D6'] },
+    { key: 'api_testing', label: 'API testing (M11)', state: 'unavailable', reason: 'no_completed_run', figures: {},
+      sourceTime: null, link: 'execution', decisions: [] },
   ],
   blockers: [{ kind: 'confirmed_defects', count: 2, link: 'defects' }],
   viewer: { canDecide: false, canOverride: false },
@@ -50,7 +50,8 @@ test('readiness lists gates without passing any and offers no decision', async (
   render(<RouterProvider router={router}/>)
   const gates = await screen.findByRole('list', { name: 'Gates' })
   within(gates).getByText('Evidence available')
-  within(gates).getByText(/Waits for an owner decision. D4, D6./)
+  within(gates).getByText(/No finished run on this baseline./)
+  expect(within(gates).getByRole('link', { name: 'API testing (M11)' }).getAttribute('href')).toBe('/projects/' + project.id + '/execution')
   expect(within(gates).queryByText(/Passed/)).toBeNull()
   screen.getByText('Release policy not approved. Score and decision are withheld.')
   expect(screen.getByRole('link', { name: 'Confirmed defects' }).getAttribute('href')).toBe('/projects/' + project.id + '/defects')

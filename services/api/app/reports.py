@@ -25,7 +25,7 @@ from app.protocol import Page, Write, digest, tag
 from app.readiness import readiness_body
 from app.requirements import _replay
 from app.trace import assemble
-from app.validations import _names
+from app.validations import _names, lock_baseline
 from app.workspaces import _member
 
 router = APIRouter(prefix="/projects/{projectId}")
@@ -151,7 +151,13 @@ def _assemble(db, project_id, template, baseline_id):
     return baseline, {"sections": sections}
 
 
-def _body(db, snapshot):
+def can_save_local(snapshot, baseline, member, roles):
+    return ("administrator" in roles and member.id == snapshot.created_by
+            and snapshot.created_at + timedelta(hours=24) > datetime.now(UTC)
+            and baseline.project_id == snapshot.project_id and baseline.superseded_at is None)
+
+
+def _body(db, snapshot, member, roles):
     baseline = db.get(Baseline, snapshot.baseline_id)
     names = _names(db, {snapshot.created_by})
     current = baseline.superseded_at is None
@@ -163,6 +169,7 @@ def _body(db, snapshot):
         "baseline": {"id": str(baseline.id), "sequence": baseline.sequence_no, "current": current},
         # Freshness is judged when the snapshot is opened. The snapshot itself never changes.
         "freshness": "current" if current else "baseline_superseded",
+        "canSaveLocal": can_save_local(snapshot, baseline, member, roles),
         "score": None, "sections": snapshot.content["sections"], "distribution": DISTRIBUTION,
     }
 
@@ -181,6 +188,8 @@ def _load(db, project_id, report_id):
                                                       ReportSnapshot.id == report_id))
     if snapshot is None:
         raise Problem(404, "report_not_found")
+    if snapshot.content_hash != digest("report-snapshot-v1", snapshot.template, snapshot.baseline_id, snapshot.content):
+        raise Problem(409, "snapshot_corrupt")
     return snapshot
 
 
@@ -206,9 +215,10 @@ def list_reports(projectId: UUID, db: Db, actor: Actor, page: Annotated[Page, Qu
 def create_report(projectId: UUID, payload: ReportInput, request: Request, response: Response, db: Db, actor: Actor):
     """FR-M16.01. Binds a template to an exact baseline and freezes what it shows."""
     write = Write(db, request, actor, payload)
+    _, membership, roles = _member(db, actor, projectId, write=True)
     if (replayed := _replay(write, response, db, actor, projectId)) is not None:
-        return replayed
-    _, membership, _ = _member(db, actor, projectId, write=True)
+        snapshot = _load(db, projectId, UUID(replayed["id"]))
+        return _body(db, snapshot, membership, roles)
     baseline_id, content = _assemble(db, projectId, payload.template, payload.baselineId)
     db.execute(select(func.pg_advisory_xact_lock(
         int.from_bytes(bytes.fromhex(digest("report-code", projectId))[:8], signed=True))))
@@ -218,7 +228,7 @@ def create_report(projectId: UUID, payload: ReportInput, request: Request, respo
                               content_hash=digest("report-snapshot-v1", payload.template, baseline_id, content))
     db.add(snapshot)
     db.flush()
-    body = _body(db, snapshot)
+    body = _body(db, snapshot, membership, roles)
     return write.finish(response, "report.preview_created", _receipt(snapshot), body, kind="report-preview",
                         project_id=projectId, created=True, etag=_tag(snapshot),
                         location=f"/api/v1/projects/{projectId}/report-previews/{snapshot.id}")
@@ -227,24 +237,21 @@ def create_report(projectId: UUID, payload: ReportInput, request: Request, respo
 @router.get("/report-previews/{reportId}", operation_id="getReportPreview")
 def get_report(projectId: UUID, reportId: UUID, response: Response, db: Db, actor: Actor):
     """FR-M16.02. Reopens a snapshot with its original time. Nothing is reassembled."""
-    _member(db, actor, projectId)
+    _, member, roles = _member(db, actor, projectId)
     snapshot = _load(db, projectId, reportId)
     response.headers["ETag"] = _tag(snapshot)
-    return _body(db, snapshot)
+    return _body(db, snapshot, member, roles)
 
 
 @router.post("/report-previews/{reportId}/exports", operation_id="exportReport")
 def export_report(projectId: UUID, reportId: UUID, request: Request, response: Response, db: Db, actor: Actor):
     """Audited, local summary only. No source text, links, names, identifiers of users or raw artifacts."""
     _, member, roles = _member(db, actor, projectId, write=True)
+    lock_baseline(db, projectId)
     snapshot = _load(db, projectId, reportId)
     baseline = db.get(Baseline, snapshot.baseline_id)
-    if ("administrator" not in roles or member.id != snapshot.created_by
-            or snapshot.created_at + timedelta(hours=24) <= datetime.now(UTC)
-            or baseline.project_id != projectId or baseline.superseded_at):
+    if not can_save_local(snapshot, baseline, member, roles):
         raise Problem(403, "export_disabled")
-    if snapshot.content_hash != digest("report-snapshot-v1", snapshot.template, snapshot.baseline_id, snapshot.content):
-        raise Problem(409, "snapshot_corrupt")
     audit(db, request, "report.local_export", actor_id=actor.id, project_id=projectId, subject_id=snapshot.id)
     response.headers["Content-Disposition"] = f'attachment; filename="{snapshot.code}.json"'
     return {"format": "qualivern-summary-v1", "template": snapshot.template, "code": snapshot.code,

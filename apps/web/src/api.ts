@@ -312,7 +312,7 @@ export type Readiness = { baseline: Trace['baseline']; baselines: Trace['baselin
   decision: { state: 'withheld'; reason: string }; gates: ReadinessGate[]
   blockers: { kind: string; count: number; link: string }[]; viewer: { canDecide: false; canOverride: false } }
 
-// M16 protected previews. Frozen snapshots; export and publication wait for D7. No score is inferred.
+// M16 protected previews. Private aggregate summaries only. No score is inferred.
 export type ReportTemplate = 'test_summary' | 'defects' | 'coverage' | 'readiness'
 export type ReportSection = { key: string; title: string; state: 'available' | 'stale' | 'unavailable'
   reason: 'derived' | 'baseline_superseded' | 'no_completed_run' | 'release_policy_required'
@@ -321,7 +321,7 @@ export type ReportSection = { key: string; title: string; state: 'available' | '
 export type ReportBaseline = { id: string; sequence: number; current: boolean }
 export type ReportPreview = { id: string; code: string; template: ReportTemplate; title: string; contentHash: string
   createdAt: string; createdBy: { membershipId: string; displayName: string | null }; baseline: ReportBaseline
-  freshness: 'current' | 'baseline_superseded'; score: null; sections: ReportSection[]
+  freshness: 'current' | 'baseline_superseded'; canSaveLocal: boolean; score: null; sections: ReportSection[]
   distribution: { status: 'disabled'; reason: string; decision: string } }
 export type ReportPreviewSummary = { id: string; code: string; template: ReportTemplate; title: string
   baseline: ReportBaseline; createdBy: string | null; createdAt: string }

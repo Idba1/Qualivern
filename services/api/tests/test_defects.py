@@ -49,7 +49,7 @@ def new_baseline(client, project, author, reviewer):
 
 
 def test_assignee_drafts_from_the_failure_and_confirms_after_rechecks(client, db, review_data, make_user):
-    project, reader, author, _, run, entry, step, result, taylor, casey = failed_run(client, db, review_data, make_user)
+    project, reader, author, reviewer, run, entry, step, result, taylor, casey = failed_run(client, db, review_data, make_user)
 
     # Only the run's assignee, holding the tester role, drafts. Passed or replaced results are refused.
     assert draft(client, project, author, result["id"], 403).json()["code"] == "tester_required"
@@ -98,6 +98,17 @@ def test_assignee_drafts_from_the_failure_and_confirms_after_rechecks(client, db
     listed = call(client, "listDefects", projectId=project, headers=reader, query={"state": "confirmed"}).json()
     assert [(item["code"], item["caseCode"], item["step"]) for item in listed["items"]] == [("BUG-1", "TC-1", 1)]
     assert listed["total"] == 1
+
+    from tests.test_readiness import readiness
+    previous = readiness(client, project, reader)["baseline"]["id"]
+    new_baseline(client, project, author, reviewer)
+    current = readiness(client, project, reader)
+    history = readiness(client, project, reader, baselineId=previous)
+    for body, count in ((history, 1), (current, 0)):
+        gate = next(g for g in body["gates"] if g["key"] == "defects")
+        assert gate["figures"]["confirmed"] == count
+    assert {"kind": "prior_confirmed_defects", "count": 1, "link": "defects"} in current["blockers"]
+    assert all(b["kind"] != "confirmed_defects" for b in current["blockers"])
 
 
 def test_changed_sources_block_confirmation_and_withdrawn_drafts_free_the_failure(client, db, review_data, make_user):

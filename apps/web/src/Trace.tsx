@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Download } from 'lucide-react'
 import type { Project, Trace, TraceState } from './api'
 import { label, Notice, PageTitle, useResource } from './ui'
@@ -28,7 +28,8 @@ const stateTag: Record<TraceState, string> = {
 
 /** FR-M06.01 and FR-M06.06: read-only links from baseline clauses to cases, validation and approval. */
 export function TraceMatrix({ project }: { project: Project }) {
-  const [baseline, setBaseline] = useState('')
+  const [params] = useSearchParams()
+  const [baseline, setBaseline] = useState(params.get('baselineId') ?? '')
   const [state, setState] = useState('')
   const query = new URLSearchParams()
   if (baseline) query.set('baselineId', baseline)

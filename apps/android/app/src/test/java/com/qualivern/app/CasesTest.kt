@@ -781,6 +781,16 @@ class CasesTest {
         val data = state.readiness!!
         assertTrue(data.withheld)
         assertEquals(listOf("available", "unavailable"), data.gates.map { it.state })
+        reply(project); reply(readinessJson().replace("b2", "b1").replace("\"current\":true", "\"current\":false"))
+        model.showReadiness("b1")
+        state = idle()
+        request()
+        assertEquals("/api/v1/projects/one/readiness?baselineId=b1", request().path)
+        assertEquals(false, state.readiness?.baseline?.current)
+        reply(project); reply(readinessJson())
+        model.showReadiness("b1")
+        assertNull(idle().readiness)
+        request(); request()
         // A response that claims a decision is outside the contract and never shown.
         reply(project); reply(readinessJson(decision = "approved"))
         model.readiness()

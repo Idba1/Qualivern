@@ -12,7 +12,7 @@ const fetchMock = vi.fn<typeof fetch>()
 const report: ReportPreview = {
   id: 'r1', code: 'RPT-1', template: 'test_summary', title: 'Test summary', contentHash: 'a'.repeat(64),
   createdAt: '2026-12-22T10:00:00Z', createdBy: { membershipId: 'm', displayName: 'Riley' },
-  baseline: { id: 'b1', sequence: 1, current: false }, freshness: 'baseline_superseded', score: null,
+  baseline: { id: 'b1', sequence: 1, current: false }, freshness: 'baseline_superseded', canSaveLocal: false, score: null,
   sections: [
     { key: 'planned', title: 'Planned cases', state: 'stale', reason: 'baseline_superseded', figures: { cases: 1 },
       sourceTime: null, link: 'trace', columns: ['Case', 'Title', 'Revision', 'State'],

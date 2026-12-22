@@ -49,24 +49,36 @@ private fun String.gateReason() = when (this) {
 private fun String.blockerText() = when (this) {
     "uncovered_clauses" -> "Clauses without a case"; "cases_not_approved" -> "Cases not approved"
     "unreconciled_impact" -> "Impact checks to reconcile"; "failed_runs" -> "Failed runs"
+    "prior_confirmed_defects" -> "Confirmed defects from earlier baselines"
+    "failed_attempts" -> "Failed automated attempts"
     "confirmed_defects" -> "Confirmed defects"; "regressions" -> "Regressions"; else -> replace('_', ' ')
 }
 
 internal fun LazyListScope.readinessList(state: WorkspaceState, model: WorkspaceModel) {
     val data = state.readiness ?: return
     item { Secondary("Release policy not approved. Score and decision are withheld.") }
+    if (data.baselines.size > 1) item {
+        Panel("Baseline") {
+            data.baselines.forEach { baseline ->
+                val label = "Baseline " + baseline.sequence + if (baseline.current) " (current)" else " (replaced)"
+                Option(label, data.baseline?.id == baseline.id, state.mayEdit) { model.showReadiness(baseline.id) }
+            }
+        }
+    }
     if (data.blockers.isNotEmpty()) item {
-        Panel("Blockers") { data.blockers.forEach { Secondary("${it.kind.blockerText()}: ${it.count}") } }
+        Panel("Blockers") {
+            data.blockers.forEach { blocker ->
+                Action(blocker.kind.blockerText() + " · " + blocker.count, state.mayEdit,
+                    { model.evidence(blocker.link, data.baseline?.id) }, secondary = true)
+            }
+        }
     }
     items(data.gates, key = { it.key }) { gate ->
         Entry("${gate.label} • ${gate.state.gateState()}",
             gate.reason.gateReason() + (if (gate.decisions.isNotEmpty()) " ${gate.decisions.joinToString()}." else "") +
-                gate.figures.entries.joinToString("") { " • ${it.key} ${it.value}" }, state.mayEdit) {
-            when (gate.link) {
-                "execution" -> model.execution()
-                "trace" -> model.trace(); "runs" -> model.runs(); "defects" -> model.defects()
-                "regression" -> model.regression()
-            }
+                gate.figures.entries.joinToString("") { " • ${it.key} ${it.value}" } +
+                (gate.sourceTime?.let { " • As of $it" } ?: ""), state.mayEdit && gate.link != null) {
+            gate.link?.let { model.evidence(it, data.baseline?.id) }
         }
     }
 }

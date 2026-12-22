@@ -2,10 +2,11 @@
 
 No release policy is approved (D5), so the page shows facts and never a decision, score or override.
 Each gate is available, stale or unavailable. No gate is ever marked passed, because passing needs a
-policy. Gates whose modules wait for decisions (D4, D6, D8) are unavailable with that reason. Release
+policy. An empty local job history is different from a disabled lab. Release
 reviewer grants are undecided (D2), so any project member may read, as with the trace matrix.
 """
 
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -15,7 +16,7 @@ from sqlalchemy import func, select
 
 from app.auth import Db, current_user
 from app.core import Problem
-from app import release_policy, execution
+from app import release_policy, execution, lab
 from app.models import Execution, Attempt, Defect, ImpactCheck, ImpactReconciliation, RegressionScope, TestRun, User
 from app.trace import assemble
 from app.workspaces import _member
@@ -23,11 +24,11 @@ from app.workspaces import _member
 router = APIRouter(prefix="/projects/{projectId}")
 Actor = Annotated[User, Depends(current_user)]
 
-PENDING = [
-    ("web_automation", "Web automation (M08)", ["D4", "D6"]),
-    ("api_testing", "API testing (M11)", ["D4", "D6"]),
-    ("mobile_testing", "Mobile app testing (M17)", ["D4", "D8"]),
-    ("non_functional", "Non-functional testing (M14)", ["D4", "D6"]),
+AUTOMATION = [
+    ("web_automation", "Web automation (M08)", []),
+    ("api_testing", "API testing (M11)", []),
+    ("mobile_testing", "Mobile app testing (M17)", ["D8"]),
+    ("non_functional", "Non-functional testing (M14)", []),
 ]
 
 
@@ -66,7 +67,7 @@ def readiness_body(db, projectId, baseline_id=None, trace=None):
     gates.append(_gate("traceability", "Requirement coverage (M06)", fresh, "derived" if current else "baseline_superseded",
                        {key: totals[key] for key in ("requirements", "clauses", "uncovered", "cases", "approved",
                                                      "pending", "stale", "blocked")},
-                       link="trace"))
+                       source_time=datetime.fromisoformat(trace["baseline"]["createdAt"]), link="trace"))
     if totals["uncovered"]:
         blockers.append({"kind": "uncovered_clauses", "count": totals["uncovered"], "link": "trace"})
     if totals["stale"] or totals["blocked"]:
@@ -97,14 +98,23 @@ def readiness_body(db, projectId, baseline_id=None, trace=None):
     if figures["failed"]:
         blockers.append({"kind": "failed_runs", "count": figures["failed"], "link": "runs"})
 
-    defects = dict(db.execute(select(Defect.state, func.count()).where(Defect.project_id == projectId)
-                              .group_by(Defect.state)).all())
-    newest = db.scalar(select(func.max(Defect.confirmed_at)).where(Defect.project_id == projectId))
-    gates.append(_gate("defects", "Defects (M09)", "available", "derived",
+    # Historical reviews use the same baseline scope as frozen report sections. Retain unresolved
+    # older defects as explicit project blockers on the current baseline.
+    defect_scope = (Defect.project_id == projectId, TestRun.baseline_id == baseline_id)
+    defects = dict(db.execute(select(Defect.state, func.count()).join(TestRun, TestRun.id == Defect.run_id)
+                              .where(*defect_scope).group_by(Defect.state)).all())
+    newest = db.scalar(select(func.max(func.coalesce(Defect.confirmed_at, Defect.withdrawn_at, Defect.created_at)))
+                       .join(TestRun, TestRun.id == Defect.run_id).where(*defect_scope))
+    gates.append(_gate("defects", "Defects (M09)", fresh, "derived" if current else "baseline_superseded",
                        {"confirmed": defects.get("confirmed", 0), "draft": defects.get("draft", 0)}, newest, "defects"))
     if defects.get("confirmed"):
-        # No resolution workflow exists yet, so every confirmed defect stays open.
         blockers.append({"kind": "confirmed_defects", "count": defects["confirmed"], "link": "defects"})
+    if current:
+        older = db.scalar(select(func.count()).select_from(Defect).join(TestRun, TestRun.id == Defect.run_id)
+                          .where(Defect.project_id == projectId, Defect.state == "confirmed",
+                                 TestRun.baseline_id != baseline_id))
+        if older:
+            blockers.append({"kind": "prior_confirmed_defects", "count": older, "link": "defects"})
 
     scope = db.scalar(select(RegressionScope).where(RegressionScope.project_id == projectId,
                                                     RegressionScope.baseline_id == baseline_id)
@@ -114,29 +124,41 @@ def readiness_body(db, projectId, baseline_id=None, trace=None):
     else:
         from app.regression import scope_comparison  # Read-only reuse of the M12 comparison.
         compared = scope_comparison(db, scope)["totals"]
+        manual_time = db.scalar(select(func.max(TestRun.finished_at)).where(TestRun.scope_id == scope.id))
+        worker_time = db.scalar(select(func.max(Attempt.finished)).join(Execution).where(
+            Execution.project_id == projectId, Execution.baseline_id == baseline_id,
+            Execution.binding["scope"].astext == str(scope.id),
+            Execution.state.in_(("completed", "incomplete"))))
+        observed_at = max((t for t in (manual_time, worker_time) if t), default=None)
         gates.append(_gate("regression", "Regression (M12)", fresh if compared["observed"] else "unavailable",
                            ("derived" if current else "baseline_superseded") if compared["observed"] else "no_observed_run",
-                           compared, scope.created_at, "regression"))
+                           compared, observed_at, "regression"))
         if compared["regressed"]:
             blockers.append({"kind": "regressions", "count": compared["regressed"], "link": "regression"})
     channels = {"web_automation": ("web", "web-regression", "web-moved", "web-verify"),
                 "api_testing": ("api", "api-empty", "api-timeout"), "mobile_testing": ("mobile",),
                 "non_functional": ("latency", "latency-slow", "headers", "access")}
-    for key, label, decisions in PENDING:
+    failed_attempts = 0
+    for key, label, decisions in AUTOMATION:
         results = db.execute(select(Attempt.outcome, Attempt.finished).join(Execution).where(
             Execution.project_id == projectId, Execution.baseline_id == baseline_id,
             Execution.profile.in_(channels[key]), Attempt.finished.is_not(None))).all()
         if not results:
-            gates.append(_gate(key, label, "unavailable", "decision_pending", decisions=decisions))
+            if key == "mobile_testing" and not lab.inventory():
+                gates.append(_gate(key, label, "unavailable", "decision_pending", decisions=decisions))
+            else:
+                gates.append(_gate(key, label, "unavailable", "no_completed_run", link="execution"))
             continue
         counts = {status: sum(value == status for value, _ in results)
                   for status in ("passed", "failed", "incomplete", "interrupted", "cancelled")}
         measured = counts["passed"] + counts["failed"]
         gates.append(_gate(key, label, fresh if measured else "unavailable",
                            ("derived" if current else "baseline_superseded") if measured else "no_completed_run",
-                           counts, max(when for _, when in results), "execution"))
-        if counts["failed"]:
-            blockers.append({"kind": "failed_runs", "count": counts["failed"], "link": "execution"})
+                           counts, max((when for outcome, when in results if outcome in ("passed", "failed")),
+                                       default=None), "execution"))
+        failed_attempts += counts["failed"]
+    if failed_attempts:
+        blockers.append({"kind": "failed_attempts", "count": failed_attempts, "link": "execution"})
     return release_policy.inspect(body, execution.now())
 
 

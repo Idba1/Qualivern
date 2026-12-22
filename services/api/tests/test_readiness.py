@@ -23,8 +23,11 @@ def test_readiness_shows_facts_and_withholds_every_decision(client, db, make_use
     # The only finished run is on the replaced baseline, so manual testing has no current evidence.
     assert (gates["manual_testing"]["state"], gates["manual_testing"]["reason"]) == ("unavailable", "no_completed_run")
     assert gates["regression"]["reason"] == "no_scope"
-    for key in ("web_automation", "api_testing", "mobile_testing", "non_functional"):
-        assert (gates[key]["state"], gates[key]["reason"]) == ("unavailable", "decision_pending") and gates[key]["decisions"]
+    assert gates["traceability"]["sourceTime"] == body["baseline"]["createdAt"]
+    for key in ("web_automation", "api_testing", "non_functional"):
+        assert (gates[key]["state"], gates[key]["reason"]) == ("unavailable", "no_completed_run")
+        assert not gates[key]["decisions"] and gates[key]["link"] == "execution"
+    assert gates["mobile_testing"]["state"] == "unavailable"
     kinds = {item["kind"]: item["count"] for item in body["blockers"]}
     assert kinds["unreconciled_impact"] >= 1
 

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Qualivern local workspace and quality workflows",
-    "version": "1.17.0",
+    "version": "1.18.0",
     "description": "QV-005A. Browser sessions require secure cookies, CSRF and exact origin on mutations. Native sessions use bearer credentials. OAuth requires an explicit link to a provisioned account."
   },
   "servers": [
@@ -6423,6 +6423,9 @@
           },
           "default": {
             "$ref": "#/components/responses/Edefault"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
           }
         }
       }
@@ -6453,24 +6456,6 @@
           }
         ],
         "responses": {
-          "201": {
-            "description": "Export a report (disabled)",
-            "headers": {
-              "X-Correlation-Id": {
-                "$ref": "#/components/headers/Correlation"
-              },
-              "Cache-Control": {
-                "$ref": "#/components/headers/NoStore"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReportPreview"
-                }
-              }
-            }
-          },
           "400": {
             "$ref": "#/components/responses/E400"
           },
@@ -6565,6 +6550,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
           }
         }
       }
@@ -6598,24 +6586,6 @@
           }
         ],
         "responses": {
-          "201": {
-            "description": "Publish a report (disabled)",
-            "headers": {
-              "X-Correlation-Id": {
-                "$ref": "#/components/headers/Correlation"
-              },
-              "Cache-Control": {
-                "$ref": "#/components/headers/NoStore"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReportPreview"
-                }
-              }
-            }
-          },
           "400": {
             "$ref": "#/components/responses/E400"
           },
@@ -6636,6 +6606,9 @@
           },
           "default": {
             "$ref": "#/components/responses/Edefault"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
           }
         }
       }
@@ -14787,6 +14760,10 @@
               "decision"
             ],
             "additionalProperties": false
+          },
+          "canSaveLocal": {
+            "type": "boolean",
+            "description": "Caller may request a local aggregate now. Access is checked again on issuance."
           }
         },
         "required": [
@@ -14801,7 +14778,8 @@
           "freshness",
           "score",
           "sections",
-          "distribution"
+          "distribution",
+          "canSaveLocal"
         ],
         "additionalProperties": false
       },
